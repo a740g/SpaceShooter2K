@@ -17,15 +17,17 @@ $INCLUDEONCE
 '$INCLUDE:'Level.bi'
 '$INCLUDE:'Menu.bi'
 '$INCLUDE:'Player.bi'
+'$INCLUDE:'Time.bi'
 '$INCLUDE:'Weapon.bi'
 '$INCLUDE:'World.bi'
 
-CONST __GAME_APP_NAME = "Space Shooter 2000"
+CONST __GAME_APP_NAME$ = "Space Shooter 2000"
 CONST __GAME_FRAMES_PER_SECTION& = 20&
 
 DIM SHARED __Game_IsFrameRateUncapped AS _BYTE
 DIM SHARED __Game_ShouldEnd AS _BYTE
 
+''' @brief Initializes the game and runs the main input, gameplay and display loop.
 SUB Game_Run ()
     __Game_Initialize
 
@@ -64,6 +66,7 @@ SUB Game_Run ()
     LOOP
 END SUB
 
+''' @brief Starts a new run, shows the introduction and loads the first level.
 SUB Game_Start ()
     Game_IsStarted = _TRUE
     Graphics_FadeScreen _FALSE, GRAPHICS_FADE_FPS, 100
@@ -76,6 +79,7 @@ SUB Game_Start ()
     Audio_PlayMusic "./dat/sfx/mus/level1.mid"
 END SUB
 
+''' @brief Saves configuration, presents the credits, releases resources and exits the game.
 SUB Game_Exit ()
     Config_Save
     Menu_ShowCredits
@@ -83,11 +87,17 @@ SUB Game_Exit ()
     SYSTEM
 END SUB
 
+''' @brief Toggles the normal game frame-rate limit.
 SUB Game_ToggleFrameRateLimit ()
     __Game_IsFrameRateUncapped = NOT __Game_IsFrameRateUncapped
 END SUB
 
-' During the bomb flash the existing gameplay update order is retained.
+''' @brief Updates gameplay and draws one frame of the bomb flash.
+''' @param screenMaxX Inclusive horizontal screen boundary in pixels.
+''' @param screenMaxY Inclusive vertical screen boundary in pixels.
+''' @param opacity Flash opacity from 0 to 255.
+''' @param whiteFlash _TRUE for a white flash or _FALSE for a red flash.
+''' @note Preserves the bomb sequence's update order, including collision checks before scene rendering.
 SUB Game_UpdateBombFrame (screenMaxX AS LONG, screenMaxY AS LONG, opacity AS LONG, whiteFlash AS _BYTE)
     __Game_AdvanceLevelFrame
     __Game_ShouldEnd = Input_Poll
@@ -116,6 +126,7 @@ SUB Game_UpdateBombFrame (screenMaxX AS LONG, screenMaxY AS LONG, opacity AS LON
     _DISPLAY
 END SUB
 
+''' @brief Counts gameplay frames and advances the level section at the configured interval.
 SUB __Game_AdvanceLevelFrame ()
     Level_Progress.frameCount = Level_Progress.frameCount + 1
     IF Level_Progress.frameCount >= __GAME_FRAMES_PER_SECTION THEN
@@ -125,20 +136,23 @@ SUB __Game_AdvanceLevelFrame ()
     END IF
 END SUB
 
+''' @brief Draws the current score, lives and level in the heads-up display.
 SUB __Game_DrawHud ()
     Graphics_DrawText "Score:" + STR$(Player_State.score), 30, 10, PaleGreen
     Graphics_DrawText "Lives:" + STR$(Player_State.lives), 175, 10, PaleGreen
     Graphics_DrawText "Level:" + STR$(Level_Progress.currentLevel), 560, 10, PaleGreen
 END SUB
 
+''' @brief Applies the game frame-rate limit or displays the uncapped-frame-rate indicator.
 SUB __Game_LimitFrameRate ()
     IF __Game_IsFrameRateUncapped THEN
         Graphics_DrawText "Uncapped FPS enabled", 30, 45, White
     ELSE
-        _LIMIT Game_UPDATES_PER_SECOND
+        _LIMIT GAME_UPDATES_PER_SECOND
     END IF
 END SUB
 
+''' @brief Loads configuration, initializes graphics and game resources, and prepares the first title screen.
 SUB __Game_Initialize ()
     RANDOMIZE TIMER ' Seed randomizer
 
@@ -167,17 +181,18 @@ SUB __Game_Initialize ()
     Input_Clear ' Clear any cached input
 END SUB
 
+''' @brief Resets the active run and checks whether the player's score qualifies for the high-score table.
 SUB __Game_Reset ()
     DIM index AS LONG 'variable for looping
 
-    FOR index = 0 TO UBOUND(World_entities.enemies) 'loop through all the enemies and
+    FOR index = 0 TO UBOUND(World_Entities.enemies) 'loop through all the enemies and
         World_Entities.enemies(index).isActive = _FALSE 'the enemies no longer exist
         World_Entities.enemies(index).hasActiveFire = _FALSE 'the enemies' weapons no longer exist
     NEXT
-    FOR index = 0 TO UBOUND(Weapon_projectiles.guidedMissiles) 'loop through all the players guided missiles
+    FOR index = 0 TO UBOUND(Weapon_Projectiles.guidedMissiles) 'loop through all the players guided missiles
         Weapon_Projectiles.guidedMissiles(index).isActive = _FALSE 'they no longer exist
     NEXT
-    FOR index = 0 TO UBOUND(World_entities.obstacles) 'make all the obstacles non-existent
+    FOR index = 0 TO UBOUND(World_Entities.obstacles) 'make all the obstacles non-existent
         World_Entities.obstacles(index).isActive = _FALSE
         World_Entities.obstacles(index).hasActiveFire = _FALSE
     NEXT
@@ -206,6 +221,7 @@ SUB __Game_Reset ()
     Menu_CheckHighScore 'call the sub to see if the player got a high score
 END SUB
 
+''' @brief Shows the cursor, resumes automatic display updates, clears input and releases game resources.
 SUB __Game_Shutdown ()
     _MOUSESHOW
     _AUTODISPLAY

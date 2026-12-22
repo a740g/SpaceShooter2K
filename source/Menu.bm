@@ -7,10 +7,12 @@
 $INCLUDEONCE
 
 '$INCLUDE:'Menu.bi'
+'$INCLUDE:'Assets.bi'
 '$INCLUDE:'Audio.bi'
 '$INCLUDE:'Config.bi'
 '$INCLUDE:'Graphics.bi'
 '$INCLUDE:'Input.bi'
+'$INCLUDE:'Player.bi'
 
 DIM SHARED __Menu_PlayerName AS STRING
 DIM SHARED __Menu_NameBuffer AS STRING
@@ -18,14 +20,19 @@ DIM SHARED __Menu_NewHighScoreIndex AS _UNSIGNED _BYTE
 DIM SHARED __Menu_EnterPressed AS _BYTE
 DIM SHARED __Menu_IsEnteringName AS _BYTE
 
-SUB Menu_Initialize
+''' @brief Initializes the new-high-score indicator.
+SUB Menu_Initialize ()
     __Menu_NewHighScoreIndex = 255
 END SUB
 
-FUNCTION Menu_IsEnteringName AS _BYTE
+''' @brief Reports whether high-score name entry is active.
+''' @return _TRUE during name entry, otherwise _FALSE.
+FUNCTION Menu_IsEnteringName () AS _BYTE
     Menu_IsEnteringName = __Menu_IsEnteringName
 END FUNCTION
 
+''' @brief Handles a name-entry key, including letters, digits, spaces, backspace and enter.
+''' @param keyCode Key code reported by QB64-PE keyboard input.
 SUB Menu_HandleNameKey (keyCode AS LONG)
     IF keyCode = _ASC_SPACE _ORELSE __Menu_IsAlphanumericKey(keyCode) THEN
         __Menu_NameBuffer = CHR$(keyCode)
@@ -36,22 +43,26 @@ SUB Menu_HandleNameKey (keyCode AS LONG)
     END IF
 END SUB
 
+''' @brief Tests whether a key code represents an ASCII letter or digit.
+''' @param keyCode Key code to test.
+''' @return _TRUE for an ASCII letter or digit, otherwise _FALSE.
 FUNCTION __Menu_IsAlphanumericKey (keyCode AS LONG) AS _BYTE
     __Menu_IsAlphanumericKey = (keyCode >= ASC("0") _ANDALSO keyCode <= ASC("9")) _ORELSE (keyCode >= ASC("A") _ANDALSO keyCode <= ASC("Z")) _ORELSE (keyCode >= ASC("a") _ANDALSO keyCode <= ASC("z"))
 END FUNCTION
 
-SUB Menu_ShowTitle
+''' @brief Draws the animated title screen, controls and high-score table.
+SUB Menu_ShowTitle ()
     STATIC colorDirection AS _BYTE
     DIM AS _UNSIGNED LONG scoreIndex, textColor
 
     IF colorDirection = 0 THEN colorDirection = 5 ' kickstart the palette animation
 
-    _PUTIMAGE (200, 42), Assets_images.title 'blit the entire title screen bitmap to the backbuffer
+    _PUTIMAGE (200, 42), Assets_Images.title 'blit the entire title screen bitmap to the backbuffer
 
     ' See the comment on ddsTitle = LoadImage(..., 257)
     ' Again here index 8 is from trial-and-error. However, it was easy to find because those pixels are at top (beginning)
-    textColor = _PALETTECOLOR(8, Assets_images.title)
-    _PALETTECOLOR 8, _RGB32(_RED(textColor), _GREEN(textColor), _BLUE(textColor) + colorDirection), Assets_images.title
+    textColor = _PALETTECOLOR(8, Assets_Images.title)
+    _PALETTECOLOR 8, _RGB32(_RED(textColor), _GREEN(textColor), _BLUE(textColor) + colorDirection), Assets_Images.title
 
     IF _BLUE(textColor) > 245 THEN colorDirection = -5
     IF _BLUE(textColor) < 5 THEN colorDirection = 5
@@ -79,7 +90,8 @@ SUB Menu_ShowTitle
     END IF
 END SUB
 
-SUB Menu_CheckHighScore
+''' @brief Checks score qualification, processes name entry and saves a newly completed high score.
+SUB Menu_CheckHighScore ()
     STATIC rankIndex AS LONG 'standard count variable
     DIM index AS LONG 'another counting variable
     DIM scoreIndex AS LONG 'a second counter variable
@@ -88,16 +100,16 @@ SUB Menu_CheckHighScore
         Input_Clear
         __Menu_EnterPressed = _FALSE 'the enter key hasn't been pressed
         rankIndex = 0 'reset the count
-        DO WHILE Player_state.score < Config_Profile.highScores(rankIndex).score 'loop until we reach the end of the high scores
+        DO WHILE Player_State.score < Config_Profile.highScores(rankIndex).score 'loop until we reach the end of the high scores
             rankIndex = rankIndex + 1 'increment the counter
             IF rankIndex >= CONFIG_HIGH_SCORE_COUNT THEN 'if we reach the end of the high scores
-                Player_state.score = 0 'reset the players score
+                Player_State.score = 0 'reset the players score
                 Audio_PlayMusic "./dat/sfx/mus/title.mid" 'play the title midi
                 __Menu_NewHighScoreIndex = 255 'set the new high score to no new high score
                 EXIT SUB 'get out of here
             END IF
         LOOP
-        Config_Profile.highScores(CONFIG_HIGH_SCORE_COUNT - 1).score = Player_state.score 'if the player does have a high score, assign it to the last place
+        Config_Profile.highScores(CONFIG_HIGH_SCORE_COUNT - 1).score = Player_State.score 'if the player does have a high score, assign it to the last place
         __Menu_IsEnteringName = _TRUE 'we are now getting keyboard input
         __Menu_PlayerName = _STR_EMPTY 'clear the string
         Audio_PlayMusic "./dat/sfx/mus/inbtween.mid" 'play the inbetween levels & title screen midi
@@ -120,10 +132,10 @@ SUB Menu_CheckHighScore
         NEXT
 
         FOR index = 0 TO CONFIG_HIGH_SCORE_COUNT - 1 'loop through all the high scores
-            IF Config_Profile.highScores(index).score = Player_state.score THEN __Menu_NewHighScoreIndex = index 'find the new high score from the list and store it's index
+            IF Config_Profile.highScores(index).score = Player_State.score THEN __Menu_NewHighScoreIndex = index 'find the new high score from the list and store it's index
         NEXT
 
-        Player_state.score = 0 'reset the score
+        Player_State.score = 0 'reset the score
         Config_Save
         __Menu_IsEnteringName = _FALSE 'we are no longer getting input
         Audio_PlayMusic "./dat/sfx/mus/title.mid" 'Start the title midi again
@@ -133,7 +145,8 @@ SUB Menu_CheckHighScore
     __Menu_EnterPressed = _FALSE 'clear the enter toggle
 END SUB
 
-SUB Menu_ShowIntro
+''' @brief Displays the opening story and waits for the player to press enter.
+SUB Menu_ShowIntro ()
     DIM dialogLines(0 TO 25) AS STRING 'store 25 strings
     DIM lineIndex AS LONG 'count variable
     DIM yPosition AS LONG 'y position for the string location
@@ -197,7 +210,8 @@ SUB Menu_ShowIntro
     Graphics_FadeScreen _FALSE, GRAPHICS_FADE_FPS, 100 'fade the screen out
 END SUB
 
-SUB Menu_ShowCredits
+''' @brief Displays the closing credits with screen fades.
+SUB Menu_ShowCredits ()
     DIM creditsImage AS LONG 'holds the end credit direct draw surface
 
     CLS 'fill the back buffer with black

@@ -7,7 +7,8 @@ $INCLUDEONCE
 
 '$INCLUDE:'Time.bi'
 
-' Returns the number of calls per second.
+''' @brief Measures how often the function is called over successive one-second intervals.
+''' @return The most recently measured number of calls per second.
 FUNCTION Time_MeasureHertz () AS _UNSIGNED LONG
     STATIC callCount AS _UNSIGNED LONG
     STATIC measuredHertz AS _UNSIGNED LONG

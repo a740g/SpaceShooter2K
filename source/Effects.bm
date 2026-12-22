@@ -8,13 +8,16 @@ $INCLUDEONCE
 
 '$INCLUDE:'Effects.bi'
 '$INCLUDE:'Assets.bi'
+'$INCLUDE:'Audio.bi'
+'$INCLUDE:'Graphics.bi'
 '$INCLUDE:'Level.bi'
+'$INCLUDE:'Math.bi'
 
-CONST __EFFECTS_HIT_WIDTH! = 8!
-CONST __EFFECTS_HIT_HEIGHT! = 8!
+CONST __EFFECTS_HIT_WIDTH& = 8&
+CONST __EFFECTS_HIT_HEIGHT& = 8&
 CONST __EFFECTS_HIT_LAST_FRAME~& = 5~&
-CONST __EFFECTS_EXPLOSION_WIDTH! = 120!
-CONST __EFFECTS_EXPLOSION_HEIGHT! = 120!
+CONST __EFFECTS_EXPLOSION_WIDTH& = 120&
+CONST __EFFECTS_EXPLOSION_HEIGHT& = 120&
 CONST __EFFECTS_EXPLOSION_LAST_FRAME~%% = 19~%%
 CONST __EFFECTS_KILLS_PER_POWER_UP& = 25&
 
@@ -41,7 +44,9 @@ END TYPE
 DIM SHARED __Effects_Animations AS __Effects_AnimationPool
 DIM SHARED __Effects_EnemiesSincePowerUp AS LONG
 
-SUB Effects_UpdatePowerUps (spawnPowerUp AS _BYTE) ' Optional CreatePowerup As Boolean
+''' @brief Optionally spawns a power-up, then moves and draws the active power-ups.
+''' @param spawnPowerUp _TRUE to attempt to spawn a new power-up before the update.
+SUB Effects_UpdatePowerUps (spawnPowerUp AS _BYTE)
     STATIC frameDelayCount AS _UNSIGNED _BYTE 'counter to advance the animation frames
     STATIC animationFrame AS _UNSIGNED _BYTE 'holds which animation frame we are on
     DIM randomNumber AS LONG 'variable to hold a random number
@@ -64,7 +69,7 @@ SUB Effects_UpdatePowerUps (spawnPowerUp AS _BYTE) ' Optional CreatePowerup As B
             ELSEIF randomNumber >= 800 _ANDALSO randomNumber < 900 THEN
                 Effects_PowerUps(powerUpIndex).kind = EFFECTS_POWER_UP_INVULNERABILITY 'Make it an invulnerability powerup
             END IF
-            Effects_PowerUps(powerUpIndex).x = Math_GetRandomBetween(0, Graphics_SCREEN_WIDTH - EFFECTS_POWER_UP_WIDTH - 1) 'Create the power-up, and set a random X position
+            Effects_PowerUps(powerUpIndex).x = Math_GetRandomBetween(0, GRAPHICS_SCREEN_WIDTH - EFFECTS_POWER_UP_WIDTH - 1) 'Create the power-up, and set a random X position
             Effects_PowerUps(powerUpIndex).y = 0 'Make the power-up start at the top of the screen
             Effects_PowerUps(powerUpIndex).isActive = _TRUE 'The power up now exists
         END IF
@@ -85,7 +90,7 @@ SUB Effects_UpdatePowerUps (spawnPowerUp AS _BYTE) ' Optional CreatePowerup As B
 
             frameOffset = (EFFECTS_POWER_UP_WIDTH * animationFrame) + Effects_PowerUps(powerUpIndex).kind 'determine the offset for the surfces rectangle
 
-            IF Effects_PowerUps(powerUpIndex).y >= Graphics_SCREEN_HEIGHT THEN 'If the power-up goes off screen,
+            IF Effects_PowerUps(powerUpIndex).y >= GRAPHICS_SCREEN_HEIGHT THEN 'If the power-up goes off screen,
                 Effects_PowerUps(powerUpIndex).isActive = _FALSE 'destroy it
             ELSEIF Effects_PowerUps(powerUpIndex).y + EFFECTS_POWER_UP_HEIGHT > 0 THEN ' Only render if onscreen
                 _PUTIMAGE (Effects_PowerUps(powerUpIndex).x, Effects_PowerUps(powerUpIndex).y), Assets_Images.powerUp, , (frameOffset, 0)-(frameOffset + EFFECTS_POWER_UP_WIDTH - 1, EFFECTS_POWER_UP_HEIGHT - 1) 'otherwise, blit it to the back buffer,
@@ -96,7 +101,11 @@ SUB Effects_UpdatePowerUps (spawnPowerUp AS _BYTE) ' Optional CreatePowerup As B
     NEXT
 END SUB
 
-SUB Effects_CreateExplosion (bounds AS Math_Rect, explosionType AS _UNSIGNED _BYTE, skipScoreCredit AS _BYTE) ' Optional NoCredit As Boolean = False
+''' @brief Creates an explosion in a free slot and updates kill counters when credit is enabled.
+''' @param bounds Bounds of the destroyed object used to center the explosion.
+''' @param explosionType Index of the explosion sprite to display.
+''' @param skipScoreCredit _TRUE to skip kill credit and power-up progress.
+SUB Effects_CreateExplosion (bounds AS Math_Rect, explosionType AS _UNSIGNED _BYTE, skipScoreCredit AS _BYTE)
     DIM explosionIndex AS LONG 'Standard count variable
 
     IF NOT skipScoreCredit THEN 'If the NoCredit flag is not set
@@ -108,7 +117,7 @@ SUB Effects_CreateExplosion (bounds AS Math_Rect, explosionType AS _UNSIGNED _BY
         END IF
     END IF
 
-    FOR explosionIndex = 0 TO UBOUND(__Effects_animations.explosions) 'loop through the whole explosion array
+    FOR explosionIndex = 0 TO UBOUND(__Effects_Animations.explosions) 'loop through the whole explosion array
         IF NOT __Effects_Animations.explosions(explosionIndex).isActive THEN 'if we find an empty array element
             __Effects_Animations.explosions(explosionIndex).explosionType = explosionType 'Set the explosion type to the enemys'
             __Effects_Animations.explosions(explosionIndex).isActive = _TRUE 'this array element now exists
@@ -120,12 +129,13 @@ SUB Effects_CreateExplosion (bounds AS Math_Rect, explosionType AS _UNSIGNED _BY
     NEXT
 END SUB
 
+''' @brief Advances and draws active explosions, deactivating completed animations.
 SUB Effects_UpdateExplosions ()
     DIM explosionIndex AS LONG 'count variable
     DIM xOffset AS LONG 'X offset of the animation frame
     DIM yOffset AS LONG 'Y offset of the animation frame
 
-    FOR explosionIndex = 0 TO UBOUND(__Effects_animations.explosions) 'Loop through all explosions
+    FOR explosionIndex = 0 TO UBOUND(__Effects_Animations.explosions) 'Loop through all explosions
         IF __Effects_Animations.explosions(explosionIndex).isActive THEN 'If this explosion exists then
 
             xOffset = (__Effects_Animations.explosions(explosionIndex).frame MOD 4) * __EFFECTS_EXPLOSION_WIDTH 'Calculate the left of the rectangle
@@ -142,31 +152,35 @@ SUB Effects_UpdateExplosions ()
     NEXT
 END SUB
 
-SUB Effects_UpdateHits (spawnHit AS _BYTE, x AS LONG, y AS LONG) ' Optional NewHit As Boolean = False, Optional x As Long, Optional y As Long
+''' @brief Spawns a hit flash with its sound or advances existing hit flashes.
+''' @param spawnHit _TRUE to create a new hit or _FALSE to update existing hits.
+''' @param x Horizontal pixel position of a new hit.
+''' @param y Vertical pixel position of a new hit.
+SUB Effects_UpdateHits (spawnHit AS _BYTE, x AS LONG, y AS LONG)
     DIM hitIndex AS LONG 'Count variable
 
     IF spawnHit THEN 'If this is a new hit
-        FOR hitIndex = 0 TO UBOUND(__Effects_animations.hits) 'Loop through the hit array
+        FOR hitIndex = 0 TO UBOUND(__Effects_Animations.hits) 'Loop through the hit array
             IF NOT __Effects_Animations.hits(hitIndex).isActive THEN 'If we find a spot that is free
                 'Add in the coordinates of the new hit
                 __Effects_Animations.hits(hitIndex).isActive = _TRUE 'This hit now exists
                 __Effects_Animations.hits(hitIndex).x = x - 2 'Center the x if the hit
                 __Effects_Animations.hits(hitIndex).y = y 'The Y of the hit
 
-                _SNDPLAYCOPY Audio_sounds.noHit, , (2 * (__Effects_Animations.hits(hitIndex).x + 1) - Graphics_SCREEN_WIDTH + 1) / (Graphics_SCREEN_WIDTH - 1) 'Play the sound effect
+                _SNDPLAYCOPY Audio_Sounds.noHit, , (2 * (__Effects_Animations.hits(hitIndex).x + 1) - GRAPHICS_SCREEN_WIDTH + 1) / (GRAPHICS_SCREEN_WIDTH - 1) 'Play the sound effect
 
                 EXIT FOR
             END IF
         NEXT
     ELSE 'Otherwise, if this is updating an existing hit
-        FOR hitIndex = 0 TO UBOUND(__Effects_animations.hits) 'Loop through the hit array
+        FOR hitIndex = 0 TO UBOUND(__Effects_Animations.hits) 'Loop through the hit array
             IF __Effects_Animations.hits(hitIndex).isActive THEN 'If this hit exists
                 IF __Effects_Animations.hits(hitIndex).frame > __EFFECTS_HIT_LAST_FRAME THEN
                     'If the current frame is larger than the number of frames the hit animation has
                     __Effects_Animations.hits(hitIndex).isActive = _FALSE 'The hit no longer exists
                     __Effects_Animations.hits(hitIndex).frame = 0 'Set the frame of the hit to 0
                 ELSE 'Otherwise, the hit animation frame needs to be displayed
-                    IF __Effects_Animations.hits(hitIndex).x > 0 _ANDALSO __Effects_Animations.hits(hitIndex).x < (Graphics_SCREEN_WIDTH - __EFFECTS_HIT_WIDTH) _ANDALSO __Effects_Animations.hits(hitIndex).y > 0 _ANDALSO __Effects_Animations.hits(hitIndex).y < (Graphics_SCREEN_HEIGHT - __EFFECTS_HIT_HEIGHT) THEN
+                    IF __Effects_Animations.hits(hitIndex).x > 0 _ANDALSO __Effects_Animations.hits(hitIndex).x < (GRAPHICS_SCREEN_WIDTH - __EFFECTS_HIT_WIDTH) _ANDALSO __Effects_Animations.hits(hitIndex).y > 0 _ANDALSO __Effects_Animations.hits(hitIndex).y < (GRAPHICS_SCREEN_HEIGHT - __EFFECTS_HIT_HEIGHT) THEN
                         'If the hit is on screen
                         _PUTIMAGE (__Effects_Animations.hits(hitIndex).x, __Effects_Animations.hits(hitIndex).y), Assets_Images.hit 'blit the hit to the screen
                     END IF
@@ -177,6 +191,7 @@ SUB Effects_UpdateHits (spawnHit AS _BYTE, x AS LONG, y AS LONG) ' Optional NewH
     END IF
 END SUB
 
+''' @brief Marks all power-up slots inactive.
 SUB Effects_ClearPowerUps ()
     DIM index AS LONG
     FOR index = 0 TO UBOUND(Effects_PowerUps)
@@ -184,9 +199,10 @@ SUB Effects_ClearPowerUps ()
     NEXT
 END SUB
 
+''' @brief Marks all explosion slots inactive.
 SUB Effects_ClearExplosions ()
     DIM index AS LONG
-    FOR index = 0 TO UBOUND(__Effects_animations.explosions)
+    FOR index = 0 TO UBOUND(__Effects_Animations.explosions)
         __Effects_Animations.explosions(index).isActive = _FALSE
     NEXT
 END SUB

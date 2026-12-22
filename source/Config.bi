@@ -18,10 +18,13 @@ TYPE Config_ProfileData
     showFrameRate AS _BYTE
     joystickEnabled AS _BYTE
     midiEnabled AS _BYTE
-    highScores(0 TO Config_HIGH_SCORE_COUNT - 1) AS Config_HighScore
+    highScores(0 TO CONFIG_HIGH_SCORE_COUNT - 1) AS Config_HighScore
 END TYPE
 
 DIM SHARED Config_Profile AS Config_ProfileData
 
+''' @brief Loads game settings and high scores, using defaults if the configuration version is missing or incompatible.
 DECLARE SUB Config_Load ()
+
+''' @brief Writes the current settings and high-score table to the configuration file.
 DECLARE SUB Config_Save ()

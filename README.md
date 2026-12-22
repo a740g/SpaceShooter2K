@@ -39,6 +39,7 @@ The original [Visual Basic 6](https://winworldpc.com/product/microsoft-visual-ba
 ## NOTES
 
 - Requires [QB64-PE 4.8.1 or newer](https://github.com/QB64-Phoenix-Edition/QB64pe/releases/latest).
+- The [QB64-PE coding style guide](docs/CODING_STYLE.md) describes the project's source conventions and compiler workarounds.
 - Outstanding gameplay improvements and the source refactor checklist are documented in [TODO.md](TODO.md).
 - Joystick/game controller support is still a work in progress and will be added over time.
 

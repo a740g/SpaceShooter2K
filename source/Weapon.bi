@@ -6,9 +6,9 @@
 
 $INCLUDEONCE
 
-CONST WEAPON_LASER_2_WIDTH = 8 'Width of the stage 2 laser fire
-CONST WEAPON_LASER_2_HEIGHT = 8 'Height of the stage 2 laser fire
-CONST WEAPON_MISSILE_SIZE = 4 'The width and height of the missile
+CONST WEAPON_LASER_2_WIDTH& = 8& 'Width of the stage 2 laser fire
+CONST WEAPON_LASER_2_HEIGHT& = 8& 'Height of the stage 2 laser fire
+CONST WEAPON_MISSILE_SIZE& = 4& 'The width and height of the missile
 
 TYPE Weapon_Projectile
     x AS SINGLE 'X position of the weapon
@@ -17,8 +17,8 @@ TYPE Weapon_Projectile
     velocityY AS SINGLE 'The Y velocity of the weapon
     damage AS _UNSIGNED _BYTE 'How many points of damage this weapon does
     isStillColliding AS _BYTE 'Flag that is set when the weapon has entered a target, and is still within it
-    width AS LONG 'Width of the weapon beam in pixels
-    height AS LONG 'Height of the weapon beam in pixels
+    pixelWidth AS LONG 'Width of the weapon beam in pixels
+    pixelHeight AS LONG 'Height of the weapon beam in pixels
     isActive AS _BYTE 'Set to true if the weapon exists on screen
     targetIndex AS _UNSIGNED _BYTE 'For guided weapons, sets the enemy target index
     hasTarget AS _BYTE 'Flag that is set once a target has been selected for the guided weapon
@@ -34,7 +34,14 @@ END TYPE
 
 DIM SHARED Weapon_Projectiles AS Weapon_ProjectilePool
 
+''' @brief Initializes laser projectile dimensions and clears the laser pools.
 DECLARE SUB Weapon_Initialize ()
+
+''' @brief Spawns projectiles for the player's current weapon level when the firing interval allows.
 DECLARE SUB Weapon_Fire ()
+
+''' @brief Moves and renders active projectiles, including the guided missile targeting logic.
 DECLARE SUB Weapon_Update ()
+
+''' @brief Consumes a bomb when available, runs the flash animation and damages active enemies.
 DECLARE SUB Weapon_FireBomb ()

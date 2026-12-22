@@ -12,6 +12,7 @@ $ASSERTS
 '$INCLUDE:'Audio.bi'
 '$INCLUDE:'Graphics.bi'
 
+''' @brief Displays the splash screen and loads shared game sprite images.
 SUB Assets_Load ()
     DIM splashImage AS LONG ' dim a direct draw surface
 
@@ -77,6 +78,7 @@ SUB Assets_Load ()
     SLEEP 1
 END SUB
 
+''' @brief Frees all loaded game images and resets their handles.
 SUB Assets_Unload ()
     DIM index AS LONG
 
@@ -95,17 +97,19 @@ SUB Assets_Unload ()
     __Assets_FreeImage Assets_Images.bomb
     __Assets_FreeImage Assets_Images.invulnerability
 
-    FOR index = 0 TO UBOUND(Assets_images.backgrounds)
+    FOR index = 0 TO UBOUND(Assets_Images.backgrounds)
         __Assets_FreeImage Assets_Images.backgrounds(index)
     NEXT
-    FOR index = 0 TO UBOUND(Assets_images.enemies)
+    FOR index = 0 TO UBOUND(Assets_Images.enemies)
         __Assets_FreeImage Assets_Images.enemies(index)
     NEXT
-    FOR index = 0 TO UBOUND(Assets_images.obstacles)
+    FOR index = 0 TO UBOUND(Assets_Images.obstacles)
         __Assets_FreeImage Assets_Images.obstacles(index)
     NEXT
 END SUB
 
+''' @brief Frees a valid image and clears its handle.
+''' @param imageHandle Image handle to release. The caller's handle is set to zero.
 SUB __Assets_FreeImage (imageHandle AS LONG)
     IF imageHandle < -1 THEN _FREEIMAGE imageHandle
     imageHandle = 0

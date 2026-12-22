@@ -6,10 +6,10 @@
 
 $INCLUDEONCE
 
-CONST WORLD_ENEMY_FIRE_WIDTH = 5 ' Width of enemy fire frame
-CONST WORLD_ENEMY_FIRE_HEIGHT = 5 ' Height of enemy fire frame
-CONST WORLD_MAX_OBSTACLE_INDEX = 150 'The maximum number of second-layer objects that can appear
-CONST WORLD_MAX_ENEMY_INDEX = 100 'How many enemies can appear on the screen at one time
+CONST WORLD_ENEMY_FIRE_WIDTH& = 5& ' Width of enemy fire frame
+CONST WORLD_ENEMY_FIRE_HEIGHT& = 5& ' Height of enemy fire frame
+CONST WORLD_MAX_OBSTACLE_INDEX& = 150& 'The maximum number of second-layer objects that can appear
+CONST WORLD_MAX_ENEMY_INDEX& = 100& 'How many enemies can appear on the screen at one time
 
 TYPE World_Entity
     fileName AS STRING 'Name of the file
@@ -31,8 +31,8 @@ TYPE World_Entity
     lastFrame AS _UNSIGNED _BYTE 'The number of frames the bitmap contains/How many frames the bitmap should exist
     frameDelay AS _UNSIGNED _BYTE 'Used to delay the incrementing of frames to slow down frame animation, if needed
     frameDelayCount AS _UNSIGNED _BYTE 'Used to store the current frame delay number count
-    width AS LONG 'the width of one frame
-    height AS LONG 'the height of one frame
+    pixelWidth AS LONG 'the width of one frame
+    pixelHeight AS LONG 'the height of one frame
     canFire AS _BYTE 'Does this object fire a weapon?
     fireType AS _UNSIGNED _BYTE 'The style of fire the object uses (targeted or non-targeted)
     hasActiveFire AS _BYTE 'Has this enemy fired its' weapon
@@ -45,21 +45,21 @@ TYPE World_Entity
     targetY AS SINGLE 'Y vector of the weapon fire direction
 END TYPE
 
-TYPE World_Background
+TYPE World_BackgroundTemplate
     fileName AS STRING 'Path to the bitmap of the background object
-    width AS LONG 'Width of the B.G. object
-    height AS LONG 'Height of the B.G. object
+    pixelWidth AS LONG 'Width of the B.G. object
+    pixelHeight AS LONG 'Height of the B.G. object
 END TYPE
 
 TYPE World_EntityPools
-    enemies(0 TO World_MAX_ENEMY_INDEX) AS World_Entity
-    obstacles(0 TO World_MAX_OBSTACLE_INDEX) AS World_Entity
+    enemies(0 TO WORLD_MAX_ENEMY_INDEX) AS World_Entity
+    obstacles(0 TO WORLD_MAX_OBSTACLE_INDEX) AS World_Entity
     enemyTemplates(0 TO 13) AS World_Entity
     obstacleTemplates(0 TO 40) AS World_Entity
 END TYPE
 
 TYPE World_BackgroundState
-    templates(0 TO 7) AS World_Background
+    templates(0 TO 7) AS World_BackgroundTemplate
     isActive AS _BYTE
     x AS SINGLE
     y AS SINGLE
@@ -69,8 +69,17 @@ END TYPE
 DIM SHARED World_Entities AS World_EntityPools
 DIM SHARED World_Background AS World_BackgroundState
 
+''' @brief Initializes the star field, entity templates and background descriptions.
 DECLARE SUB World_Initialize ()
+
+''' @brief Moves and draws active stars and occasionally spawns replacement stars.
 DECLARE SUB World_UpdateStars ()
+
+''' @brief Scrolls and draws the active background image.
 DECLARE SUB World_UpdateBackground ()
+
+''' @brief Updates and draws active obstacles and their hostile projectiles.
 DECLARE SUB World_UpdateObstacles ()
+
+''' @brief Updates enemies and hostile projectile movement and rendering.
 DECLARE SUB World_UpdateEnemies ()

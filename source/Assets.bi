@@ -29,5 +29,8 @@ END TYPE
 
 DIM SHARED Assets_Images AS Assets_ImageHandles
 
+''' @brief Displays the splash screen and loads shared game sprite images.
 DECLARE SUB Assets_Load ()
+
+''' @brief Frees all loaded game images and resets their handles.
 DECLARE SUB Assets_Unload ()

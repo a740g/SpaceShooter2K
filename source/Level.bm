@@ -6,13 +6,18 @@
 
 $INCLUDEONCE
 
+$ASSERTS
+
 '$INCLUDE:'Level.bi'
+'$INCLUDE:'Assets.bi'
 '$INCLUDE:'Audio.bi'
 '$INCLUDE:'Effects.bi'
 '$INCLUDE:'Game.bi'
 '$INCLUDE:'Graphics.bi'
 '$INCLUDE:'Input.bi'
+'$INCLUDE:'Math.bi'
 '$INCLUDE:'Menu.bi'
+'$INCLUDE:'Player.bi'
 '$INCLUDE:'Time.bi'
 '$INCLUDE:'Weapon.bi'
 '$INCLUDE:'World.bi'
@@ -20,18 +25,21 @@ $INCLUDEONCE
 CONST __LEVEL_SECTION_COUNT& = LEVEL_START_SECTION + 1&
 CONST __LEVEL_SLOTS_PER_SECTION& = 126&
 CONST __LEVEL_CAPTION_LENGTH& = 30&
-CONST __LEVEL_MAP_SIZE& = __LEVEL_CAPTION_LENGTH + 2 * __LEVEL_SECTION_COUNT * __LEVEL_SLOTS_PER_SECTION
+CONST __LEVEL_MAP_SIZE& = __LEVEL_CAPTION_LENGTH + 2& * __LEVEL_SECTION_COUNT * __LEVEL_SLOTS_PER_SECTION
 
 ' Each binary level contains 1000 sections of 126 enemy slots and 126 obstacle slots.
 ' A slot value of 255 indicates an empty slot.
 TYPE __Level_MapData
-    enemies(0 TO __Level_SECTION_COUNT - 1, 0 TO __Level_SLOTS_PER_SECTION - 1) AS _UNSIGNED _BYTE
-    obstacles(0 TO __Level_SECTION_COUNT - 1, 0 TO __Level_SLOTS_PER_SECTION - 1) AS _UNSIGNED _BYTE
+    enemies(0 TO __LEVEL_SECTION_COUNT - 1, 0 TO __LEVEL_SLOTS_PER_SECTION - 1) AS _UNSIGNED _BYTE
+    obstacles(0 TO __LEVEL_SECTION_COUNT - 1, 0 TO __LEVEL_SLOTS_PER_SECTION - 1) AS _UNSIGNED _BYTE
 END TYPE
 
 DIM SHARED __Level_Map AS __Level_MapData
 DIM SHARED __Level_TotalEnemies AS LONG
 
+''' @brief Reads a binary level into the enemy and obstacle placement arrays.
+''' @param levelNumber One-based level number to read.
+''' @return The 30-byte level caption stored at the beginning of the file.
 FUNCTION __Level_ReadMap (levelNumber AS LONG) AS STRING
     DIM fileName AS STRING: fileName = "./dat/map/level" + _TRIM$(STR$(levelNumber)) + ".bin"
     _ASSERT _FILEEXISTS(fileName)
@@ -60,6 +68,7 @@ FUNCTION __Level_ReadMap (levelNumber AS LONG) AS STRING
     __Level_ReadMap = LEFT$(mapData, __LEVEL_CAPTION_LENGTH)
 END FUNCTION
 
+''' @brief Loads the enemy and obstacle images referenced by the current map into the shared image collection.
 SUB __Level_LoadMapImages ()
     DIM index AS LONG
     DIM slotIndex AS LONG
@@ -67,9 +76,9 @@ SUB __Level_LoadMapImages ()
     FOR index = 0 TO LEVEL_START_SECTION 'loop through the entire SectionInfo array for the level
         FOR slotIndex = 0 TO __LEVEL_SLOTS_PER_SECTION - 1 'there are 126 slots in each section, loop through all of those
             IF __Level_Map.enemies(index, slotIndex) < 255 THEN 'if the slot value is less than 255, an object exists there
-                IF Assets_images.enemies(__Level_Map.enemies(index, slotIndex)) > -2 THEN ' if this object hasn't been loaded then (QB64 valid image handles are < -1)
-                    Assets_images.enemies(__Level_Map.enemies(index, slotIndex)) = Graphics_LoadImage("./dat/gfx/" + World_Entities.enemyTemplates(__Level_Map.enemies(index, slotIndex)).fileName, _FALSE, _STR_EMPTY, Assets_TRANSPARENT_COLOR) 'create this object
-                    _ASSERT Assets_images.enemies(__Level_Map.enemies(index, slotIndex)) < -1
+                IF Assets_Images.enemies(__Level_Map.enemies(index, slotIndex)) > -2 THEN ' if this object hasn't been loaded then (QB64 valid image handles are < -1)
+                    Assets_Images.enemies(__Level_Map.enemies(index, slotIndex)) = Graphics_LoadImage("./dat/gfx/" + World_Entities.enemyTemplates(__Level_Map.enemies(index, slotIndex)).fileName, _FALSE, _STR_EMPTY, ASSETS_TRANSPARENT_COLOR) 'create this object
+                    _ASSERT Assets_Images.enemies(__Level_Map.enemies(index, slotIndex)) < -1
                 END IF
             END IF
         NEXT
@@ -78,16 +87,18 @@ SUB __Level_LoadMapImages ()
     FOR index = 0 TO LEVEL_START_SECTION
         FOR slotIndex = 0 TO __LEVEL_SLOTS_PER_SECTION - 1
             IF __Level_Map.obstacles(index, slotIndex) < 255 THEN
-                IF Assets_images.obstacles(__Level_Map.obstacles(index, slotIndex)) > -2 THEN
-                    Assets_images.obstacles(__Level_Map.obstacles(index, slotIndex)) = Graphics_LoadImage("./dat/gfx/" + World_Entities.obstacleTemplates(__Level_Map.obstacles(index, slotIndex)).fileName, _FALSE, _STR_EMPTY, Assets_TRANSPARENT_COLOR)
-                    _ASSERT Assets_images.obstacles(__Level_Map.obstacles(index, slotIndex)) < -1
+                IF Assets_Images.obstacles(__Level_Map.obstacles(index, slotIndex)) > -2 THEN
+                    Assets_Images.obstacles(__Level_Map.obstacles(index, slotIndex)) = Graphics_LoadImage("./dat/gfx/" + World_Entities.obstacleTemplates(__Level_Map.obstacles(index, slotIndex)).fileName, _FALSE, _STR_EMPTY, ASSETS_TRANSPARENT_COLOR)
+                    _ASSERT Assets_Images.obstacles(__Level_Map.obstacles(index, slotIndex)) < -1
                 END IF
             END IF
         NEXT
     NEXT
 END SUB
 
-SUB __Level_ShowMapLocation (outlineCurrentLocation AS _BYTE) ' Optional OutlineLocation As Boolean
+''' @brief Draws the level overview and optionally outlines the current location.
+''' @param outlineCurrentLocation _TRUE to outline the current level thumbnail.
+SUB __Level_ShowMapLocation (outlineCurrentLocation AS _BYTE)
     DIM destinationRect AS Math_Rect 'Destination rectangle
     DIM currentLevelRect AS Math_Rect 'Rectangle for the current level
     DIM index AS LONG 'Count variable
@@ -98,7 +109,7 @@ SUB __Level_ShowMapLocation (outlineCurrentLocation AS _BYTE) ' Optional Outline
 
     yOffset = 380 'Beginning offset where the rectangles will be drawn
 
-    FOR index = 0 TO UBOUND(Assets_images.backgrounds) 'loop through all background bitmaps
+    FOR index = 0 TO UBOUND(Assets_Images.backgrounds) 'loop through all background bitmaps
         IF index MOD 2 = 0 THEN 'if this is an even numbered index
             xOffset = 50 'this location's rectangle left is 50
             xLocations(index) = 110 'this location's line X is 110
@@ -115,7 +126,7 @@ SUB __Level_ShowMapLocation (outlineCurrentLocation AS _BYTE) ' Optional Outline
 
         IF index = (Level_Progress.currentLevel - 1) THEN currentLevelRect = destinationRect 'if the level is equal to the count we are on, store this rectangle for use
         yLocations(index) = destinationRect.b - ((destinationRect.b - destinationRect.t) \ 2) 'calculate the line that will be drawn between the rectangles' Y position
-        _PUTIMAGE (destinationRect.l, destinationRect.t)-(destinationRect.r, destinationRect.b), Assets_images.backgrounds(index) 'blit the background to the screen
+        _PUTIMAGE (destinationRect.l, destinationRect.t)-(destinationRect.r, destinationRect.b), Assets_Images.backgrounds(index) 'blit the background to the screen
         LINE (destinationRect.l, destinationRect.t)-(destinationRect.r, destinationRect.b), DimGray, B 'draw a box around the bitmap
         yOffset = yOffset - 45 'decrement the Y offset
     NEXT
@@ -131,6 +142,8 @@ SUB __Level_ShowMapLocation (outlineCurrentLocation AS _BYTE) ' Optional Outline
     END IF
 END SUB
 
+''' @brief Loads level data and images, presents the level transition and resets the player position and transient gameplay state.
+''' @param levelNumber One-based level number to load.
 SUB Level_Load (levelNumber AS LONG)
     DIM index AS LONG 'standard count variable
     DIM loadingCaption AS STRING * __LEVEL_CAPTION_LENGTH 'string loaded from the binary level file
@@ -143,27 +156,27 @@ SUB Level_Load (levelNumber AS LONG)
     CLS 'fill the backbuffer with black
     Audio_PlayMusic "./dat/sfx/mus/inbtween.mid" 'play the midi that goes inbetween the title screen and the levels
 
-    IF Assets_images.backgrounds(Level_Progress.currentLevel - 1) < -1 THEN
-        _FREEIMAGE Assets_images.backgrounds(Level_Progress.currentLevel - 1) 'set the current background object to nothing
-        Assets_images.backgrounds(Level_Progress.currentLevel - 1) = 0
+    IF Assets_Images.backgrounds(Level_Progress.currentLevel - 1) < -1 THEN
+        _FREEIMAGE Assets_Images.backgrounds(Level_Progress.currentLevel - 1) 'set the current background object to nothing
+        Assets_Images.backgrounds(Level_Progress.currentLevel - 1) = 0
     END IF
 
-    FOR index = 0 TO UBOUND(Assets_images.backgrounds) 'loop through all the background objects
-        Assets_images.backgrounds(index) = Graphics_LoadImage("./dat/gfx/" + World_Background.templates(index).fileName, _FALSE, _STR_EMPTY, -1) 'Load one of the background bitmaps
-        _ASSERT Assets_images.backgrounds(index) < -1
+    FOR index = 0 TO UBOUND(Assets_Images.backgrounds) 'loop through all the background objects
+        Assets_Images.backgrounds(index) = Graphics_LoadImage("./dat/gfx/" + World_Background.templates(index).fileName, _FALSE, _STR_EMPTY, -1) 'Load one of the background bitmaps
+        _ASSERT Assets_Images.backgrounds(index) < -1
     NEXT
 
-    FOR index = 0 TO UBOUND(Assets_images.enemies) 'Loop through all the enemy surfaces
-        IF Assets_images.enemies(index) < -1 THEN
-            _FREEIMAGE Assets_images.enemies(index) 'release them if they exist
-            Assets_images.enemies(index) = 0
+    FOR index = 0 TO UBOUND(Assets_Images.enemies) 'Loop through all the enemy surfaces
+        IF Assets_Images.enemies(index) < -1 THEN
+            _FREEIMAGE Assets_Images.enemies(index) 'release them if they exist
+            Assets_Images.enemies(index) = 0
         END IF
     NEXT
 
     FOR index = 0 TO 30 'Loop through all the obstacle surfaces, except the last ten (which are static, not dynamic)
-        IF Assets_images.obstacles(index) < -1 THEN
-            _FREEIMAGE Assets_images.obstacles(index) 'release those also
-            Assets_images.obstacles(index) = 0
+        IF Assets_Images.obstacles(index) < -1 THEN
+            _FREEIMAGE Assets_Images.obstacles(index) 'release those also
+            Assets_Images.obstacles(index) = 0
         END IF
     NEXT
 
@@ -192,7 +205,7 @@ SUB Level_Load (levelNumber AS LONG)
         IF Level_Progress.enemiesDestroyed > 2 THEN 'if the player killed more than 1 enemy then
             percentText = "Percentage of enemies destroyed:" + STR$(CLNG(Level_Progress.enemiesDestroyed / __Level_TotalEnemies * 100)) + "%" 'set the string with  the percentage of enemies killed
             bonusText = "Bonus: 10,000 X" + STR$(CLNG(Level_Progress.enemiesDestroyed / __Level_TotalEnemies * 100)) + "%" + " =" + STR$(CLNG(10000 * (Level_Progress.enemiesDestroyed / __Level_TotalEnemies))) 'set the string with any bonus awarded
-            Player_state.score = Player_state.score + CLNG(10000 * (Level_Progress.enemiesDestroyed / __Level_TotalEnemies)) 'add the bonus to the players score
+            Player_State.score = Player_State.score + CLNG(10000 * (Level_Progress.enemiesDestroyed / __Level_TotalEnemies)) 'add the bonus to the players score
         END IF
     END IF
 
@@ -222,7 +235,7 @@ SUB Level_Load (levelNumber AS LONG)
 
         _DISPLAY 'flip the direct draw front buffer to display the info
 
-        _LIMIT Game_UPDATES_PER_SECOND 'don't hog the processor
+        _LIMIT GAME_UPDATES_PER_SECOND 'don't hog the processor
     LOOP UNTIL _KEYDOWN(_KEY_ENTER) 'if the enter key is pressed
 
     Input_Clear
@@ -232,54 +245,55 @@ SUB Level_Load (levelNumber AS LONG)
     Graphics_FadeScreen _FALSE, GRAPHICS_FADE_FPS, 100 'fade the screen to black
 
     World_Background.templateIndex = Level_Progress.currentLevel - 1 'set the background index to the current level number
-    IF World_Background.templateIndex > UBOUND(World_background.templates) THEN 'if we go beyond the boundaries of how many objects we have allocated
+    IF World_Background.templateIndex > UBOUND(World_Background.templates) THEN 'if we go beyond the boundaries of how many objects we have allocated
         World_Background.isActive = _FALSE 'then the background object doesn't exist
         World_Background.templateIndex = 0 'set the index to 0
     ELSE
         World_Background.isActive = _TRUE 'reset background
-        World_Background.x = (GRAPHICS_SCREEN_WIDTH \ 2) - (World_Background.templates(World_Background.templateIndex).width \ 2) 'set the coorindates of the background object to be centered
-        World_Background.y = -100 - World_Background.templates(World_Background.templateIndex).height
+        World_Background.x = (GRAPHICS_SCREEN_WIDTH \ 2) - (World_Background.templates(World_Background.templateIndex).pixelWidth \ 2) 'set the coorindates of the background object to be centered
+        World_Background.y = -100 - World_Background.templates(World_Background.templateIndex).pixelHeight
         'set the starting Y position of the object off the screen
     END IF
     Effects_ClearPowerUps
-    FOR index = 0 TO UBOUND(World_entities.enemies) 'reset enemy lasers
+    FOR index = 0 TO UBOUND(World_Entities.enemies) 'reset enemy lasers
         World_Entities.enemies(index).hasActiveFire = _FALSE
     NEXT
-    FOR index = 0 TO UBOUND(Weapon_projectiles.guidedMissiles) 'reset guided missiles
+    FOR index = 0 TO UBOUND(Weapon_Projectiles.guidedMissiles) 'reset guided missiles
         Weapon_Projectiles.guidedMissiles(index).isActive = _FALSE
     NEXT
-    FOR index = 0 TO UBOUND(Weapon_projectiles.laser1Shots) 'reset lasers
+    FOR index = 0 TO UBOUND(Weapon_Projectiles.laser1Shots) 'reset lasers
         Weapon_Projectiles.laser1Shots(index).isActive = _FALSE
     NEXT
-    FOR index = 0 TO UBOUND(Weapon_projectiles.laser2LeftShots) 'reset level2 lasers
+    FOR index = 0 TO UBOUND(Weapon_Projectiles.laser2LeftShots) 'reset level2 lasers
         Weapon_Projectiles.laser2LeftShots(index).isActive = _FALSE
         Weapon_Projectiles.laser2RightShots(index).isActive = _FALSE
     NEXT
-    FOR index = 0 TO UBOUND(Weapon_projectiles.laser3Shots) 'reset level3 lasers
+    FOR index = 0 TO UBOUND(Weapon_Projectiles.laser3Shots) 'reset level3 lasers
         Weapon_Projectiles.laser3Shots(index).isActive = _FALSE
     NEXT
     Effects_ClearExplosions
 
-    FOR index = 0 TO UBOUND(Assets_images.backgrounds) 'loop through all the backgrounds and
-        IF Assets_images.backgrounds(index) < -1 THEN
-            _FREEIMAGE Assets_images.backgrounds(index) 'set all the backgrounds displayed in the level display screen to nothing to free up some memory
-            Assets_images.backgrounds(index) = 0
+    FOR index = 0 TO UBOUND(Assets_Images.backgrounds) 'loop through all the backgrounds and
+        IF Assets_Images.backgrounds(index) < -1 THEN
+            _FREEIMAGE Assets_Images.backgrounds(index) 'set all the backgrounds displayed in the level display screen to nothing to free up some memory
+            Assets_Images.backgrounds(index) = 0
         END IF
     NEXT
 
-    Assets_images.backgrounds(Level_Progress.currentLevel - 1) = Graphics_LoadImage("./dat/gfx/" + World_Background.templates(Level_Progress.currentLevel - 1).fileName, _FALSE, _STR_EMPTY, -1) 'Now we load only the necessary background object
-    _ASSERT Assets_images.backgrounds(Level_Progress.currentLevel - 1) < -1
+    Assets_Images.backgrounds(Level_Progress.currentLevel - 1) = Graphics_LoadImage("./dat/gfx/" + World_Background.templates(Level_Progress.currentLevel - 1).fileName, _FALSE, _STR_EMPTY, -1) 'Now we load only the necessary background object
+    _ASSERT Assets_Images.backgrounds(Level_Progress.currentLevel - 1) < -1
 
     'Reset the ships' position and velocity
-    Player_state.x = 300 'Set X coordinates for ship
-    Player_state.y = 300 'Set Y coordinates for ship
-    Player_state.velocityX = 0 'the ship has no velocity in the X direction
-    Player_state.velocityY = 0 'the ship has no velocity in the Y direction
+    Player_State.x = 300 'Set X coordinates for ship
+    Player_State.y = 300 'Set Y coordinates for ship
+    Player_State.velocityX = 0 'the ship has no velocity in the X direction
+    Player_State.velocityY = 0 'the ship has no velocity in the Y direction
 
     _SNDSETPOS Audio_Sounds.energize, 0 'Set the position of the energize wav to the beginning
     _SNDPLAY Audio_Sounds.energize 'and then play it
 END SUB
 
+''' @brief Spawns the entities for the current level section or advances to the next level when the section counter is exhausted.
 SUB Level_AdvanceSection ()
     STATIC emptySectionCount AS LONG 'Stores the number of empty sections counted
     DIM index AS LONG 'Count variable
@@ -324,7 +338,7 @@ SUB Level_AdvanceSection ()
 
                 _DISPLAY 'Flip the front buffer with the back
 
-                _LIMIT Game_UPDATES_PER_SECOND
+                _LIMIT GAME_UPDATES_PER_SECOND
             LOOP
 
             Graphics_FadeScreen _FALSE, GRAPHICS_FADE_FPS, 100 'fade the screen to black
@@ -345,15 +359,15 @@ SUB Level_AdvanceSection ()
             Graphics_FadeScreen _TRUE, GRAPHICS_FADE_FPS, 100 'fade the screen in
             SLEEP 20 ' Display the winning message for 20 seconds
             Graphics_FadeScreen _FALSE, GRAPHICS_FADE_FPS, 100 'fade the screen to black again
-            Player_state.shields = Player_MAX_SHIELDS 'shields are at 100%
-            Player_state.x = 300 'reset the players X
-            Player_state.y = 300 'and Y coordinates
-            Player_state.weaponLevel = 0 'no powerups
-            Player_state.bombCount = 0 'no bombs
-            Player_state.isInvulnerable = _FALSE 'no longer invulnerable
-            Player_state.isAlarmActive = _FALSE 'make sure the low shield alarm is off
+            Player_State.shields = PLAYER_MAX_SHIELDS 'shields are at 100%
+            Player_State.x = 300 'reset the players X
+            Player_State.y = 300 'and Y coordinates
+            Player_State.weaponLevel = 0 'no powerups
+            Player_State.bombCount = 0 'no bombs
+            Player_State.isInvulnerable = _FALSE 'no longer invulnerable
+            Player_State.isAlarmActive = _FALSE 'make sure the low shield alarm is off
             Game_IsStarted = _FALSE 'the game hasn't been started
-            Player_state.lives = Player_STARTING_LIVES 'the player has 3 lives left
+            Player_State.lives = PLAYER_STARTING_LIVES 'the player has 3 lives left
             Level_Progress.currentLevel = 1 'reset to level 1
             Level_Progress.currentSection = LEVEL_START_SECTION 'start at the first section
             emptySectionCount = 0 'all the sections are filled again
@@ -372,7 +386,7 @@ SUB Level_AdvanceSection ()
     FOR index = 0 TO __LEVEL_SLOTS_PER_SECTION - 1 'Loop through all the slots of this section
         IF __Level_Map.enemies(Level_Progress.currentSection, index) < 255 THEN
             'If there is something in the this slot
-            DO UNTIL slotIndex > UBOUND(World_entities.enemies) 'Loop through all the enemies
+            DO UNTIL slotIndex > UBOUND(World_Entities.enemies) 'Loop through all the enemies
                 IF NOT World_Entities.enemies(slotIndex).isActive THEN 'If this index is open
                     IF World_Entities.enemies(slotIndex).hasActiveFire THEN 'If the old enemy has a weapon that had fired still on the screen
                         hasEntity = _TRUE 'flag that we need to pass some information to the new enemy
@@ -386,7 +400,7 @@ SUB Level_AdvanceSection ()
                     World_Entities.enemies(slotIndex).spriteIndex = __Level_Map.enemies(Level_Progress.currentSection, index)
                     'the enemies index is equal to the value of the slot
                     World_Entities.enemies(slotIndex).isActive = _TRUE 'the enemy exists
-                    World_Entities.enemies(slotIndex).y = 0 - World_Entities.enemies(slotIndex).height
+                    World_Entities.enemies(slotIndex).y = 0 - World_Entities.enemies(slotIndex).pixelHeight
                     'set the enemy off the screen using its' height as the offset
                     World_Entities.enemies(slotIndex).x = index * 5 'offset the X by the slot we are on
                     World_Entities.enemies(slotIndex).hitCount = 0 'the enemy has never been hit
@@ -409,7 +423,7 @@ SUB Level_AdvanceSection ()
         slotIndex = 0 'start the count variable at zero
         IF __Level_Map.obstacles(Level_Progress.currentSection, index) < 255 THEN
             'if the obstacle section has something in it
-            DO UNTIL slotIndex > UBOUND(World_entities.obstacles) 'loop through all obsctacles
+            DO UNTIL slotIndex > UBOUND(World_Entities.obstacles) 'loop through all obsctacles
                 IF NOT World_Entities.obstacles(slotIndex).isActive THEN
                     'if there is an open slot begin filling in the info for this obstacle
                     IF World_Entities.obstacles(slotIndex).hasActiveFire THEN

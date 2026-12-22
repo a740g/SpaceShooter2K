@@ -7,12 +7,16 @@
 $INCLUDEONCE
 
 '$INCLUDE:'Collision.bi'
+'$INCLUDE:'Audio.bi'
 '$INCLUDE:'Effects.bi'
 '$INCLUDE:'Graphics.bi'
+'$INCLUDE:'Math.bi'
 '$INCLUDE:'Player.bi'
+'$INCLUDE:'Time.bi'
 '$INCLUDE:'Weapon.bi'
 '$INCLUDE:'World.bi'
 
+''' @brief Checks power-ups, ship collisions and player projectiles in gameplay priority order.
 SUB Collision_Check ()
     DIM shipRect AS Math_Rect
     shipRect.t = Player_State.y 'get the Y coordinate of the player
@@ -29,76 +33,82 @@ SUB Collision_Check ()
     IF __Collision_CheckGuidedMissiles THEN EXIT SUB
 END SUB
 
+''' @brief Collects power-ups whose bounds overlap the player.
+''' @param shipRect Collision bounds of the player ship.
+''' @return _TRUE when collection ends the current collision pass, otherwise _FALSE.
 FUNCTION __Collision_CheckPowerUps (shipRect AS Math_Rect) AS _BYTE
     DIM sourceRect AS Math_Rect
     DIM index AS LONG
     DIM remainingTime AS _INTEGER64
 
-    FOR index = 0 TO UBOUND(Effects_powerUps)
+    FOR index = 0 TO UBOUND(Effects_PowerUps)
         'define the coordinates for the powerups
-        sourceRect.t = Effects_powerUps(index).y
-        sourceRect.b = sourceRect.t + Effects_POWER_UP_HEIGHT
-        sourceRect.l = Effects_powerUps(index).x
-        sourceRect.r = sourceRect.l + Effects_POWER_UP_WIDTH
+        sourceRect.t = Effects_PowerUps(index).y
+        sourceRect.b = sourceRect.t + EFFECTS_POWER_UP_HEIGHT
+        sourceRect.l = Effects_PowerUps(index).x
+        sourceRect.r = sourceRect.l + EFFECTS_POWER_UP_WIDTH
 
-        IF Effects_powerUps(index).isActive _ANDALSO Math_CheckRectIntersection(shipRect, sourceRect) THEN 'if the power up exists, and the player has collided with it
-            IF Effects_powerUps(index).kind = Effects_POWER_UP_SHIELD THEN 'if it is a shield powerup
+        IF Effects_PowerUps(index).isActive _ANDALSO Math_CheckRectIntersection(shipRect, sourceRect) THEN 'if the power up exists, and the player has collided with it
+            IF Effects_PowerUps(index).kind = EFFECTS_POWER_UP_SHIELD THEN 'if it is a shield powerup
                 Player_State.shields = Player_State.shields + 20 'increase the shields by 20
                 Player_State.score = Player_State.score + 100 'player gets a 100 points for this
                 IF Player_State.shields > PLAYER_MAX_SHIELDS THEN Player_State.shields = PLAYER_MAX_SHIELDS 'if the shields are already maxed out, make sure it doesn't go beyond max
-                Effects_powerUps(index).isActive = _FALSE 'the power up no longer exists
-                _SNDSETPOS Audio_sounds.powerUp, 0 'set the playback buffer position to 0
-                _SNDPLAY Audio_sounds.powerUp 'play the wav
+                Effects_PowerUps(index).isActive = _FALSE 'the power up no longer exists
+                _SNDSETPOS Audio_Sounds.powerUp, 0 'set the playback buffer position to 0
+                _SNDPLAY Audio_Sounds.powerUp 'play the wav
                 __Collision_CheckPowerUps = _TRUE
                 EXIT FUNCTION
-            ELSEIF Effects_powerUps(index).kind = Effects_POWER_UP_WEAPON THEN 'if the powerup is a weapon powerup
+            ELSEIF Effects_PowerUps(index).kind = EFFECTS_POWER_UP_WEAPON THEN 'if the powerup is a weapon powerup
                 IF Player_State.weaponLevel < 3 THEN Player_State.weaponLevel = Player_State.weaponLevel + 1
                 'if the powerups reach 3, make sure it doesn't go any higher than that
                 Player_State.score = Player_State.score + 200 'player gets 200 points for this
-                Effects_powerUps(index).isActive = _FALSE 'the power up no longer exists
-                _SNDSETPOS Audio_sounds.powerUp, 0 'set the playback buffer position to 0
-                _SNDPLAY Audio_sounds.powerUp 'play the wav
+                Effects_PowerUps(index).isActive = _FALSE 'the power up no longer exists
+                _SNDSETPOS Audio_Sounds.powerUp, 0 'set the playback buffer position to 0
+                _SNDPLAY Audio_Sounds.powerUp 'play the wav
                 __Collision_CheckPowerUps = _TRUE
                 EXIT FUNCTION
-            ELSEIF Effects_powerUps(index).kind = Effects_POWER_UP_BOMB THEN 'the power up is a bomb powerup
+            ELSEIF Effects_PowerUps(index).kind = EFFECTS_POWER_UP_BOMB THEN 'the power up is a bomb powerup
                 Player_State.score = Player_State.score + 200 'give the player a score increase, even if the bombs are at max
-                Effects_powerUps(index).isActive = _FALSE 'the power up no longer exists
-                _SNDSETPOS Audio_sounds.powerUp, 0 'set the playback buffer position to 0
-                _SNDPLAY Audio_sounds.powerUp 'play the wav
+                Effects_PowerUps(index).isActive = _FALSE 'the power up no longer exists
+                _SNDSETPOS Audio_Sounds.powerUp, 0 'set the playback buffer position to 0
+                _SNDPLAY Audio_Sounds.powerUp 'play the wav
                 Player_State.bombCount = Player_State.bombCount + 1 ' increase the number of bombs the player has
                 IF Player_State.bombCount > PLAYER_MAX_BOMBS THEN Weapon_FireBomb ' instant use extra bomb if we are at capacity
                 __Collision_CheckPowerUps = _TRUE
                 EXIT FUNCTION
-            ELSEIF Effects_powerUps(index).kind = Effects_POWER_UP_INVULNERABILITY THEN 'the power up is an invulnerability power up
+            ELSEIF Effects_PowerUps(index).kind = EFFECTS_POWER_UP_INVULNERABILITY THEN 'the power up is an invulnerability power up
                 IF Player_State.isInvulnerable THEN remainingTime = Player_State.invulnerableUntil - Time_GetMilliseconds ' capture the current time so the player doesn't lose the amount of time he has left to be invulnerable
                 Player_State.isInvulnerable = _TRUE 'set the ships' invulnerable flag
                 Player_State.invulnerableUntil = Time_GetMilliseconds + 15000 + remainingTime 'set the duration of the invulnerability
                 Player_State.score = Player_State.score + 500
-                Effects_powerUps(index).isActive = _FALSE
-                _SNDSETPOS Audio_sounds.powerUp, 0 'set the playback buffer position to 0
-                _SNDPLAY Audio_sounds.powerUp 'play the wav
-                _SNDSETPOS Audio_sounds.invulnerability, 0 'set the playback buffer position to 0
-                _SNDLOOP Audio_sounds.invulnerability 'play the wav
+                Effects_PowerUps(index).isActive = _FALSE
+                _SNDSETPOS Audio_Sounds.powerUp, 0 'set the playback buffer position to 0
+                _SNDPLAY Audio_Sounds.powerUp 'play the wav
+                _SNDSETPOS Audio_Sounds.invulnerability, 0 'set the playback buffer position to 0
+                _SNDLOOP Audio_Sounds.invulnerability 'play the wav
             END IF
         END IF
     NEXT
 END FUNCTION
 
+''' @brief Handles collisions between the player and enemies or hostile projectiles.
+''' @param shipRect Collision bounds of the player ship.
+''' @return _TRUE if a collision was handled, otherwise _FALSE.
 FUNCTION __Collision_CheckShipHits (shipRect AS Math_Rect) AS _BYTE
     DIM sourceRect AS Math_Rect
     DIM index AS LONG
 
-    FOR index = 0 TO UBOUND(World_entities.enemies) 'loop through the entire enemy array
+    FOR index = 0 TO UBOUND(World_Entities.enemies) 'loop through the entire enemy array
         IF World_Entities.enemies(index).isActive = _TRUE THEN 'if the enemy exists
             'define the rectangle coordinates of the enemy
             sourceRect.t = World_Entities.enemies(index).y
-            sourceRect.b = sourceRect.t + World_Entities.enemies(index).height
+            sourceRect.b = sourceRect.t + World_Entities.enemies(index).pixelHeight
             sourceRect.l = World_Entities.enemies(index).x
-            sourceRect.r = sourceRect.l + World_Entities.enemies(index).width
+            sourceRect.r = sourceRect.l + World_Entities.enemies(index).pixelWidth
 
             IF Math_CheckRectIntersection(sourceRect, shipRect) THEN 'if the enemy ship collides with the player
 
-                _SNDPLAYCOPY Audio_sounds.explosion, , (2 * (World_Entities.enemies(index).x + World_Entities.enemies(index).width / 2) - GRAPHICS_SCREEN_WIDTH + 1) / (GRAPHICS_SCREEN_WIDTH - 1) 'play the explosion sound
+                _SNDPLAYCOPY Audio_Sounds.explosion, , (2 * (World_Entities.enemies(index).x + World_Entities.enemies(index).pixelWidth / 2) - GRAPHICS_SCREEN_WIDTH + 1) / (GRAPHICS_SCREEN_WIDTH - 1) 'play the explosion sound
 
                 IF NOT World_Entities.enemies(index).isInvulnerable THEN World_Entities.enemies(index).isActive = _FALSE
                 'if the enemy isn't invulnerable the enemy is destroyed
@@ -136,7 +146,7 @@ FUNCTION __Collision_CheckShipHits (shipRect AS Math_Rect) AS _BYTE
         END IF
     NEXT
 
-    FOR index = 0 TO UBOUND(World_entities.obstacles)
+    FOR index = 0 TO UBOUND(World_Entities.obstacles)
         IF World_Entities.obstacles(index).hasActiveFire THEN 'Determine if the obstacle laser fire hit player
             ' Define coordinates of obstacle weapon fire
             sourceRect.t = World_Entities.obstacles(index).fireY
@@ -160,27 +170,29 @@ FUNCTION __Collision_CheckShipHits (shipRect AS Math_Rect) AS _BYTE
     NEXT
 END FUNCTION
 
+''' @brief Checks stage-one laser shots against active enemies and obstacles.
+''' @return _TRUE if a hit was handled, otherwise _FALSE.
 FUNCTION __Collision_CheckLaser1 () AS _BYTE
     DIM sourceRect AS Math_Rect
     DIM targetRect AS Math_Rect
     DIM index AS LONG
     DIM otherIndex AS LONG
 
-    FOR otherIndex = 0 TO UBOUND(Weapon_projectiles.laser1Shots) 'Collision detection for stage 1 laser
+    FOR otherIndex = 0 TO UBOUND(Weapon_Projectiles.laser1Shots) 'Collision detection for stage 1 laser
         IF Weapon_Projectiles.laser1Shots(otherIndex).isActive THEN 'If this index of the laser is on screen
             'Define the coordinates of the rectangle
             targetRect.t = Weapon_Projectiles.laser1Shots(otherIndex).y
-            targetRect.b = targetRect.t + Weapon_Projectiles.laser1Shots(otherIndex).height
+            targetRect.b = targetRect.t + Weapon_Projectiles.laser1Shots(otherIndex).pixelHeight
             targetRect.l = Weapon_Projectiles.laser1Shots(otherIndex).x
-            targetRect.r = targetRect.l + Weapon_Projectiles.laser1Shots(otherIndex).width
+            targetRect.r = targetRect.l + Weapon_Projectiles.laser1Shots(otherIndex).pixelWidth
 
-            FOR index = 0 TO UBOUND(World_entities.enemies) 'Loop through all the enemies
+            FOR index = 0 TO UBOUND(World_Entities.enemies) 'Loop through all the enemies
                 IF World_Entities.enemies(index).isActive THEN 'If this enemy is on the screen then
                     'Define this enemies coordinates
                     sourceRect.t = World_Entities.enemies(index).y
-                    sourceRect.b = sourceRect.t + World_Entities.enemies(index).height
+                    sourceRect.b = sourceRect.t + World_Entities.enemies(index).pixelHeight
                     sourceRect.l = World_Entities.enemies(index).x
-                    sourceRect.r = sourceRect.l + World_Entities.enemies(index).width
+                    sourceRect.r = sourceRect.l + World_Entities.enemies(index).pixelWidth
 
                     IF Math_CheckRectIntersection(sourceRect, targetRect) THEN 'If this enemy is struck by the weapon
                         World_Entities.enemies(index).hitCount = World_Entities.enemies(index).hitCount + Weapon_Projectiles.laser1Shots(otherIndex).damage
@@ -190,7 +202,7 @@ FUNCTION __Collision_CheckLaser1 () AS _BYTE
                             'the amount of times the enemy can be hit, then
                             Player_State.score = Player_State.score + World_Entities.enemies(index).score 'add the score value of this enemy to the players score
 
-                            _SNDPLAYCOPY Audio_sounds.explosion, , (2 * (World_Entities.enemies(index).x + World_Entities.enemies(index).width / 2) - GRAPHICS_SCREEN_WIDTH + 1) / (GRAPHICS_SCREEN_WIDTH - 1) 'play the explosion sound
+                            _SNDPLAYCOPY Audio_Sounds.explosion, , (2 * (World_Entities.enemies(index).x + World_Entities.enemies(index).pixelWidth / 2) - GRAPHICS_SCREEN_WIDTH + 1) / (GRAPHICS_SCREEN_WIDTH - 1) 'play the explosion sound
 
                             World_Entities.enemies(index).isActive = _FALSE 'This enemy no longer exists
                             Weapon_Projectiles.laser1Shots(otherIndex).isActive = _FALSE 'The players weapon fire no longer exists
@@ -207,14 +219,14 @@ FUNCTION __Collision_CheckLaser1 () AS _BYTE
                 END IF
             NEXT
 
-            FOR index = 0 TO UBOUND(World_entities.obstacles) 'Loop through all the obstacles
+            FOR index = 0 TO UBOUND(World_Entities.obstacles) 'Loop through all the obstacles
                 IF World_Entities.obstacles(index).isActive _ANDALSO NOT World_Entities.obstacles(index).isInvulnerable THEN
                     'If this obstacle is on the screen then
                     'Define this enemies coordinates
                     sourceRect.t = World_Entities.obstacles(index).y
-                    sourceRect.b = sourceRect.t + World_Entities.obstacles(index).height
+                    sourceRect.b = sourceRect.t + World_Entities.obstacles(index).pixelHeight
                     sourceRect.l = World_Entities.obstacles(index).x
-                    sourceRect.r = sourceRect.l + World_Entities.obstacles(index).width
+                    sourceRect.r = sourceRect.l + World_Entities.obstacles(index).pixelWidth
 
                     IF Math_CheckRectIntersection(sourceRect, targetRect) THEN 'If this obstacle is struck by the weapon
                         World_Entities.obstacles(index).hitCount = World_Entities.obstacles(index).hitCount + Weapon_Projectiles.laser1Shots(otherIndex).damage
@@ -224,7 +236,7 @@ FUNCTION __Collision_CheckLaser1 () AS _BYTE
                             'the amount of times the obstacle can be hit, then
                             Player_State.score = Player_State.score + World_Entities.obstacles(index).score 'add the score value of this obstacle to the players score
 
-                            _SNDPLAYCOPY Audio_sounds.explosion, , (2 * (World_Entities.obstacles(index).x + World_Entities.obstacles(index).width / 2) - GRAPHICS_SCREEN_WIDTH + 1) / (GRAPHICS_SCREEN_WIDTH - 1) 'play the explosion sound
+                            _SNDPLAYCOPY Audio_Sounds.explosion, , (2 * (World_Entities.obstacles(index).x + World_Entities.obstacles(index).pixelWidth / 2) - GRAPHICS_SCREEN_WIDTH + 1) / (GRAPHICS_SCREEN_WIDTH - 1) 'play the explosion sound
 
                             __Collision_ReplaceDestroyedObstacle index, sourceRect
                             Weapon_Projectiles.laser1Shots(otherIndex).isActive = _FALSE 'The players weapon fire no longer exists
@@ -244,13 +256,15 @@ FUNCTION __Collision_CheckLaser1 () AS _BYTE
     NEXT
 END FUNCTION
 
+''' @brief Checks right-diagonal stage-two laser shots against enemies and obstacles.
+''' @return _TRUE if a hit was handled, otherwise _FALSE.
 FUNCTION __Collision_CheckLaser2Right () AS _BYTE
     DIM sourceRect AS Math_Rect
     DIM targetRect AS Math_Rect
     DIM index AS LONG
     DIM otherIndex AS LONG
 
-    FOR otherIndex = 0 TO UBOUND(Weapon_projectiles.laser2RightShots)
+    FOR otherIndex = 0 TO UBOUND(Weapon_Projectiles.laser2RightShots)
         IF Weapon_Projectiles.laser2RightShots(otherIndex).isActive THEN
 
             targetRect.t = Weapon_Projectiles.laser2RightShots(otherIndex).y
@@ -258,20 +272,20 @@ FUNCTION __Collision_CheckLaser2Right () AS _BYTE
             targetRect.l = Weapon_Projectiles.laser2RightShots(otherIndex).x
             targetRect.r = targetRect.l + WEAPON_LASER_2_WIDTH
 
-            FOR index = 0 TO UBOUND(World_entities.enemies)
+            FOR index = 0 TO UBOUND(World_Entities.enemies)
                 IF World_Entities.enemies(index).isActive THEN
 
                     sourceRect.t = World_Entities.enemies(index).y
-                    sourceRect.b = sourceRect.t + World_Entities.enemies(index).height
+                    sourceRect.b = sourceRect.t + World_Entities.enemies(index).pixelHeight
                     sourceRect.l = World_Entities.enemies(index).x
-                    sourceRect.r = sourceRect.l + World_Entities.enemies(index).width
+                    sourceRect.r = sourceRect.l + World_Entities.enemies(index).pixelWidth
 
                     IF Math_CheckRectIntersection(sourceRect, targetRect) THEN
                         World_Entities.enemies(index).hitCount = World_Entities.enemies(index).hitCount + Weapon_Projectiles.laser2RightShots(otherIndex).damage
                         IF World_Entities.enemies(index).hitCount > World_Entities.enemies(index).hitsToDestroy _ANDALSO NOT World_Entities.enemies(index).isInvulnerable THEN
                             Player_State.score = Player_State.score + World_Entities.enemies(index).score
 
-                            _SNDPLAYCOPY Audio_sounds.explosion, , (2 * (World_Entities.enemies(index).x + World_Entities.enemies(index).width / 2) - GRAPHICS_SCREEN_WIDTH + 1) / (GRAPHICS_SCREEN_WIDTH - 1) 'play the explosion sound
+                            _SNDPLAYCOPY Audio_Sounds.explosion, , (2 * (World_Entities.enemies(index).x + World_Entities.enemies(index).pixelWidth / 2) - GRAPHICS_SCREEN_WIDTH + 1) / (GRAPHICS_SCREEN_WIDTH - 1) 'play the explosion sound
 
                             World_Entities.enemies(index).isActive = _FALSE
                             Effects_CreateExplosion sourceRect, World_Entities.enemies(index).explosionType, _FALSE
@@ -288,20 +302,20 @@ FUNCTION __Collision_CheckLaser2Right () AS _BYTE
                 END IF
             NEXT
 
-            FOR index = 0 TO UBOUND(World_entities.obstacles)
+            FOR index = 0 TO UBOUND(World_Entities.obstacles)
                 IF World_Entities.obstacles(index).isActive _ANDALSO NOT World_Entities.obstacles(index).isInvulnerable THEN
 
                     sourceRect.t = World_Entities.obstacles(index).y
-                    sourceRect.b = sourceRect.t + World_Entities.obstacles(index).height
+                    sourceRect.b = sourceRect.t + World_Entities.obstacles(index).pixelHeight
                     sourceRect.l = World_Entities.obstacles(index).x
-                    sourceRect.r = sourceRect.l + World_Entities.obstacles(index).width
+                    sourceRect.r = sourceRect.l + World_Entities.obstacles(index).pixelWidth
 
                     IF Math_CheckRectIntersection(sourceRect, targetRect) THEN
                         World_Entities.obstacles(index).hitCount = World_Entities.obstacles(index).hitCount + Weapon_Projectiles.laser2RightShots(otherIndex).damage
                         IF World_Entities.obstacles(index).hitCount > World_Entities.obstacles(index).hitsToDestroy THEN
                             Player_State.score = Player_State.score + World_Entities.obstacles(index).score
 
-                            _SNDPLAYCOPY Audio_sounds.explosion, , (2 * (World_Entities.obstacles(index).x + World_Entities.obstacles(index).width / 2) - GRAPHICS_SCREEN_WIDTH + 1) / (GRAPHICS_SCREEN_WIDTH - 1) 'play the explosion sound
+                            _SNDPLAYCOPY Audio_Sounds.explosion, , (2 * (World_Entities.obstacles(index).x + World_Entities.obstacles(index).pixelWidth / 2) - GRAPHICS_SCREEN_WIDTH + 1) / (GRAPHICS_SCREEN_WIDTH - 1) 'play the explosion sound
 
                             __Collision_ReplaceDestroyedObstacle index, sourceRect
                             Effects_CreateExplosion sourceRect, World_Entities.obstacles(index).explosionType, _FALSE
@@ -321,13 +335,15 @@ FUNCTION __Collision_CheckLaser2Right () AS _BYTE
     NEXT
 END FUNCTION
 
+''' @brief Checks left-diagonal stage-two laser shots against enemies and obstacles.
+''' @return _TRUE if a hit was handled, otherwise _FALSE.
 FUNCTION __Collision_CheckLaser2Left () AS _BYTE
     DIM sourceRect AS Math_Rect
     DIM targetRect AS Math_Rect
     DIM index AS LONG
     DIM otherIndex AS LONG
 
-    FOR otherIndex = 0 TO UBOUND(Weapon_projectiles.laser2LeftShots)
+    FOR otherIndex = 0 TO UBOUND(Weapon_Projectiles.laser2LeftShots)
         IF Weapon_Projectiles.laser2LeftShots(otherIndex).isActive THEN
 
             targetRect.t = Weapon_Projectiles.laser2LeftShots(otherIndex).y
@@ -335,20 +351,20 @@ FUNCTION __Collision_CheckLaser2Left () AS _BYTE
             targetRect.l = Weapon_Projectiles.laser2LeftShots(otherIndex).x
             targetRect.r = targetRect.l + WEAPON_LASER_2_WIDTH
 
-            FOR index = 0 TO UBOUND(World_entities.enemies)
+            FOR index = 0 TO UBOUND(World_Entities.enemies)
                 IF World_Entities.enemies(index).isActive THEN
 
                     sourceRect.t = World_Entities.enemies(index).y
-                    sourceRect.b = sourceRect.t + World_Entities.enemies(index).height
+                    sourceRect.b = sourceRect.t + World_Entities.enemies(index).pixelHeight
                     sourceRect.l = World_Entities.enemies(index).x
-                    sourceRect.r = sourceRect.l + World_Entities.enemies(index).width
+                    sourceRect.r = sourceRect.l + World_Entities.enemies(index).pixelWidth
 
                     IF Math_CheckRectIntersection(sourceRect, targetRect) THEN
                         World_Entities.enemies(index).hitCount = World_Entities.enemies(index).hitCount + Weapon_Projectiles.laser2LeftShots(otherIndex).damage
                         IF World_Entities.enemies(index).hitCount > World_Entities.enemies(index).hitsToDestroy _ANDALSO NOT World_Entities.enemies(index).isInvulnerable THEN
                             Player_State.score = Player_State.score + World_Entities.enemies(index).score
 
-                            _SNDPLAYCOPY Audio_sounds.explosion, , (2 * (World_Entities.enemies(index).x + World_Entities.enemies(index).width / 2) - GRAPHICS_SCREEN_WIDTH + 1) / (GRAPHICS_SCREEN_WIDTH - 1) 'play the explosion sound
+                            _SNDPLAYCOPY Audio_Sounds.explosion, , (2 * (World_Entities.enemies(index).x + World_Entities.enemies(index).pixelWidth / 2) - GRAPHICS_SCREEN_WIDTH + 1) / (GRAPHICS_SCREEN_WIDTH - 1) 'play the explosion sound
 
                             World_Entities.enemies(index).isActive = _FALSE
                             Effects_CreateExplosion sourceRect, World_Entities.enemies(index).explosionType, _FALSE
@@ -365,20 +381,20 @@ FUNCTION __Collision_CheckLaser2Left () AS _BYTE
                 END IF
             NEXT
 
-            FOR index = 0 TO UBOUND(World_entities.obstacles)
+            FOR index = 0 TO UBOUND(World_Entities.obstacles)
                 IF World_Entities.obstacles(index).isActive _ANDALSO NOT World_Entities.obstacles(index).isInvulnerable THEN
 
                     sourceRect.t = World_Entities.obstacles(index).y
-                    sourceRect.b = sourceRect.t + World_Entities.obstacles(index).height
+                    sourceRect.b = sourceRect.t + World_Entities.obstacles(index).pixelHeight
                     sourceRect.l = World_Entities.obstacles(index).x
-                    sourceRect.r = sourceRect.l + World_Entities.obstacles(index).width
+                    sourceRect.r = sourceRect.l + World_Entities.obstacles(index).pixelWidth
 
                     IF Math_CheckRectIntersection(sourceRect, targetRect) THEN
                         World_Entities.obstacles(index).hitCount = World_Entities.obstacles(index).hitCount + Weapon_Projectiles.laser2LeftShots(otherIndex).damage
                         IF World_Entities.obstacles(index).hitCount > World_Entities.obstacles(index).hitsToDestroy THEN
                             Player_State.score = Player_State.score + World_Entities.obstacles(index).score
 
-                            _SNDPLAYCOPY Audio_sounds.explosion, , (2 * (World_Entities.obstacles(index).x + World_Entities.obstacles(index).width / 2) - GRAPHICS_SCREEN_WIDTH + 1) / (GRAPHICS_SCREEN_WIDTH - 1) 'play the explosion sound
+                            _SNDPLAYCOPY Audio_Sounds.explosion, , (2 * (World_Entities.obstacles(index).x + World_Entities.obstacles(index).pixelWidth / 2) - GRAPHICS_SCREEN_WIDTH + 1) / (GRAPHICS_SCREEN_WIDTH - 1) 'play the explosion sound
 
                             __Collision_ReplaceDestroyedObstacle index, sourceRect
                             Effects_CreateExplosion sourceRect, World_Entities.obstacles(index).explosionType, _FALSE
@@ -398,27 +414,29 @@ FUNCTION __Collision_CheckLaser2Left () AS _BYTE
     NEXT
 END FUNCTION
 
+''' @brief Checks stage-three pulse shots while tracking continuing collisions.
+''' @return _TRUE if a new hit was handled, otherwise _FALSE.
 FUNCTION __Collision_CheckLaser3 () AS _BYTE
     DIM sourceRect AS Math_Rect
     DIM targetRect AS Math_Rect
     DIM index AS LONG
     DIM otherIndex AS LONG
 
-    FOR otherIndex = 0 TO UBOUND(Weapon_projectiles.laser3Shots)
+    FOR otherIndex = 0 TO UBOUND(Weapon_Projectiles.laser3Shots)
         IF Weapon_Projectiles.laser3Shots(otherIndex).isActive THEN
 
             targetRect.t = Weapon_Projectiles.laser3Shots(otherIndex).y
-            targetRect.b = targetRect.t + Weapon_Projectiles.laser3Shots(otherIndex).height
+            targetRect.b = targetRect.t + Weapon_Projectiles.laser3Shots(otherIndex).pixelHeight
             targetRect.l = Weapon_Projectiles.laser3Shots(otherIndex).x
-            targetRect.r = targetRect.l + Weapon_Projectiles.laser3Shots(otherIndex).width
+            targetRect.r = targetRect.l + Weapon_Projectiles.laser3Shots(otherIndex).pixelWidth
 
-            FOR index = 0 TO UBOUND(World_entities.enemies)
+            FOR index = 0 TO UBOUND(World_Entities.enemies)
                 IF World_Entities.enemies(index).isActive THEN
 
                     sourceRect.t = World_Entities.enemies(index).y
-                    sourceRect.b = sourceRect.t + World_Entities.enemies(index).height
+                    sourceRect.b = sourceRect.t + World_Entities.enemies(index).pixelHeight
                     sourceRect.l = World_Entities.enemies(index).x
-                    sourceRect.r = sourceRect.l + World_Entities.enemies(index).width
+                    sourceRect.r = sourceRect.l + World_Entities.enemies(index).pixelWidth
 
                     IF Math_CheckRectIntersection(sourceRect, targetRect) _ANDALSO NOT Weapon_Projectiles.laser3Shots(otherIndex).isStillColliding THEN
                         Weapon_Projectiles.laser3Shots(otherIndex).isStillColliding = _TRUE
@@ -426,7 +444,7 @@ FUNCTION __Collision_CheckLaser3 () AS _BYTE
                         IF World_Entities.enemies(index).hitCount > World_Entities.enemies(index).hitsToDestroy _ANDALSO NOT World_Entities.enemies(index).isInvulnerable THEN
                             Player_State.score = Player_State.score + World_Entities.enemies(index).score
 
-                            _SNDPLAYCOPY Audio_sounds.explosion, , (2 * (World_Entities.enemies(index).x + World_Entities.enemies(index).width / 2) - GRAPHICS_SCREEN_WIDTH + 1) / (GRAPHICS_SCREEN_WIDTH - 1) 'play the explosion sound
+                            _SNDPLAYCOPY Audio_Sounds.explosion, , (2 * (World_Entities.enemies(index).x + World_Entities.enemies(index).pixelWidth / 2) - GRAPHICS_SCREEN_WIDTH + 1) / (GRAPHICS_SCREEN_WIDTH - 1) 'play the explosion sound
 
                             Effects_CreateExplosion sourceRect, World_Entities.enemies(index).explosionType, _FALSE
                             World_Entities.enemies(index).isActive = _FALSE
@@ -443,13 +461,13 @@ FUNCTION __Collision_CheckLaser3 () AS _BYTE
                 END IF
             NEXT
 
-            FOR index = 0 TO UBOUND(World_entities.obstacles)
+            FOR index = 0 TO UBOUND(World_Entities.obstacles)
                 IF World_Entities.obstacles(index).isActive _ANDALSO NOT World_Entities.obstacles(index).isInvulnerable THEN
 
                     sourceRect.t = World_Entities.obstacles(index).y
-                    sourceRect.b = sourceRect.t + World_Entities.obstacles(index).height
+                    sourceRect.b = sourceRect.t + World_Entities.obstacles(index).pixelHeight
                     sourceRect.l = World_Entities.obstacles(index).x
-                    sourceRect.r = sourceRect.l + World_Entities.obstacles(index).width
+                    sourceRect.r = sourceRect.l + World_Entities.obstacles(index).pixelWidth
 
                     IF Math_CheckRectIntersection(sourceRect, targetRect) _ANDALSO NOT Weapon_Projectiles.laser3Shots(otherIndex).isStillColliding THEN
                         Weapon_Projectiles.laser3Shots(otherIndex).isStillColliding = _TRUE
@@ -457,7 +475,7 @@ FUNCTION __Collision_CheckLaser3 () AS _BYTE
                         IF World_Entities.obstacles(index).hitCount > World_Entities.obstacles(index).hitsToDestroy THEN
                             Player_State.score = Player_State.score + World_Entities.obstacles(index).score
 
-                            _SNDPLAYCOPY Audio_sounds.explosion, , (2 * (World_Entities.obstacles(index).x + World_Entities.obstacles(index).width / 2) - GRAPHICS_SCREEN_WIDTH + 1) / (GRAPHICS_SCREEN_WIDTH - 1) 'play the explosion sound
+                            _SNDPLAYCOPY Audio_Sounds.explosion, , (2 * (World_Entities.obstacles(index).x + World_Entities.obstacles(index).pixelWidth / 2) - GRAPHICS_SCREEN_WIDTH + 1) / (GRAPHICS_SCREEN_WIDTH - 1) 'play the explosion sound
 
                             Effects_CreateExplosion sourceRect, World_Entities.obstacles(index).explosionType, _FALSE
                             __Collision_ReplaceDestroyedObstacle index, sourceRect
@@ -479,13 +497,15 @@ FUNCTION __Collision_CheckLaser3 () AS _BYTE
     NEXT
 END FUNCTION
 
+''' @brief Checks guided missile impacts against enemies and obstacles.
+''' @return _TRUE if an impact was handled, otherwise _FALSE.
 FUNCTION __Collision_CheckGuidedMissiles () AS _BYTE
     DIM sourceRect AS Math_Rect
     DIM targetRect AS Math_Rect
     DIM index AS LONG
     DIM otherIndex AS LONG
 
-    FOR otherIndex = 0 TO UBOUND(Weapon_projectiles.guidedMissiles)
+    FOR otherIndex = 0 TO UBOUND(Weapon_Projectiles.guidedMissiles)
         IF Weapon_Projectiles.guidedMissiles(otherIndex).isActive THEN
 
             targetRect.t = Weapon_Projectiles.guidedMissiles(otherIndex).y
@@ -493,18 +513,18 @@ FUNCTION __Collision_CheckGuidedMissiles () AS _BYTE
             targetRect.l = Weapon_Projectiles.guidedMissiles(otherIndex).x
             targetRect.r = targetRect.l + WEAPON_MISSILE_SIZE
 
-            FOR index = 0 TO UBOUND(World_entities.enemies)
+            FOR index = 0 TO UBOUND(World_Entities.enemies)
                 IF World_Entities.enemies(index).isActive THEN
 
                     sourceRect.t = World_Entities.enemies(index).y
-                    sourceRect.b = sourceRect.t + World_Entities.enemies(index).height
+                    sourceRect.b = sourceRect.t + World_Entities.enemies(index).pixelHeight
                     sourceRect.l = World_Entities.enemies(index).x
-                    sourceRect.r = sourceRect.l + World_Entities.enemies(index).width
+                    sourceRect.r = sourceRect.l + World_Entities.enemies(index).pixelWidth
 
                     IF Math_CheckRectIntersection(sourceRect, targetRect) THEN
                         World_Entities.enemies(index).hitCount = World_Entities.enemies(index).hitCount + 10
 
-                        _SNDPLAYCOPY Audio_sounds.explosion, , (2 * (World_Entities.enemies(index).x + World_Entities.enemies(index).width / 2) - GRAPHICS_SCREEN_WIDTH + 1) / (GRAPHICS_SCREEN_WIDTH - 1) 'play the explosion sound
+                        _SNDPLAYCOPY Audio_Sounds.explosion, , (2 * (World_Entities.enemies(index).x + World_Entities.enemies(index).pixelWidth / 2) - GRAPHICS_SCREEN_WIDTH + 1) / (GRAPHICS_SCREEN_WIDTH - 1) 'play the explosion sound
 
                         IF World_Entities.enemies(index).hitCount > World_Entities.enemies(index).hitsToDestroy _ANDALSO NOT World_Entities.enemies(index).isInvulnerable THEN
                             World_Entities.enemies(index).isActive = _FALSE
@@ -521,18 +541,18 @@ FUNCTION __Collision_CheckGuidedMissiles () AS _BYTE
                 END IF
             NEXT
 
-            FOR index = 0 TO UBOUND(World_entities.obstacles)
+            FOR index = 0 TO UBOUND(World_Entities.obstacles)
                 IF World_Entities.obstacles(index).isActive _ANDALSO NOT World_Entities.obstacles(index).isInvulnerable THEN
 
                     sourceRect.t = World_Entities.obstacles(index).y
-                    sourceRect.b = sourceRect.t + World_Entities.obstacles(index).height
+                    sourceRect.b = sourceRect.t + World_Entities.obstacles(index).pixelHeight
                     sourceRect.l = World_Entities.obstacles(index).x
-                    sourceRect.r = sourceRect.l + World_Entities.obstacles(index).width
+                    sourceRect.r = sourceRect.l + World_Entities.obstacles(index).pixelWidth
 
                     IF Math_CheckRectIntersection(sourceRect, targetRect) THEN
                         World_Entities.obstacles(index).hitCount = World_Entities.obstacles(index).hitCount + 10
 
-                        _SNDPLAYCOPY Audio_sounds.explosion, , (2 * (World_Entities.obstacles(index).x + World_Entities.obstacles(index).width / 2) - GRAPHICS_SCREEN_WIDTH + 1) / (GRAPHICS_SCREEN_WIDTH - 1) 'play the explosion sound
+                        _SNDPLAYCOPY Audio_Sounds.explosion, , (2 * (World_Entities.obstacles(index).x + World_Entities.obstacles(index).pixelWidth / 2) - GRAPHICS_SCREEN_WIDTH + 1) / (GRAPHICS_SCREEN_WIDTH - 1) 'play the explosion sound
 
                         IF World_Entities.obstacles(index).hitCount > World_Entities.obstacles(index).hitsToDestroy THEN
                             Player_State.score = Player_State.score + World_Entities.obstacles(index).score
@@ -552,6 +572,10 @@ FUNCTION __Collision_CheckGuidedMissiles () AS _BYTE
     NEXT
 END FUNCTION
 
+''' @brief Replaces a destroyed obstacle with its designated template or deactivates it.
+''' @param obstacleIndex Index of the active obstacle in the world entity pool.
+''' @param bounds Original obstacle bounds used to position its replacement.
+''' @note Preserves the previous fire position and target coordinates when applicable.
 SUB __Collision_ReplaceDestroyedObstacle (obstacleIndex AS LONG, bounds AS Math_Rect)
     DIM savedObstacle AS World_Entity
     DIM hadActiveFire AS _BYTE

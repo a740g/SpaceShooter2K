@@ -9,11 +9,12 @@ The game requires QB64-PE 4.8.1 or newer. Preserve the existing gameplay, contro
 - [x] Slim down the utility modules. Split `Time`, `Math`, `Graphics`, and `Ini` into `.bi` and `.bm` pairs, retain the keyboard functionality required by the game, and remove unused ASCII, input, vector, bounds, sorting, and INI code. Check INI reads and writes against temporary fixtures.
 - [x] Rename game procedures, constants, types, shared state, parameters, and local variables to follow the QB64-PE namespace and casing guidelines. Declare variable and function types explicitly and compile the renamed program.
 - [x] Extract audio, graphics and asset loading, configuration, menu and high-score handling, and gameplay input into focused modules.
-- [x] Extract world entities, background and stars, level loading and progression, and visual effects into modules. Group fixed-size data using `_STATIC` TYPE arrays where appropriate.
+- [x] Extract world entities, background and stars, level loading and progression, and visual effects into modules. Group fixed-size data using static TYPE arrays where appropriate.
 - [x] Extract player movement and state, weapons, guided missiles, and collision detection. Preserve frame update order and existing state transitions.
 - [x] Move game initialization, reset, shutdown, and the main loop into `Game`. Reduce `SpaceShooter2k.bas` to program metadata, options, relative includes, and the game entry point.
 - [x] Audit module ownership and visibility, forward declarations, include guards, identifier lengths, explicit declarations, and unused code. Keep public API declarations in `.bi` and implementation details in `.bm`.
 - [x] Perform a clean build, check incremental dependencies, and validate game startup, configuration persistence, and available gameplay smoke checks.
+- [x] Document and apply the updated [QB64-PE coding style](docs/CODING_STYLE.md), including direct header dependencies, reserved identifiers, typed constants and Doxygen procedure comments.
 
 Compile after each migration stage before proceeding. Use the QB64-PE wiki MCP as the primary language reference. Update this checklist as each stage is verified.
 
@@ -24,6 +25,7 @@ Compile after each migration stage before proceeding. Use the QB64-PE wiki MCP a
 - All eight level captions and 2,016,000 binary map slots matched the original sequential file layout.
 - Hidden gameplay smoke checks passed for graphics and audio initialization, level-one spawning, 30 gameplay frames, power-up collection, all five projectile collision categories, destroyed-obstacle state, and the bomb animation.
 - The 16 module pairs passed the namespace, visibility, signature, include guard, explicit type, identifier-length, and procedure-reachability audit.
+- The coding-style update passed individual QB64-PE formatting checks for all 33 source files, declaration and comment audits, configuration persistence, all eight binary map comparisons, and gameplay checks for entity initialization, spawning, collision and movement.
 
 ## Existing gameplay improvements
 

@@ -9,17 +9,18 @@ $INCLUDEONCE
 '$INCLUDE:'Config.bi'
 '$INCLUDE:'Ini.bi'
 
-CONST __CONFIG_FILE_NAME = "config.ini" ' configuration file name
+CONST __CONFIG_FILE_NAME$ = "config.ini" ' configuration file name
 CONST __CONFIG_VERSION& = 2&
-CONST __CONFIG_SETTINGS_SECTION = "Configuration"
-CONST __CONFIG_VERSION_KEY = "Version"
-CONST __CONFIG_FRAME_RATE_KEY = "ShowFrameRate"
-CONST __CONFIG_MIDI_ENABLED_KEY = "EnableMIDI"
-CONST __CONFIG_JOYSTICK_KEY = "EnableGameController"
-CONST __CONFIG_HIGH_SCORE_SECTION = "HighScores"
-CONST __CONFIG_HIGH_SCORE_NAME_KEY = "Name"
-CONST __CONFIG_HIGH_SCORE_SCORE_KEY = "Score"
+CONST __CONFIG_SETTINGS_SECTION$ = "Configuration"
+CONST __CONFIG_VERSION_KEY$ = "Version"
+CONST __CONFIG_FRAME_RATE_KEY$ = "ShowFrameRate"
+CONST __CONFIG_MIDI_ENABLED_KEY$ = "EnableMIDI"
+CONST __CONFIG_JOYSTICK_KEY$ = "EnableGameController"
+CONST __CONFIG_HIGH_SCORE_SECTION$ = "HighScores"
+CONST __CONFIG_HIGH_SCORE_NAME_KEY$ = "Name"
+CONST __CONFIG_HIGH_SCORE_SCORE_KEY$ = "Score"
 
+''' @brief Loads game settings and high scores, using defaults if the configuration version is missing or incompatible.
 SUB Config_Load ()
     IF VAL(Ini_ReadSetting(__CONFIG_FILE_NAME, __CONFIG_SETTINGS_SECTION, __CONFIG_VERSION_KEY)) = __CONFIG_VERSION THEN
         Config_Profile.showFrameRate = VAL(Ini_ReadSetting(__CONFIG_FILE_NAME, __CONFIG_SETTINGS_SECTION, __CONFIG_FRAME_RATE_KEY)) <> _FALSE
@@ -70,6 +71,7 @@ SUB Config_Load ()
     END IF
 END SUB
 
+''' @brief Writes the current settings and high-score table to the configuration file.
 SUB Config_Save ()
     Ini_WriteSetting __CONFIG_FILE_NAME, __CONFIG_SETTINGS_SECTION, __CONFIG_VERSION_KEY, _TOSTR$(__CONFIG_VERSION)
     Ini_WriteSetting __CONFIG_FILE_NAME, __CONFIG_SETTINGS_SECTION, __CONFIG_FRAME_RATE_KEY, _TOSTR$(Config_Profile.showFrameRate)

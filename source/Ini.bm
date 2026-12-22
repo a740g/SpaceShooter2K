@@ -31,6 +31,7 @@ END TYPE
 
 DIM SHARED __Ini_State AS __Ini_FileState
 
+''' @brief Writes the pending INI contents to disk and updates the cached file text.
 SUB __Ini_Commit ()
     IF LEN(__Ini_State.currentFileName) = 0 THEN __Ini_State.result = __INI_NO_FILE_OPEN: EXIT SUB
 
@@ -38,6 +39,9 @@ SUB __Ini_Commit ()
     __Ini_State.fileText = __Ini_State.updatedFileText
 END SUB
 
+''' @brief Locates and extracts the requested section from the cached INI file.
+''' @param sectionName Section name, optionally enclosed in brackets.
+''' @return The matching section text, or an empty string if it is unavailable.
 FUNCTION __Ini_GetSectionData (sectionName AS STRING) AS STRING
     IF LEN(__Ini_State.currentFileName) = 0 THEN __Ini_State.result = __INI_NO_FILE_OPEN: EXIT FUNCTION
     IF LEN(_TRIM$(__Ini_State.fileText)) = 0 THEN __Ini_State.result = __INI_EMPTY_FILE: EXIT FUNCTION
@@ -108,6 +112,9 @@ FUNCTION __Ini_GetSectionData (sectionName AS STRING) AS STRING
     END IF
 END FUNCTION
 
+''' @brief Trims a section name, ensures its surrounding brackets and validates its format.
+''' @param sectionName Section name to format.
+''' @return The bracketed section name, or an empty string if the name is invalid.
 FUNCTION __Ini_FormatSection (sectionName AS STRING) AS STRING
     DIM formattedSection AS STRING
 
@@ -125,6 +132,11 @@ FUNCTION __Ini_FormatSection (sectionName AS STRING) AS STRING
     __Ini_FormatSection = formattedSection
 END FUNCTION
 
+''' @brief Reads a named setting from an INI file using case-insensitive section and key matching.
+''' @param fileName INI file path. An empty string selects the previously loaded file.
+''' @param sectionName Section name, optionally enclosed in brackets. An empty name selects the global section.
+''' @param keyName Name of the setting to read.
+''' @return The setting value as a string, or an empty string if the value is empty or unavailable.
 FUNCTION Ini_ReadSetting (fileName AS STRING, sectionName AS STRING, keyName AS STRING) AS STRING
     __Ini_LoadFile fileName
     IF __Ini_State.result THEN EXIT FUNCTION
@@ -216,6 +228,8 @@ FUNCTION Ini_ReadSetting (fileName AS STRING, sectionName AS STRING, keyName AS 
     __Ini_State.lastSection = __Ini_GetCurrentSection
 END FUNCTION
 
+''' @brief Finds the section that contains the currently located key.
+''' @return The bracketed section name, [] for the global section, or an empty string if unresolved.
 FUNCTION __Ini_GetCurrentSection () AS STRING
     DIM globalPosition AS _UNSIGNED LONG, index AS _UNSIGNED LONG
     DIM closingBracket AS _UNSIGNED LONG
@@ -246,6 +260,11 @@ FUNCTION __Ini_GetCurrentSection () AS STRING
     END IF
 END FUNCTION
 
+''' @brief Creates or updates a setting in an INI file.
+''' @param fileName INI file path. An empty string selects the previously loaded file.
+''' @param sectionName Section name, optionally enclosed in brackets. An empty name selects the global section.
+''' @param keyName Name of the setting to write.
+''' @param settingValue Value to store as text.
 SUB Ini_WriteSetting (fileName AS STRING, sectionName AS STRING, keyName AS STRING, settingValue AS STRING)
     DIM currentValue AS STRING, formattedSection AS STRING, requestedKey AS STRING, formattedValue AS STRING
 
@@ -389,6 +408,8 @@ SUB Ini_WriteSetting (fileName AS STRING, sectionName AS STRING, keyName AS STRI
     END IF
 END SUB
 
+''' @brief Loads an INI file into the cache and detects its line endings.
+''' @param fileName INI file path. An empty string selects the currently cached file.
 SUB __Ini_LoadFile (fileName AS STRING)
     __Ini_State.result = __INI_SUCCESS
 
