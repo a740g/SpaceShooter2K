@@ -7,6 +7,7 @@
 $INCLUDEONCE
 
 CONST LEVEL_START_SECTION& = 999&
+CONST LEVEL_COUNT& = 8&
 
 TYPE Level_ProgressState
     currentLevel AS _UNSIGNED _BYTE

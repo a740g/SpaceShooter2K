@@ -22,6 +22,9 @@ DECLARE SUB Game_Exit ()
 ''' @brief Toggles the normal game frame-rate limit.
 DECLARE SUB Game_ToggleFrameRateLimit ()
 
+''' @brief Requests a fade-in for the next fully rendered game or menu scene.
+DECLARE SUB Game_RequestFadeIn ()
+
 ''' @brief Updates gameplay and draws one frame of the bomb flash.
 ''' @param screenMaxX Inclusive horizontal screen boundary in pixels.
 ''' @param screenMaxY Inclusive vertical screen boundary in pixels.

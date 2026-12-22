@@ -19,6 +19,16 @@ CONST __WORLD_FIRE_STRAIGHT~%% = 0~%% 'The object just shoots straight
 CONST __WORLD_CHASE_NONE~%% = 0~%% 'The object doesn't follow the players' X coordinates
 CONST __WORLD_CHASE_SLOW~%% = 1~%% 'The object does follow the players' X coordinates, but slowly
 CONST __WORLD_CHASE_FAST~%% = 2~%% 'The object does follow the players' X coordinates, but fast
+CONST __WORLD_TARGETED_FIRE_SPEED! = 3!
+CONST __WORLD_STRAIGHT_FIRE_SPEED! = 5!
+CONST __WORLD_FIRE_ROLL_LIMIT& = 20&
+CONST __WORLD_ENEMY_FIRE_ROLL_RANGE& = 1500&
+CONST __WORLD_OBSTACLE_FIRE_ROLL_RANGE& = 3000&
+CONST __WORLD_STAR_MIN_SPEED! = 0.4!
+CONST __WORLD_STAR_MAX_SPEED! = 2!
+CONST __WORLD_BACKGROUND_SPEED! = 0.1!
+CONST __WORLD_CHASE_FAST_ACCELERATION! = 0.2!
+CONST __WORLD_CHASE_SLOW_ACCELERATION! = 0.05!
 
 TYPE __World_Star
     x AS SINGLE
@@ -236,7 +246,7 @@ SUB __World_InitializeObstacles ()
     World_State.obstacleTemplates(1).pixelHeight = 40
     World_State.obstacleTemplates(1).pixelWidth = 40
     World_State.obstacleTemplates(1).hasDestroyedSprite = _TRUE
-    World_State.obstacleTemplates(1).destroyedSpriteIndex = 40
+    World_State.obstacleTemplates(1).destroyedSpriteIndex = WORLD_DESTROYED_OBSTACLE_INDEX
     World_State.obstacleTemplates(1).canFire = _TRUE
     World_State.obstacleTemplates(1).fireType = __WORLD_FIRE_STRAIGHT
     World_State.obstacleTemplates(1).hitsToDestroy = 5
@@ -251,7 +261,7 @@ SUB __World_InitializeObstacles ()
     World_State.obstacleTemplates(2).collisionDamage = 100
     World_State.obstacleTemplates(2).speed = 1
     World_State.obstacleTemplates(2).hasDestroyedSprite = _TRUE
-    World_State.obstacleTemplates(2).destroyedSpriteIndex = 40
+    World_State.obstacleTemplates(2).destroyedSpriteIndex = WORLD_DESTROYED_OBSTACLE_INDEX
     World_State.obstacleTemplates(2).hitsToDestroy = 3
     World_State.obstacleTemplates(2).explosionType = 1
     World_State.obstacleTemplates(2).score = 400
@@ -266,7 +276,7 @@ SUB __World_InitializeObstacles ()
     World_State.obstacleTemplates(4).pixelHeight = 40
     World_State.obstacleTemplates(4).pixelWidth = 40
     World_State.obstacleTemplates(4).hasDestroyedSprite = _TRUE
-    World_State.obstacleTemplates(4).destroyedSpriteIndex = 40
+    World_State.obstacleTemplates(4).destroyedSpriteIndex = WORLD_DESTROYED_OBSTACLE_INDEX
     World_State.obstacleTemplates(4).hitsToDestroy = 3
     World_State.obstacleTemplates(4).explosionType = 0
     World_State.obstacleTemplates(4).speed = 1
@@ -324,7 +334,7 @@ SUB __World_InitializeObstacles ()
     World_State.obstacleTemplates(13).pixelHeight = 40
     World_State.obstacleTemplates(13).pixelWidth = 40
     World_State.obstacleTemplates(13).hasDestroyedSprite = _TRUE
-    World_State.obstacleTemplates(13).destroyedSpriteIndex = 40
+    World_State.obstacleTemplates(13).destroyedSpriteIndex = WORLD_DESTROYED_OBSTACLE_INDEX
     World_State.obstacleTemplates(13).speed = 1
     World_State.obstacleTemplates(13).hitsToDestroy = 3
     World_State.obstacleTemplates(13).explosionType = 1
@@ -334,7 +344,7 @@ SUB __World_InitializeObstacles ()
     World_State.obstacleTemplates(14).pixelHeight = 40
     World_State.obstacleTemplates(14).pixelWidth = 40
     World_State.obstacleTemplates(14).hasDestroyedSprite = _TRUE
-    World_State.obstacleTemplates(14).destroyedSpriteIndex = 40
+    World_State.obstacleTemplates(14).destroyedSpriteIndex = WORLD_DESTROYED_OBSTACLE_INDEX
     World_State.obstacleTemplates(14).speed = 1
     World_State.obstacleTemplates(14).hitsToDestroy = 3
     World_State.obstacleTemplates(14).explosionType = 0
@@ -344,19 +354,19 @@ SUB __World_InitializeObstacles ()
     World_State.obstacleTemplates(15).pixelHeight = 40
     World_State.obstacleTemplates(15).pixelWidth = 40
     World_State.obstacleTemplates(15).hasDestroyedSprite = _TRUE
-    World_State.obstacleTemplates(15).destroyedSpriteIndex = 40
+    World_State.obstacleTemplates(15).destroyedSpriteIndex = WORLD_DESTROYED_OBSTACLE_INDEX
     World_State.obstacleTemplates(15).speed = 1
     World_State.obstacleTemplates(15).hitsToDestroy = 3
     World_State.obstacleTemplates(15).explosionType = 1
     World_State.obstacleTemplates(15).score = 450
 
-    World_State.obstacleTemplates(40).fileName = "deadplate.gif"
-    World_State.obstacleTemplates(40).pixelHeight = 40
-    World_State.obstacleTemplates(40).pixelWidth = 40
-    World_State.obstacleTemplates(40).isInvulnerable = _TRUE
-    World_State.obstacleTemplates(40).speed = 1
-    World_State.obstacleTemplates(40).lastFrame = 23
-    World_State.obstacleTemplates(40).destroyedSpriteIndex = 40
+    World_State.obstacleTemplates(WORLD_DESTROYED_OBSTACLE_INDEX).fileName = "deadplate.gif"
+    World_State.obstacleTemplates(WORLD_DESTROYED_OBSTACLE_INDEX).pixelHeight = 40
+    World_State.obstacleTemplates(WORLD_DESTROYED_OBSTACLE_INDEX).pixelWidth = 40
+    World_State.obstacleTemplates(WORLD_DESTROYED_OBSTACLE_INDEX).isInvulnerable = _TRUE
+    World_State.obstacleTemplates(WORLD_DESTROYED_OBSTACLE_INDEX).speed = 1
+    World_State.obstacleTemplates(WORLD_DESTROYED_OBSTACLE_INDEX).lastFrame = 23
+    World_State.obstacleTemplates(WORLD_DESTROYED_OBSTACLE_INDEX).destroyedSpriteIndex = WORLD_DESTROYED_OBSTACLE_INDEX
 
     'Setup the data for all the background bitmaps
 END SUB
@@ -407,8 +417,8 @@ SUB __World_CreateStar (starIndex AS LONG, spawnAtTop AS _BYTE)
     __World_Stars(starIndex).isActive = _TRUE 'the star exists
     __World_Stars(starIndex).x = Math_GetRandomBetween(0, GRAPHICS_SCREEN_WIDTH - 1) 'set a random X coordinate
     __World_Stars(starIndex).y = _IIF(spawnAtTop, 0, Math_GetRandomBetween(0, GRAPHICS_SCREEN_HEIGHT - 1)) ' set a random Y coordinate
-    __World_Stars(starIndex).starColor = _RGB32(Math_GetRandomBetween(192, 255), Math_GetRandomBetween(192, 255), Math_GetRandomBetween(192, 255)) 'set a random number for a color
-    __World_Stars(starIndex).speed = ((2! - 0.4!) * RND) + 0.4! 'set a random number for the speed of the star
+    __World_Stars(starIndex).starColor = _RGB32(Math_GetRandomBetween(WORLD_STAR_MIN_CHANNEL, WORLD_STAR_MAX_CHANNEL), Math_GetRandomBetween(WORLD_STAR_MIN_CHANNEL, WORLD_STAR_MAX_CHANNEL), Math_GetRandomBetween(WORLD_STAR_MIN_CHANNEL, WORLD_STAR_MAX_CHANNEL)) 'set a random number for a color
+    __World_Stars(starIndex).speed = ((__WORLD_STAR_MAX_SPEED - __WORLD_STAR_MIN_SPEED) * RND) + __WORLD_STAR_MIN_SPEED 'set a random number for the speed of the star
 END SUB
 
 ''' @brief Moves and draws active stars and occasionally spawns replacement stars.
@@ -442,7 +452,7 @@ SUB World_UpdateBackground ()
     SHARED World_State AS World_StateData
 
     IF World_State.background.isActive THEN 'If there is a background bitmap
-        World_State.background.y = World_State.background.y + 0.1 'increment the Y position of the bitmap
+        World_State.background.y = World_State.background.y + __WORLD_BACKGROUND_SPEED 'increment the Y position of the bitmap
 
         IF World_State.background.y >= GRAPHICS_SCREEN_HEIGHT THEN 'if the bitmap has moved below the screen
             World_State.background.isActive = _FALSE 'the bitmap no longer exists, since it has left the screen
@@ -475,8 +485,8 @@ SUB World_UpdateObstacles ()
                     World_State.obstacles(obstacleIndex).frame = 0 ' Else we always stick to the first frame
                 END IF
 
-                xOffset = (World_State.obstacles(obstacleIndex).frame MOD 4) * World_State.obstacles(obstacleIndex).pixelWidth 'Calculate the left of the rectangle
-                yOffset = (World_State.obstacles(obstacleIndex).frame \ 4) * World_State.obstacles(obstacleIndex).pixelHeight 'Calculate the top of the rectangle
+                xOffset = (World_State.obstacles(obstacleIndex).frame MOD ASSETS_SPRITE_COLUMNS) * World_State.obstacles(obstacleIndex).pixelWidth 'Calculate the left of the rectangle
+                yOffset = (World_State.obstacles(obstacleIndex).frame \ ASSETS_SPRITE_COLUMNS) * World_State.obstacles(obstacleIndex).pixelHeight 'Calculate the top of the rectangle
 
                 _PUTIMAGE (World_State.obstacles(obstacleIndex).x, World_State.obstacles(obstacleIndex).y), Assets_Images.obstacles(World_State.obstacles(obstacleIndex).spriteIndex), , (xOffset, yOffset)-(xOffset + World_State.obstacles(obstacleIndex).pixelWidth - 1, yOffset + World_State.obstacles(obstacleIndex).pixelHeight - 1) 'otherwise blit it with a color key
             END IF
@@ -503,8 +513,8 @@ SUB World_UpdateEnemies ()
             IF World_State.enemies(enemyIndex).y < GRAPHICS_SCREEN_HEIGHT THEN 'if the enemy is on the screen then
                 IF Player_State.y > World_State.enemies(enemyIndex).y THEN 'if the the enemyies Y coorindate is larger than the players ship
                     IF World_State.enemies(enemyIndex).chaseMode > 0 THEN 'if the enemy has a chase value
-                        IF World_State.enemies(enemyIndex).chaseMode = __WORLD_CHASE_FAST THEN chaseSpeed = 0.2 'if the enemy is supposed to rapidly follow the players X coordinate, set it to a large increment
-                        IF World_State.enemies(enemyIndex).chaseMode = __WORLD_CHASE_SLOW THEN chaseSpeed = 0.05 'if the enemy is supposed to slowly follow the players X coordinate, set it to a smaller increment
+                        IF World_State.enemies(enemyIndex).chaseMode = __WORLD_CHASE_FAST THEN chaseSpeed = __WORLD_CHASE_FAST_ACCELERATION 'if the enemy is supposed to rapidly follow the players X coordinate, set it to a large increment
+                        IF World_State.enemies(enemyIndex).chaseMode = __WORLD_CHASE_SLOW THEN chaseSpeed = __WORLD_CHASE_SLOW_ACCELERATION 'if the enemy is supposed to slowly follow the players X coordinate, set it to a smaller increment
 
                         IF (Player_State.x + (PLAYER_SHIP_WIDTH \ 2)) < (World_State.enemies(enemyIndex).x + (World_State.enemies(enemyIndex).pixelWidth \ 2)) THEN 'if the player is to the left of the enemy
                             World_State.enemies(enemyIndex).velocityX = World_State.enemies(enemyIndex).velocityX - chaseSpeed 'make the enemy move to the left
@@ -536,8 +546,8 @@ SUB World_UpdateEnemies ()
                 ' If the frame number goes over the number of frames this enemy has, reset the animation frame to the beginning
                 IF World_State.enemies(enemyIndex).frame > World_State.enemies(enemyIndex).lastFrame THEN World_State.enemies(enemyIndex).frame = 0
 
-                xOffset = (World_State.enemies(enemyIndex).frame MOD 4) * World_State.enemies(enemyIndex).pixelWidth 'set the X offset of the animation frame
-                yOffset = (World_State.enemies(enemyIndex).frame \ 4) * World_State.enemies(enemyIndex).pixelHeight 'set the Y offset of the animation frame
+                xOffset = (World_State.enemies(enemyIndex).frame MOD ASSETS_SPRITE_COLUMNS) * World_State.enemies(enemyIndex).pixelWidth 'set the X offset of the animation frame
+                yOffset = (World_State.enemies(enemyIndex).frame \ ASSETS_SPRITE_COLUMNS) * World_State.enemies(enemyIndex).pixelHeight 'set the Y offset of the animation frame
 
                 IF World_State.enemies(enemyIndex).x + World_State.enemies(enemyIndex).pixelWidth > 0 _ANDALSO World_State.enemies(enemyIndex).x < GRAPHICS_SCREEN_WIDTH _ANDALSO World_State.enemies(enemyIndex).y + World_State.enemies(enemyIndex).pixelHeight > 0 THEN 'make sure that the enemy is within the bounds for blitting
                     ' Blit the enemy with a transparent key
@@ -550,19 +560,19 @@ SUB World_UpdateEnemies ()
 
         IF NOT World_State.enemies(enemyIndex).hasActiveFire _ANDALSO World_State.enemies(enemyIndex).isActive _ANDALSO World_State.enemies(enemyIndex).canFire _ANDALSO World_State.enemies(enemyIndex).y > 0 _ANDALSO (World_State.enemies(enemyIndex).y + World_State.enemies(enemyIndex).pixelHeight) < GRAPHICS_SCREEN_HEIGHT _ANDALSO World_State.enemies(enemyIndex).x > 0 _ANDALSO (World_State.enemies(enemyIndex).x + World_State.enemies(enemyIndex).pixelWidth) < GRAPHICS_SCREEN_WIDTH THEN
             'This incredibly long line has a very important job. It makes sure that the enemy hasn't fired, that it exists, and that it is visible on the screen
-            IF INT((1500 - 1) * RND + 1) < 20 THEN 'if the random number is less than 20, make the enemy fire
+            IF INT((__WORLD_ENEMY_FIRE_ROLL_RANGE - 1) * RND + 1) < __WORLD_FIRE_ROLL_LIMIT THEN 'if the random number is less than 20, make the enemy fire
                 _SNDPLAYCOPY Audio_Sounds.enemyFire, , (2 * (World_State.enemies(enemyIndex).x + World_State.enemies(enemyIndex).pixelWidth / 2) - GRAPHICS_SCREEN_WIDTH + 1) / (GRAPHICS_SCREEN_WIDTH - 1) 'play the duplicate sound buffer
 
                 IF World_State.enemies(enemyIndex).x < Player_State.x THEN 'if the players X coordinate is less than the enemies
-                    World_State.enemies(enemyIndex).targetX = 3 'set the X fire direction to +3 pixels every frame
+                    World_State.enemies(enemyIndex).targetX = __WORLD_TARGETED_FIRE_SPEED 'set the X fire direction to +3 pixels every frame
                 ELSE 'otherwise
-                    World_State.enemies(enemyIndex).targetX = -3 'set it to -3 pixels every frame
+                    World_State.enemies(enemyIndex).targetX = -__WORLD_TARGETED_FIRE_SPEED 'set it to -3 pixels every frame
                 END IF
 
                 IF World_State.enemies(enemyIndex).y < Player_State.y THEN 'if the enemy ship's Y coordinate is less than the ships then
-                    World_State.enemies(enemyIndex).targetY = 3 'set the enemy fire to move +3 pixels every frame
+                    World_State.enemies(enemyIndex).targetY = __WORLD_TARGETED_FIRE_SPEED 'set the enemy fire to move +3 pixels every frame
                 ELSE 'otherwise
-                    World_State.enemies(enemyIndex).targetY = -3 'set the enemy fire to move -3 pixels every frame
+                    World_State.enemies(enemyIndex).targetY = -__WORLD_TARGETED_FIRE_SPEED 'set the enemy fire to move -3 pixels every frame
                 END IF
                 World_State.enemies(enemyIndex).fireX = World_State.enemies(enemyIndex).x + World_State.enemies(enemyIndex).pixelWidth \ 2 - WORLD_ENEMY_FIRE_WIDTH \ 2 'center the enemies X fire
                 World_State.enemies(enemyIndex).fireY = World_State.enemies(enemyIndex).y + World_State.enemies(enemyIndex).pixelHeight \ 2 - WORLD_ENEMY_FIRE_HEIGHT \ 2 'center the eneies Y fire
@@ -576,7 +586,7 @@ SUB World_UpdateEnemies ()
                 World_State.enemies(enemyIndex).fireY = World_State.enemies(enemyIndex).fireY + World_State.enemies(enemyIndex).targetY
                 'increment the enemy Y fire in the direction specified
             ELSE 'otherwise
-                World_State.enemies(enemyIndex).fireY = World_State.enemies(enemyIndex).fireY + 5 'increment the Y fire only, by 5 pixels
+                World_State.enemies(enemyIndex).fireY = World_State.enemies(enemyIndex).fireY + __WORLD_STRAIGHT_FIRE_SPEED 'increment the Y fire only, by 5 pixels
             END IF
 
             IF World_State.enemies(enemyIndex).fireFrameCount >= __WORLD_ENEMY_FIRE_FRAMES THEN 'if we have reached the end of the number of frames to wait until it is time to change the fire animation frame then
@@ -602,18 +612,18 @@ SUB World_UpdateEnemies ()
 
     FOR enemyIndex = 0 TO UBOUND(World_State.obstacles)
         IF World_State.obstacles(enemyIndex).isActive _ANDALSO World_State.obstacles(enemyIndex).canFire _ANDALSO NOT World_State.obstacles(enemyIndex).hasActiveFire THEN
-            IF INT((3000 - 1) * RND + 1) < 20 THEN
+            IF INT((__WORLD_OBSTACLE_FIRE_ROLL_RANGE - 1) * RND + 1) < __WORLD_FIRE_ROLL_LIMIT THEN
                 _SNDPLAYCOPY Audio_Sounds.enemyFire, , (2 * (World_State.obstacles(enemyIndex).x + World_State.obstacles(enemyIndex).pixelWidth / 2) - GRAPHICS_SCREEN_WIDTH + 1) / (GRAPHICS_SCREEN_WIDTH - 1) 'play the duplicate sound buffer
 
                 IF World_State.obstacles(enemyIndex).x < Player_State.x THEN
-                    World_State.obstacles(enemyIndex).targetX = 3
+                    World_State.obstacles(enemyIndex).targetX = __WORLD_TARGETED_FIRE_SPEED
                 ELSE
-                    World_State.obstacles(enemyIndex).targetX = -3
+                    World_State.obstacles(enemyIndex).targetX = -__WORLD_TARGETED_FIRE_SPEED
                 END IF
                 IF World_State.obstacles(enemyIndex).y < Player_State.y THEN
-                    World_State.obstacles(enemyIndex).targetY = 3
+                    World_State.obstacles(enemyIndex).targetY = __WORLD_TARGETED_FIRE_SPEED
                 ELSE
-                    World_State.obstacles(enemyIndex).targetY = -3
+                    World_State.obstacles(enemyIndex).targetY = -__WORLD_TARGETED_FIRE_SPEED
                 END IF
                 World_State.obstacles(enemyIndex).fireX = World_State.obstacles(enemyIndex).x + World_State.obstacles(enemyIndex).pixelWidth \ 2 - WORLD_ENEMY_FIRE_WIDTH \ 2
                 World_State.obstacles(enemyIndex).fireY = World_State.obstacles(enemyIndex).y + World_State.obstacles(enemyIndex).pixelHeight \ 2 - WORLD_ENEMY_FIRE_HEIGHT \ 2

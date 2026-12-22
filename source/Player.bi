@@ -13,6 +13,11 @@ CONST PLAYER_ACCELERATION! = 0.7! 'Rate at which the velocity changes
 CONST PLAYER_MAX_SHIELDS& = 100& ' Maximum shield value
 CONST PLAYER_MAX_BOMBS& = 4& ' Maximum number of bombs
 CONST PLAYER_STARTING_LIVES~%% = 3~%% ' Number lives we start with
+CONST PLAYER_SPAWN_X! = 300!
+CONST PLAYER_SPAWN_Y! = 300!
+CONST PLAYER_DIAGONAL_WEAPON_LEVEL~%% = 2~%%
+CONST PLAYER_MAX_WEAPON_LEVEL~%% = 3~%%
+CONST PLAYER_INVULNERABILITY_DURATION_MS&& = 15000&&
 
 TYPE Player
     weaponLevel AS _UNSIGNED _BYTE 'Determines how many levels of power-ups the player has
@@ -38,14 +43,11 @@ DECLARE SUB Player_Initialize ()
 ''' @brief Awards an extra life when the score passes its threshold and displays the notification.
 DECLARE SUB Player_UpdateExtraLife ()
 
-''' @brief Updates ship animation, velocity and position, constrains the ship to the display and draws it.
+''' @brief Updates ship movement, constrains its position and draws the current weapon-tier form.
 DECLARE SUB Player_UpdateShip ()
 
 ''' @brief Updates the player's invulnerability effect, expiration warning and associated sound.
 DECLARE SUB Player_UpdateInvulnerability ()
 
-''' @brief Updates the shield display and handles ship destruction, life loss and game-over transitions.
+''' @brief Updates the low-shield alarm and handles ship destruction, life loss and game-over transitions.
 DECLARE SUB Player_UpdateShields ()
-
-''' @brief Animates and draws the player's remaining bomb icons in the heads-up display.
-DECLARE SUB Player_UpdateBombs ()

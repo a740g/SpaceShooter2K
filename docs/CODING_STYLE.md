@@ -122,14 +122,15 @@ Every pseudo-namespace has a matching `Namespace.bi` and `Namespace.bm` in `sour
 - Use relative `$INCLUDE` paths, resolved from the file containing the directive. For files in `source/`, include another module's header using its filename. Use forward slashes when crossing directories so the project works on Windows, Linux and macOS. `$INCLUDEONCE` prevents repeated declarations when dependencies overlap.
 - Place required module-wide metacommands after the guard, before dependency includes. Supply `$COLOR:32` in `Graphics.bi` for the named colors used by dependent modules and use `$ASSERTS` in implementation files that contain `_ASSERT` checks. Keep `$CHECKING:OFF` limited to well-tested sections that require it and restore `$CHECKING:ON` immediately afterward.
 
-For example, `Effects.bi` declares a dependency on `Math.bi` for `Math_Rect`.
+For example, `Assets.bi` declares dependencies on `Level.bi` and `World.bi` for the shared level and entity template counts.
 
 ```qb64
-' Effects - Public visual effects and power-up API
+' Assets - Public game image resources
 
 $INCLUDEONCE
 
-'$INCLUDE:'Math.bi'
+'$INCLUDE:'Level.bi'
+'$INCLUDE:'World.bi'
 
 ' Public declarations follow.
 ```
@@ -137,16 +138,16 @@ $INCLUDEONCE
 Its implementation begins with its own header and the other headers used directly by the implementation.
 
 ```qb64
-' Effects - Power-ups, hit flashes and explosions
+' Assets - Load and release game image resources
 
 $INCLUDEONCE
 
-'$INCLUDE:'Effects.bi'
+$ASSERTS
+
 '$INCLUDE:'Assets.bi'
 '$INCLUDE:'Audio.bi'
 '$INCLUDE:'Graphics.bi'
-'$INCLUDE:'Level.bi'
-'$INCLUDE:'Math.bi'
+'$INCLUDE:'World.bi'
 
 ' Private declarations and implementations follow.
 ```

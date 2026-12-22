@@ -17,6 +17,7 @@ END TYPE
 TYPE Config_ProfileData
     showFrameRate AS _BYTE
     joystickEnabled AS _BYTE
+    mouseEnabled AS _BYTE
     midiEnabled AS _BYTE
     highScores(0 TO CONFIG_HIGH_SCORE_COUNT - 1) AS Config_HighScore
 END TYPE

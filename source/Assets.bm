@@ -11,6 +11,7 @@ $ASSERTS
 '$INCLUDE:'Assets.bi'
 '$INCLUDE:'Audio.bi'
 '$INCLUDE:'Graphics.bi'
+'$INCLUDE:'World.bi'
 
 ''' @brief Displays the splash screen and loads shared game sprite images.
 SUB Assets_Load ()
@@ -26,7 +27,7 @@ SUB Assets_Load ()
 
     _FREEIMAGE splashImage ' release the splash screen, since we don't need it anymore
 
-    Graphics_FadeScreen _TRUE, GRAPHICS_FADE_FPS, 100 ' flip the front buffer so the splash screen bitmap on the backbuffer is displayed
+    Graphics_FadeScreen _TRUE ' flip the front buffer so the splash screen bitmap on the backbuffer is displayed
     Audio_PlayMusic "./dat/sfx/mus/title.mid" ' Start playing the title song
 
     Assets_Images.title = Graphics_LoadImage("./dat/gfx/title.gif", _TRUE, "ADAPTIVE", -1) ' Load the title screen bitmap in 8bpp mode for palette tricks
@@ -37,6 +38,14 @@ SUB Assets_Load ()
 
     Assets_Images.ship = Graphics_LoadImage("./dat/gfx/ship.gif", _FALSE, _STR_EMPTY, ASSETS_TRANSPARENT_COLOR) 'Load the ship bitmap and make it into a direct draw surface
     _ASSERT Assets_Images.ship < -1
+
+    Assets_Images.shipTransform1 = Graphics_LoadImage("./dat/gfx/shiptransform.gif", _FALSE, _STR_EMPTY, ASSETS_TRANSPARENT_COLOR)
+    _ASSERT Assets_Images.shipTransform1 < -1
+    _ASSERT _WIDTH(Assets_Images.shipTransform1) = _WIDTH(Assets_Images.ship) * 2 _ANDALSO _HEIGHT(Assets_Images.shipTransform1) = _HEIGHT(Assets_Images.ship)
+
+    Assets_Images.shipTransform2 = Graphics_LoadImage("./dat/gfx/shiptransform2.gif", _FALSE, _STR_EMPTY, ASSETS_TRANSPARENT_COLOR)
+    _ASSERT Assets_Images.shipTransform2 < -1
+    _ASSERT _WIDTH(Assets_Images.shipTransform2) = _WIDTH(Assets_Images.ship) * 2 _ANDALSO _HEIGHT(Assets_Images.shipTransform2) = _HEIGHT(Assets_Images.ship)
 
     Assets_Images.powerUp = Graphics_LoadImage("./dat/gfx/powerups.gif", _FALSE, _STR_EMPTY, ASSETS_TRANSPARENT_COLOR) 'Load the shield indicator bitmap and put in a direct draw surface
     _ASSERT Assets_Images.powerUp < -1
@@ -74,8 +83,8 @@ SUB Assets_Load ()
     Assets_Images.bomb = Graphics_LoadImage("./dat/gfx/displaybomb.gif", _FALSE, _STR_EMPTY, ASSETS_TRANSPARENT_COLOR)
     _ASSERT Assets_Images.bomb < -1
 
-    Assets_Images.obstacles(40) = Graphics_LoadImage("./dat/gfx/deadplate.gif", _FALSE, _STR_EMPTY, -1)
-    _ASSERT Assets_Images.obstacles(40) < -1
+    Assets_Images.obstacles(WORLD_DESTROYED_OBSTACLE_INDEX) = Graphics_LoadImage("./dat/gfx/deadplate.gif", _FALSE, _STR_EMPTY, -1)
+    _ASSERT Assets_Images.obstacles(WORLD_DESTROYED_OBSTACLE_INDEX) < -1
 
     SLEEP 1
 END SUB
@@ -96,6 +105,8 @@ SUB Assets_Unload ()
     __Assets_FreeImage Assets_Images.title
     __Assets_FreeImage Assets_Images.powerUp
     __Assets_FreeImage Assets_Images.ship
+    __Assets_FreeImage Assets_Images.shipTransform1
+    __Assets_FreeImage Assets_Images.shipTransform2
     __Assets_FreeImage Assets_Images.explosions(0)
     __Assets_FreeImage Assets_Images.explosions(1)
     __Assets_FreeImage Assets_Images.bomb

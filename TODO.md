@@ -28,15 +28,18 @@ Compile after each migration stage before proceeding. Use the QB64-PE wiki MCP a
 - The 16 module pairs passed the namespace, visibility, signature, include guard, explicit type, identifier-length, and procedure-reachability audit.
 - The coding-style update passed individual QB64-PE formatting checks for all 33 source files, declaration and comment audits, configuration persistence, all eight binary map comparisons, and gameplay checks for entity initialization, spawning, collision and movement.
 - The variable-scope update reduced global declarations from 25 to 17 and passed the audit of all 149 procedure-level `SHARED` imports, the individual formatter checks, and regression checks for high-score entry and persistence, level and world state, power-up thresholds, all five projectile collision types, player movement and bomb frames.
+- Gameplay improvements passed regression checks for fractional explosion centers, destroyed-obstacle replacement, level-map outlines and all eight map files, sustained laser fire and the last pool slot, high-score persistence, HUD capacities and shield fill, exact fade endpoints and blend-state restoration, ship forms, invulnerability timing, collision and bomb frames. The optimized Windows build, all 33 individual formatter checks, and the namespace, dependency and procedure-level scope audit also passed.
+- Native input verification detected one connected controller, checked the analog dead zone and exercised mouse motion, held fire and button-press events through the runtime. Existing version-two configurations and the new mouse preference passed reload checks. Physical controller playtesting remains outstanding.
 
 ## Existing gameplay improvements
 
-- [ ] Review remaining uses of `Math_Rect` and simplify them where coordinates alone are sufficient.
-- [ ] Consolidate repeated gameplay literals into named constants.
-- [ ] Implement game controller and force-feedback support using the native input APIs.
-- [ ] Add mouse controls.
-- [ ] Improve the HUD alignment.
-- [ ] Review screen transitions for consistent fading.
-- [ ] Explore upgrades using the unused ship transformation sprite sheets.
-- [ ] Reduce unnecessary repeated time queries within frames.
-- [ ] Review the stage-one laser pool and firing interval.
+- [x] Review remaining uses of `Math_Rect` and simplify them where coordinates alone are sufficient. Rectangle records are now confined to collision detection.
+- [x] Consolidate repeated gameplay literals into named constants.
+- [x] Implement game controller support using the native input APIs.
+- [ ] Add controller force feedback when QB64-PE exposes a native vibration or haptic API. The installed 4.8.1 runtime currently lacks a native force-feedback entry point.
+- [x] Add mouse controls.
+- [x] Improve the HUD alignment. Score, lives, bomb icons, shields and level share one layout and vertical alignment.
+- [x] Review screen transitions for consistent fading. Present complete fade-outs and fade-ins for title, level, high-score and credits scenes.
+- [x] Explore upgrades using the unused ship transformation sprite sheets. The two 70-by-60-pixel forms now represent weapon tiers two and three, centered on the 35-by-60-pixel gameplay hull.
+- [x] Reduce unnecessary repeated time queries within frames. Sample time once for each active notification or invulnerability update, and extend an existing invulnerability deadline directly.
+- [x] Review the stage-one laser pool and firing interval. The five-call interval and 15-slot pool support sustained fire with capacity to spare at the maximum ship Y position.

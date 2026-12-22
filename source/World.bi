@@ -6,10 +6,19 @@
 
 $INCLUDEONCE
 
+'$INCLUDE:'Level.bi'
+
 CONST WORLD_ENEMY_FIRE_WIDTH& = 5& ' Width of enemy fire frame
 CONST WORLD_ENEMY_FIRE_HEIGHT& = 5& ' Height of enemy fire frame
 CONST WORLD_MAX_OBSTACLE_INDEX& = 150& 'The maximum number of second-layer objects that can appear
 CONST WORLD_MAX_ENEMY_INDEX& = 100& 'How many enemies can appear on the screen at one time
+CONST WORLD_ENEMY_TEMPLATE_COUNT& = 14&
+CONST WORLD_OBSTACLE_TEMPLATE_COUNT& = 41&
+CONST WORLD_FIRST_STATIC_OBSTACLE_INDEX& = 31&
+CONST WORLD_DESTROYED_OBSTACLE_INDEX& = WORLD_OBSTACLE_TEMPLATE_COUNT - 1&
+CONST WORLD_ENEMY_FIRE_DAMAGE& = 5&
+CONST WORLD_STAR_MIN_CHANNEL& = 192&
+CONST WORLD_STAR_MAX_CHANNEL& = 255&
 
 TYPE World_Entity
     fileName AS STRING 'Name of the file
@@ -52,7 +61,7 @@ TYPE World_BackgroundTemplate
 END TYPE
 
 TYPE World_BackgroundState
-    templates(0 TO 7) AS World_BackgroundTemplate
+    templates(0 TO LEVEL_COUNT - 1) AS World_BackgroundTemplate
     isActive AS _BYTE
     x AS SINGLE
     y AS SINGLE
@@ -62,8 +71,8 @@ END TYPE
 TYPE World_StateData
     enemies(0 TO WORLD_MAX_ENEMY_INDEX) AS World_Entity
     obstacles(0 TO WORLD_MAX_OBSTACLE_INDEX) AS World_Entity
-    enemyTemplates(0 TO 13) AS World_Entity
-    obstacleTemplates(0 TO 40) AS World_Entity
+    enemyTemplates(0 TO WORLD_ENEMY_TEMPLATE_COUNT - 1) AS World_Entity
+    obstacleTemplates(0 TO WORLD_OBSTACLE_TEMPLATE_COUNT - 1) AS World_Entity
     background AS World_BackgroundState
 END TYPE
 

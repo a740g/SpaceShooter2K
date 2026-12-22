@@ -12,9 +12,12 @@ $ASSERTS
 '$INCLUDE:'Assets.bi'
 '$INCLUDE:'Audio.bi'
 '$INCLUDE:'Config.bi'
+'$INCLUDE:'Game.bi'
 '$INCLUDE:'Graphics.bi'
 '$INCLUDE:'Input.bi'
 '$INCLUDE:'Player.bi'
+
+CONST __MENU_NO_HIGH_SCORE~%% = 255~%%
 
 TYPE __Menu_StateData
     playerName AS STRING
@@ -30,7 +33,7 @@ DIM __Menu_State AS __Menu_StateData
 SUB Menu_Initialize ()
     SHARED __Menu_State AS __Menu_StateData
 
-    __Menu_State.newHighScoreIndex = 255
+    __Menu_State.newHighScoreIndex = __MENU_NO_HIGH_SCORE
 END SUB
 
 ''' @brief Reports whether high-score name entry is active.
@@ -49,6 +52,7 @@ SUB Menu_HandleNameKey (keyCode AS LONG)
     IF keyCode = _ASC_SPACE _ORELSE __Menu_IsAlphanumericKey(keyCode) THEN
         __Menu_State.nameBuffer = CHR$(keyCode)
     ELSEIF keyCode = _KEY_ENTER _ANDALSO LEN(_TRIM$(__Menu_State.playerName)) > 0 THEN
+        Graphics_FadeScreen _FALSE
         __Menu_State.enterPressed = _TRUE
     ELSEIF keyCode = _KEY_BACKSPACE THEN
         IF LEN(__Menu_State.playerName) > 0 THEN __Menu_State.playerName = LEFT$(__Menu_State.playerName, LEN(__Menu_State.playerName) - 1)
@@ -93,16 +97,22 @@ SUB Menu_ShowTitle ()
         END IF
     NEXT
 
-    IF Config_Profile.midiEnabled THEN 'if midi is enabled
-        Graphics_DrawCenteredText "Press M to toggle music. Music: Enabled", 435, ForestGreen 'display this message
-    ELSE 'otherwise
-        Graphics_DrawCenteredText "Press M to toggle music. Music: Disabled", 435, DarkGreen 'display this message
+    IF Config_Profile.midiEnabled THEN
+        Graphics_DrawCenteredText "M: Music enabled", 430, ForestGreen
+    ELSE
+        Graphics_DrawCenteredText "M: Music disabled", 430, DarkGreen
     END IF
 
-    IF Config_Profile.joystickEnabled THEN 'if the joystick is enabled display this message
-        Graphics_DrawCenteredText "Press J to toggle joystick. Joystick: Enabled", 450, ForestGreen 'display this message
-    ELSE 'otherwise
-        Graphics_DrawCenteredText "Press J to toggle joystick. Joystick: Disabled", 450, DarkGreen 'display this message
+    IF Config_Profile.joystickEnabled THEN
+        Graphics_DrawCenteredText "J: Controller enabled (A starts/fires, B bombs)", 446, ForestGreen
+    ELSE
+        Graphics_DrawCenteredText "J: Controller disabled", 446, DarkGreen
+    END IF
+
+    IF Config_Profile.mouseEnabled THEN
+        Graphics_DrawCenteredText "C: Mouse enabled (left starts/fires, right bombs)", 462, ForestGreen
+    ELSE
+        Graphics_DrawCenteredText "C: Mouse disabled", 462, DarkGreen
     END IF
 END SUB
 
@@ -125,7 +135,7 @@ SUB Menu_CheckHighScore ()
             IF rankIndex >= CONFIG_HIGH_SCORE_COUNT THEN 'if we reach the end of the high scores
                 Player_State.score = 0 'reset the players score
                 Audio_PlayMusic "./dat/sfx/mus/title.mid" 'play the title midi
-                __Menu_State.newHighScoreIndex = 255 'set the new high score to no new high score
+                __Menu_State.newHighScoreIndex = __MENU_NO_HIGH_SCORE 'set the new high score to no new high score
                 EXIT SUB 'get out of here
             END IF
         LOOP
@@ -143,8 +153,8 @@ SUB Menu_CheckHighScore ()
         Graphics_DrawCenteredText "Enter your name: " + __Menu_State.playerName + CHR$(179), 220, Yellow 'Give the player a cursor, and display the buffer
     ELSEIF __Menu_State.isEnteringName _ANDALSO __Menu_State.enterPressed THEN 'If we are getting input, and the player presses then enter key then
         Config_Profile.highScores(CONFIG_HIGH_SCORE_COUNT - 1).text = __Menu_State.playerName 'assign the new high score name the string contained in the buffer
-        FOR index = 0 TO 9 'loop through the high scores and re-arrange them
-            FOR scoreIndex = 0 TO 8 'so that the highest scores are on top, and the lowest
+        FOR index = 0 TO CONFIG_HIGH_SCORE_COUNT - 1 'loop through the high scores and re-arrange them
+            FOR scoreIndex = 0 TO CONFIG_HIGH_SCORE_COUNT - 2 'so that the highest scores are on top, and the lowest
                 IF Config_Profile.highScores(scoreIndex + 1).score > Config_Profile.highScores(scoreIndex).score THEN 'are on the bottom
                     SWAP Config_Profile.highScores(scoreIndex), Config_Profile.highScores(scoreIndex + 1)
                 END IF
@@ -158,6 +168,7 @@ SUB Menu_CheckHighScore ()
         Player_State.score = 0 'reset the score
         Config_Save
         __Menu_State.isEnteringName = _FALSE 'we are no longer getting input
+        Game_RequestFadeIn
         Audio_PlayMusic "./dat/sfx/mus/title.mid" 'Start the title midi again
     END IF
 
@@ -198,7 +209,7 @@ SUB Menu_ShowIntro ()
     dialogLines(22) = "the next critical sector. Go now, soldier, and fight so that we may avert the"
     dialogLines(23) = "annihilation of the human race."
     dialogLines(24) = _STR_EMPTY
-    dialogLines(25) = "(Press ENTER to continue)"
+    dialogLines(25) = Input_GetConfirmPrompt
 
     CLS 'fill the backbuffer with black
     yPosition = 50 'initialize the Y coordinate of the text to 50
@@ -217,17 +228,11 @@ SUB Menu_ShowIntro ()
         lineIndex = lineIndex + 1 'increment the count
     LOOP
 
-    Graphics_FadeScreen _TRUE, GRAPHICS_FADE_FPS, 100 'fade the screen in
+    Graphics_FadeScreen _TRUE 'fade the screen in
 
-    Input_Clear
+    Input_WaitForConfirm
 
-    DO
-        SLEEP 'don't hog the processor
-    LOOP UNTIL _KEYHIT = _KEY_ENTER 'if the enter key is pressed, exit the loop
-
-    Input_Clear
-
-    Graphics_FadeScreen _FALSE, GRAPHICS_FADE_FPS, 100 'fade the screen out
+    Graphics_FadeScreen _FALSE 'fade the screen out
 END SUB
 
 ''' @brief Displays the closing credits with screen fades.
@@ -245,9 +250,9 @@ SUB Menu_ShowCredits ()
 
     Graphics_DrawText "Samuel Gomes - QB64-PE source port", 32, 290, Yellow ' shameless plug XD
 
-    Graphics_FadeScreen _TRUE, GRAPHICS_FADE_FPS, 100 'Fade the screen in
+    Graphics_FadeScreen _TRUE 'Fade the screen in
     SLEEP 2 ' Wait for 2 seconds
 
-    Graphics_FadeScreen _FALSE, GRAPHICS_FADE_FPS, 100 'Fade the screen out
+    Graphics_FadeScreen _FALSE 'Fade the screen out
     SLEEP 1 ' Wait for a second
 END SUB

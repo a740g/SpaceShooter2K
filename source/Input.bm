@@ -1,5 +1,5 @@
 '-----------------------------------------------------------------------------------------------------------------------
-' Input - Keyboard handling and control flow
+' Input - Keyboard, controller, mouse and control flow
 ' Copyright (c) 2026 Samuel Gomes
 ' Copyright (c) 2000 Adam "Gollum" Lonnberg
 '-----------------------------------------------------------------------------------------------------------------------
@@ -16,120 +16,90 @@ $INCLUDEONCE
 '$INCLUDE:'Time.bi'
 '$INCLUDE:'Weapon.bi'
 
-''' @brief Polls keyboard input and handles player controls, menu commands and pause transitions.
+CONST __INPUT_MOUSE_DEVICE& = 2&
+CONST __INPUT_FIRST_CONTROLLER& = 3&
+CONST __INPUT_CONTROLLER_FIRE_BUTTON& = 1&
+CONST __INPUT_CONTROLLER_BOMB_BUTTON& = 2&
+CONST __INPUT_GAMEPAD_START_BUTTON& = 8&
+CONST __INPUT_GAMEPAD_BACK_BUTTON& = 7&
+CONST __INPUT_GAMEPAD_DPAD_X_AXIS& = 7&
+CONST __INPUT_GAMEPAD_DPAD_Y_AXIS& = 8&
+CONST __INPUT_JOYSTICK_PAUSE_BUTTON& = 3&
+CONST __INPUT_JOYSTICK_BACK_BUTTON& = 4&
+CONST __INPUT_CONTROLLER_DEAD_ZONE! = 0.18!
+CONST __INPUT_MOUSE_LEFT_BUTTON& = 1&
+CONST __INPUT_MOUSE_MIDDLE_BUTTON& = 2&
+CONST __INPUT_MOUSE_RIGHT_BUTTON& = 3&
+CONST __INPUT_MOUSE_PIXELS_PER_STEP! = 8!
+
+TYPE __Input_Controls
+    moveX AS SINGLE
+    moveY AS SINGLE
+    fireRequested AS _BYTE
+    bombRequested AS _BYTE
+    confirmPressed AS _BYTE
+    pausePressed AS _BYTE
+    cancelPressed AS _BYTE
+END TYPE
+
+''' @brief Polls keyboard, controller and mouse input for gameplay, menus and pause transitions.
 ''' @return _TRUE when the player confirms ending the active run, otherwise _FALSE.
 FUNCTION Input_Poll () AS _BYTE
-    SHARED Audio_Sounds AS Audio_SoundHandles
     SHARED Config_Profile AS Config_ProfileData
     SHARED Game_IsStarted AS _BYTE
     SHARED Player_State AS Player
 
-    DIM remainingInvulnerabilityTime AS _INTEGER64
+    DIM controls AS __Input_Controls
+    DIM gameplay AS _BYTE
+    gameplay = Game_IsStarted _ANDALSO NOT Menu_IsEnteringName
+    __Input_ReadControls controls, gameplay
 
-    IF Game_IsStarted _ANDALSO NOT Menu_IsEnteringName THEN 'if the game has started and we aren't getting input for high scores from the regular form key press events
+    IF gameplay THEN
+        IF _KEYDOWN(_KEY_UP) THEN controls.moveY = controls.moveY - 1!
+        IF _KEYDOWN(_KEY_DOWN) THEN controls.moveY = controls.moveY + 1!
+        IF _KEYDOWN(_KEY_LEFT) THEN controls.moveX = controls.moveX - 1!
+        IF _KEYDOWN(_KEY_RIGHT) THEN controls.moveX = controls.moveX + 1!
 
-        'Keyboard
-        IF _KEYDOWN(_KEY_UP) THEN 'if the up arrow is down
-            Player_State.velocityY = Player_State.velocityY - PLAYER_ACCELERATION 'the constant displacement is subtracted from the ships Y velocity
-        END IF
-        IF _KEYDOWN(_KEY_DOWN) THEN 'if the down arrow is pressed down
-            Player_State.velocityY = Player_State.velocityY + PLAYER_ACCELERATION 'the constant displacement is added to the ships Y velocity
-        END IF
-        IF _KEYDOWN(_KEY_LEFT) THEN 'if the left arrow is pressed down
-            Player_State.velocityX = Player_State.velocityX - PLAYER_ACCELERATION 'the constant displacement is subtracted from the ships X velocity
-        END IF
-        IF _KEYDOWN(_KEY_RIGHT) THEN 'if the right arrow is down
-            Player_State.velocityX = Player_State.velocityX + PLAYER_ACCELERATION 'the constant displacement is added to the ships X velocity
-        END IF
-        IF _KEYDOWN(_ASC_SPACE) THEN 'if the space bar is down
-            Weapon_Fire 'call the sub to fire the weapon
-        END IF
-        IF Player_State.bombCount > 0 _ANDALSO NOT Player_State.isBombActive _ANDALSO _KEYDOWN(_KEY_RCTRL) THEN
-            Player_State.isBombActive = _TRUE 'if the control key is pressed
-            Weapon_FireBomb 'fire the missile
-        END IF
-        IF Player_State.bombCount > 0 _ANDALSO NOT Player_State.isBombActive _ANDALSO _KEYDOWN(_KEY_LCTRL) THEN
-            Player_State.isBombActive = _TRUE 'if the control key is pressed
-            Weapon_FireBomb 'fire the missile
+        ' Keep the existing acceleration limit even when several devices are used together.
+        Player_State.velocityX = Player_State.velocityX + PLAYER_ACCELERATION * _CLAMP(controls.moveX, -1!, 1!)
+        Player_State.velocityY = Player_State.velocityY + PLAYER_ACCELERATION * _CLAMP(controls.moveY, -1!, 1!)
+
+        IF controls.fireRequested _ORELSE _KEYDOWN(_ASC_SPACE) THEN Weapon_Fire
+
+        IF Player_State.bombCount > 0 _ANDALSO NOT Player_State.isBombActive _ANDALSO (controls.bombRequested _ORELSE _KEYDOWN(_KEY_LCTRL) _ORELSE _KEYDOWN(_KEY_RCTRL)) THEN
+            Player_State.isBombActive = _TRUE
+            Weapon_FireBomb
         END IF
 
-        DIM isEscapePressed AS _BYTE: isEscapePressed = _KEYDOWN(_KEY_ESC)
-
-        IF isEscapePressed _ORELSE _KEYDOWN(_KEY_BACKSPACE) THEN 'if the backspace key is pressed
-            IF Player_State.isInvulnerable THEN 'if the ship is invulnerable
-                _SNDSTOP Audio_Sounds.invulnerability 'stop playing the invulnerability sound
-                remainingInvulnerabilityTime = Player_State.invulnerableUntil - Time_GetMilliseconds 'capture the current time so the player doesn't lose the amount of time he has left to be invulnerable
-            END IF
-            IF Player_State.isAlarmActive THEN _SNDSTOP Audio_Sounds.alarm 'if the low shield alarm is playing, stop that
-            ' pause music
-            Audio_PauseMusic _TRUE
-
-            IF isEscapePressed THEN
-                Graphics_DrawCenteredText "(Press Y to exit or N to resume)", 200, OrangeRed 'display the pause text
-            ELSE
-                Graphics_DrawCenteredText "(Paused - Press ENTER to resume)", 200, OrangeRed 'display the pause text
-            END IF
-
-            _DISPLAY 'flip the surfaces to show the back buffer
-
-            'Check the keyboard for keypresses
-            DO
-                SLEEP ' don't hog the CPU
-
-                IF isEscapePressed THEN
-                    IF _KEYDOWN(ASC("n")) _ORELSE _KEYDOWN(ASC("N")) THEN
-                        EXIT DO
-                    ELSEIF _KEYDOWN(ASC("y")) _ORELSE _KEYDOWN(ASC("Y")) THEN
-                        Input_Poll = _TRUE
-                        EXIT DO
-                    END IF
-                ELSE
-                    IF _KEYDOWN(_KEY_ENTER) THEN
-                        EXIT DO
-                    END IF
-                END IF
-            LOOP
-
-            ' Resume music
-            Audio_PauseMusic _FALSE
-
-            IF Player_State.isInvulnerable THEN 'if the ship was invulnerable
-                _SNDLOOP Audio_Sounds.invulnerability 'start the invulenrability wave again
-                Player_State.invulnerableUntil = remainingInvulnerabilityTime + Time_GetMilliseconds 'the amount of time the player had left is restored
-            END IF
-            IF Player_State.isAlarmActive THEN 'if the low shield alarm was playing
-                _SNDLOOP Audio_Sounds.alarm 'start it again
-            END IF
-        END IF
-    ELSE 'The game has not started yet
-        DIM keyCode AS LONG: keyCode = _KEYHIT
+        DIM isEscapePressed AS _BYTE
+        isEscapePressed = controls.cancelPressed _ORELSE _KEYDOWN(_KEY_ESC)
+        IF isEscapePressed _ORELSE controls.pausePressed _ORELSE _KEYDOWN(_KEY_BACKSPACE) THEN Input_Poll = __Input_Pause(isEscapePressed)
+    ELSE
+        DIM keyCode AS LONG
+        keyCode = _KEYHIT
 
         IF Menu_IsEnteringName THEN
+            IF keyCode <= 0 _ANDALSO controls.confirmPressed THEN keyCode = _KEY_ENTER
             Menu_HandleNameKey keyCode
-        ELSEIF keyCode = _KEY_ENTER THEN
+        ELSEIF keyCode = _KEY_ENTER _ORELSE controls.confirmPressed THEN
             Game_Start
-        ELSEIF keyCode = _KEY_ESC THEN
+        ELSEIF keyCode = _KEY_ESC _ORELSE controls.cancelPressed THEN
             Game_Exit
-        ELSEIF keyCode = ASC("f") _ORELSE keyCode = ASC("F") THEN 'if the F key is pressed
-            IF Config_Profile.showFrameRate THEN 'if the frame rate display is toggled
-                Config_Profile.showFrameRate = _FALSE 'turn it off
-            ELSE 'otherwise
-                Config_Profile.showFrameRate = _TRUE 'turn it on
-            END IF
-        ELSEIF keyCode = ASC("j") _ORELSE keyCode = ASC("J") THEN 'if the J key is pressed
-            IF Config_Profile.joystickEnabled THEN 'if the joystick is enabled
-                Config_Profile.joystickEnabled = _FALSE 'turn it off
-            ELSE 'otherwise
-                Config_Profile.joystickEnabled = _TRUE 'turn it on
-            END IF
+        ELSEIF keyCode = ASC("f") _ORELSE keyCode = ASC("F") THEN
+            Config_Profile.showFrameRate = NOT Config_Profile.showFrameRate
+        ELSEIF keyCode = ASC("j") _ORELSE keyCode = ASC("J") THEN
+            Config_Profile.joystickEnabled = NOT Config_Profile.joystickEnabled
+            Input_Clear
+        ELSEIF keyCode = ASC("c") _ORELSE keyCode = ASC("C") THEN
+            Config_Profile.mouseEnabled = NOT Config_Profile.mouseEnabled
+            Input_Clear
         ELSEIF (keyCode = ASC("m") _ORELSE keyCode = ASC("M")) _ANDALSO NOT Game_IsStarted THEN
-            'if the M key is pressed, and the game has not started
-            IF Config_Profile.midiEnabled THEN 'if midi is enabled
-                Audio_PlayMusic _STR_EMPTY 'stop playing any midi
-                Config_Profile.midiEnabled = _FALSE 'toggle it off
-            ELSE 'otherwise
-                Config_Profile.midiEnabled = _TRUE 'turn the midi on
-                Audio_PlayMusic "./dat/sfx/mus/title.mid" 'play the title midi
+            IF Config_Profile.midiEnabled THEN
+                Audio_PlayMusic _STR_EMPTY
+                Config_Profile.midiEnabled = _FALSE
+            ELSE
+                Config_Profile.midiEnabled = _TRUE
+                Audio_PlayMusic "./dat/sfx/mus/title.mid"
             END IF
         ELSEIF keyCode = ASC("x") _ORELSE keyCode = ASC("X") THEN
             Game_ToggleFrameRateLimit
@@ -137,9 +107,280 @@ FUNCTION Input_Poll () AS _BYTE
     END IF
 END FUNCTION
 
-''' @brief Drains pending mouse events and clears buffered keyboard input.
+''' @brief Clears pending input events and releases relative mouse capture.
 SUB Input_Clear ()
+    IF _MOUSEDISABLED THEN _MOUSESHOW
+
+    DIM deviceCount AS LONG
+    DIM deviceIndex AS LONG
+    deviceCount = _DEVICES
+
+    FOR deviceIndex = 1 TO deviceCount
+        WHILE _DEVICEINPUT(deviceIndex)
+        WEND
+    NEXT
+
     WHILE _MOUSEINPUT
     WEND
     _KEYCLEAR
 END SUB
+
+''' @brief Polls for a confirmation from the keyboard, controller or mouse.
+''' @return _TRUE when a confirmation button or key has just been pressed.
+FUNCTION Input_ConfirmPressed () AS _BYTE
+    DIM controls AS __Input_Controls
+    __Input_ReadControls controls, _FALSE
+    Input_ConfirmPressed = (_KEYHIT = _KEY_ENTER) _ORELSE controls.confirmPressed
+END FUNCTION
+
+''' @brief Waits for a fresh confirmation while continuing to poll all enabled devices.
+SUB Input_WaitForConfirm ()
+    Input_Clear
+
+    DO
+        _LIMIT GAME_UPDATES_PER_SECOND
+    LOOP UNTIL Input_ConfirmPressed
+
+    Input_Clear
+END SUB
+
+''' @brief Builds the continue prompt for the enabled control devices.
+''' @return Prompt text for the current input settings.
+FUNCTION Input_GetConfirmPrompt () AS STRING
+    SHARED Config_Profile AS Config_ProfileData
+
+    DIM prompt AS STRING
+    prompt = "Press ENTER"
+    IF Config_Profile.joystickEnabled THEN prompt = prompt + " / controller fire button"
+    IF Config_Profile.mouseEnabled THEN prompt = prompt + " / left click"
+    Input_GetConfirmPrompt = "(" + prompt + " to continue)"
+END FUNCTION
+
+''' @brief Reads a fresh set of controller and mouse actions, with capture limited to focused gameplay.
+''' @param controls Output record populated with the current movement and button actions.
+''' @param gameplay _TRUE when the player is controlling the ship.
+SUB __Input_ReadControls (controls AS __Input_Controls, gameplay AS _BYTE)
+    SHARED Config_Profile AS Config_ProfileData
+
+    DIM emptyControls AS __Input_Controls
+    controls = emptyControls
+
+    IF NOT _WINDOWHASFOCUS THEN
+        Input_Clear
+        EXIT SUB
+    END IF
+
+    DIM deviceCount AS LONG
+    DIM captureMouse AS _BYTE
+    deviceCount = _DEVICES
+    captureMouse = gameplay _ANDALSO Config_Profile.mouseEnabled _ANDALSO deviceCount >= __INPUT_MOUSE_DEVICE
+
+    __Input_SetMouseMode captureMouse
+    __Input_ReadController controls, deviceCount
+    __Input_ReadMouse controls, deviceCount, captureMouse
+END SUB
+
+''' @brief Applies an analog dead zone and rescales the remaining range.
+''' @param axisValue Normalized controller axis value between -1 and 1.
+''' @return Movement strength between -1 and 1.
+FUNCTION __Input_ApplyDeadZone (axisValue AS DOUBLE) AS SINGLE
+    IF ABS(axisValue) > __INPUT_CONTROLLER_DEAD_ZONE THEN
+        __Input_ApplyDeadZone = SGN(axisValue) * (ABS(axisValue) - __INPUT_CONTROLLER_DEAD_ZONE) / (1! - __INPUT_CONTROLLER_DEAD_ZONE)
+    END IF
+END FUNCTION
+
+''' @brief Polls the first connected controller and maps its axes and buttons to game actions.
+''' @param controls Output record receiving controller movement and button actions.
+''' @param deviceCount Number of available native input device slots.
+SUB __Input_ReadController (controls AS __Input_Controls, deviceCount AS LONG)
+    SHARED Config_Profile AS Config_ProfileData
+
+    IF NOT Config_Profile.joystickEnabled THEN EXIT SUB
+
+    DIM deviceIndex AS LONG
+    DIM controllerIndex AS LONG
+    DIM description AS STRING
+    DIM isMapped AS _BYTE
+
+    FOR deviceIndex = __INPUT_FIRST_CONTROLLER TO deviceCount
+        description = _DEVICE$(deviceIndex)
+        IF controllerIndex = 0 _ANDALSO INSTR(description, "[CONTROLLER]") > 0 _ANDALSO INSTR(description, "[DISCONNECTED]") = 0 THEN
+            controllerIndex = deviceIndex
+            isMapped = INSTR(description, "[GAMEPAD]") > 0
+        ELSE
+            ' Empty the event queues of controllers that are not selected.
+            WHILE _DEVICEINPUT(deviceIndex)
+            WEND
+        END IF
+    NEXT
+
+    IF controllerIndex = 0 THEN EXIT SUB
+
+    DIM buttonCount AS LONG
+    DIM axisCount AS LONG
+    DIM pauseButton AS LONG
+    DIM cancelButton AS LONG
+    buttonCount = _LASTBUTTON(controllerIndex)
+    axisCount = _LASTAXIS(controllerIndex)
+
+    IF isMapped THEN
+        pauseButton = __INPUT_GAMEPAD_START_BUTTON
+        cancelButton = __INPUT_GAMEPAD_BACK_BUTTON
+    ELSE
+        pauseButton = __INPUT_JOYSTICK_PAUSE_BUTTON
+        cancelButton = __INPUT_JOYSTICK_BACK_BUTTON
+    END IF
+
+    ' Read press events while draining snapshots so a quick tap is preserved.
+    WHILE _DEVICEINPUT(controllerIndex)
+        IF buttonCount >= __INPUT_CONTROLLER_FIRE_BUTTON _ANDALSO _BUTTONCHANGE(__INPUT_CONTROLLER_FIRE_BUTTON) = _TRUE THEN
+            controls.fireRequested = _TRUE
+            controls.confirmPressed = _TRUE
+        END IF
+        IF buttonCount >= __INPUT_CONTROLLER_BOMB_BUTTON _ANDALSO _BUTTONCHANGE(__INPUT_CONTROLLER_BOMB_BUTTON) = _TRUE THEN controls.bombRequested = _TRUE
+        IF buttonCount >= pauseButton _ANDALSO _BUTTONCHANGE(pauseButton) = _TRUE THEN
+            controls.pausePressed = _TRUE
+            controls.confirmPressed = _TRUE
+        END IF
+        IF buttonCount >= cancelButton _ANDALSO _BUTTONCHANGE(cancelButton) = _TRUE THEN controls.cancelPressed = _TRUE
+    WEND
+
+    IF buttonCount >= __INPUT_CONTROLLER_FIRE_BUTTON _ANDALSO _BUTTON(__INPUT_CONTROLLER_FIRE_BUTTON) THEN controls.fireRequested = _TRUE
+
+    IF axisCount >= 1 THEN controls.moveX = __Input_ApplyDeadZone(_AXIS(1))
+    IF axisCount >= 2 THEN controls.moveY = __Input_ApplyDeadZone(_AXIS(2))
+
+    IF isMapped _ANDALSO axisCount >= __INPUT_GAMEPAD_DPAD_Y_AXIS THEN
+        DIM dpadX AS SINGLE
+        DIM dpadY AS SINGLE
+        dpadX = _AXIS(__INPUT_GAMEPAD_DPAD_X_AXIS)
+        dpadY = _AXIS(__INPUT_GAMEPAD_DPAD_Y_AXIS)
+        IF dpadX <> 0! THEN controls.moveX = dpadX
+        IF dpadY <> 0! THEN controls.moveY = dpadY
+    END IF
+END SUB
+
+''' @brief Switches between raw gameplay motion and the normal menu cursor.
+''' @param captureMouse _TRUE to capture relative mouse movement during play.
+SUB __Input_SetMouseMode (captureMouse AS _BYTE)
+    SHARED Config_Profile AS Config_ProfileData
+
+    IF captureMouse THEN
+        IF NOT _MOUSEDISABLED THEN
+            _MOUSEHIDE _DISABLE
+            ' Discard motion and button events queued before capture.
+            WHILE _DEVICEINPUT(__INPUT_MOUSE_DEVICE)
+            WEND
+            WHILE _MOUSEINPUT
+            WEND
+        END IF
+    ELSE
+        IF _MOUSEDISABLED THEN _MOUSESHOW
+        IF Config_Profile.mouseEnabled THEN
+            IF _MOUSEHIDDEN THEN _MOUSESHOW
+        ELSEIF NOT _MOUSEHIDDEN THEN
+            _MOUSEHIDE
+        END IF
+    END IF
+END SUB
+
+''' @brief Polls mouse press events and accumulates relative motion for the current frame.
+''' @param controls Output record receiving mouse movement and button actions.
+''' @param deviceCount Number of available native input device slots.
+''' @param captureMotion _TRUE to use raw relative movement from the captured mouse.
+SUB __Input_ReadMouse (controls AS __Input_Controls, deviceCount AS LONG, captureMotion AS _BYTE)
+    SHARED Config_Profile AS Config_ProfileData
+
+    IF deviceCount < __INPUT_MOUSE_DEVICE THEN EXIT SUB
+
+    DIM buttonCount AS LONG
+    DIM wheelCount AS LONG
+    DIM deltaX AS DOUBLE
+    DIM deltaY AS DOUBLE
+    buttonCount = _LASTBUTTON(__INPUT_MOUSE_DEVICE)
+    wheelCount = _LASTWHEEL(__INPUT_MOUSE_DEVICE)
+
+    WHILE _DEVICEINPUT(__INPUT_MOUSE_DEVICE)
+        IF Config_Profile.mouseEnabled THEN
+            IF buttonCount >= __INPUT_MOUSE_LEFT_BUTTON _ANDALSO _BUTTONCHANGE(__INPUT_MOUSE_LEFT_BUTTON) = _TRUE THEN
+                controls.fireRequested = _TRUE
+                controls.confirmPressed = _TRUE
+            END IF
+            IF buttonCount >= __INPUT_MOUSE_RIGHT_BUTTON _ANDALSO _BUTTONCHANGE(__INPUT_MOUSE_RIGHT_BUTTON) = _TRUE THEN controls.bombRequested = _TRUE
+            IF buttonCount >= __INPUT_MOUSE_MIDDLE_BUTTON _ANDALSO _BUTTONCHANGE(__INPUT_MOUSE_MIDDLE_BUTTON) = _TRUE THEN controls.pausePressed = _TRUE
+
+            IF captureMotion _ANDALSO wheelCount >= 2 THEN
+                deltaX = deltaX + _WHEEL(1)
+                deltaY = deltaY + _WHEEL(2)
+            END IF
+        END IF
+    WEND
+
+    IF Config_Profile.mouseEnabled THEN
+        IF buttonCount >= __INPUT_MOUSE_LEFT_BUTTON _ANDALSO _BUTTON(__INPUT_MOUSE_LEFT_BUTTON) THEN controls.fireRequested = _TRUE
+        IF captureMotion THEN
+            controls.moveX = controls.moveX + _CLAMP(deltaX / __INPUT_MOUSE_PIXELS_PER_STEP, -1!, 1!)
+            controls.moveY = controls.moveY + _CLAMP(deltaY / __INPUT_MOUSE_PIXELS_PER_STEP, -1!, 1!)
+        END IF
+    END IF
+
+    ' The legacy mouse queue is separate from the native device snapshots.
+    WHILE _MOUSEINPUT
+    WEND
+END SUB
+
+''' @brief Pauses gameplay and waits for a resume or exit decision from any enabled device.
+''' @param confirmExit _TRUE to request confirmation before ending the run.
+''' @return _TRUE when the player confirms ending the run, otherwise _FALSE.
+FUNCTION __Input_Pause (confirmExit AS _BYTE) AS _BYTE
+    SHARED Audio_Sounds AS Audio_SoundHandles
+    SHARED Config_Profile AS Config_ProfileData
+    SHARED Player_State AS Player
+
+    DIM remainingInvulnerabilityTime AS _INTEGER64
+    DIM controls AS __Input_Controls
+
+    IF Player_State.isInvulnerable THEN
+        _SNDSTOP Audio_Sounds.invulnerability
+        remainingInvulnerabilityTime = Player_State.invulnerableUntil - Time_GetMilliseconds
+    END IF
+    IF Player_State.isAlarmActive THEN _SNDSTOP Audio_Sounds.alarm
+    Audio_PauseMusic _TRUE
+    Input_Clear
+
+    IF confirmExit THEN
+        Graphics_DrawCenteredText "(Press Y to exit or N to resume)", 200, OrangeRed
+        IF Config_Profile.joystickEnabled THEN Graphics_DrawCenteredText "Controller fire: exit / bomb: resume", 220, OrangeRed
+        IF Config_Profile.mouseEnabled THEN Graphics_DrawCenteredText "Left click: exit / right click: resume", 240, OrangeRed
+    ELSE
+        Graphics_DrawCenteredText "(Paused - Press ENTER to resume)", 200, OrangeRed
+        IF Config_Profile.joystickEnabled THEN Graphics_DrawCenteredText "Press controller fire or pause to resume", 220, OrangeRed
+        IF Config_Profile.mouseEnabled THEN Graphics_DrawCenteredText "Left or middle click to resume", 240, OrangeRed
+    END IF
+    _DISPLAY
+
+    DO
+        _LIMIT GAME_UPDATES_PER_SECOND
+        __Input_ReadControls controls, _FALSE
+
+        IF confirmExit THEN
+            IF _KEYDOWN(ASC("n")) _ORELSE _KEYDOWN(ASC("N")) _ORELSE controls.cancelPressed _ORELSE controls.bombRequested THEN
+                EXIT DO
+            ELSEIF _KEYDOWN(ASC("y")) _ORELSE _KEYDOWN(ASC("Y")) _ORELSE controls.confirmPressed THEN
+                __Input_Pause = _TRUE
+                EXIT DO
+            END IF
+        ELSEIF _KEYDOWN(_KEY_ENTER) _ORELSE controls.confirmPressed _ORELSE controls.pausePressed THEN
+            EXIT DO
+        END IF
+    LOOP
+
+    Input_Clear
+    Audio_PauseMusic _FALSE
+
+    IF Player_State.isInvulnerable THEN
+        _SNDLOOP Audio_Sounds.invulnerability
+        Player_State.invulnerableUntil = remainingInvulnerabilityTime + Time_GetMilliseconds
+    END IF
+    IF Player_State.isAlarmActive THEN _SNDLOOP Audio_Sounds.alarm
+END FUNCTION

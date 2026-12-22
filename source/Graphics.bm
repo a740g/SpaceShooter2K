@@ -8,31 +8,36 @@ $INCLUDEONCE
 
 '$INCLUDE:'Graphics.bi'
 
-''' @brief Fades the current destination image to or from black.
+''' @brief Presents a complete fade between the current destination image and black at the game fade rate.
 ''' @param fadeIn _TRUE to fade in or _FALSE to fade out.
-''' @param framesPerSecond Target animation frame rate. Zero disables the rate limit.
-''' @param stopPercent Percentage of the fade to complete, from 0 to 100.
-SUB Graphics_FadeScreen (fadeIn AS _BYTE, framesPerSecond AS _UNSIGNED INTEGER, stopPercent AS _BYTE)
-    DIM sourceImage AS LONG: sourceImage = _COPYIMAGE(_DEST)
-    DIM maxX AS LONG: maxX = _WIDTH(sourceImage) - 1
-    DIM maxY AS LONG: maxY = _HEIGHT(sourceImage) - 1
+SUB Graphics_FadeScreen (fadeIn AS _BYTE)
+    DIM destination AS LONG
+    DIM sourceImage AS LONG
+    DIM maxX AS LONG
+    DIM maxY AS LONG
     DIM frame AS LONG
+    DIM opacity AS LONG
+    DIM wasBlending AS _BYTE
+    destination = _DEST
+    sourceImage = _COPYIMAGE(destination)
+    maxX = _WIDTH(sourceImage) - 1
+    maxY = _HEIGHT(sourceImage) - 1
+    wasBlending = _BLEND(destination)
 
-    FOR frame = 0 TO 255
-        IF stopPercent < (frame * 100) \ 255 THEN EXIT FOR
+    FOR frame = 0 TO GRAPHICS_MAX_ALPHA
+        ' Restore the original pixels before applying each frame's independent opacity.
+        _DONTBLEND destination
+        _PUTIMAGE , sourceImage, destination
+        _BLEND destination
 
-        _PUTIMAGE , sourceImage, _DISPLAY
-
-        IF fadeIn THEN
-            LINE (0, 0)-(maxX, maxY), _RGBA32(0, 0, 0, 255 - frame), BF
-        ELSE
-            LINE (0, 0)-(maxX, maxY), _RGBA32(0, 0, 0, frame), BF
-        END IF
+        opacity = _IIF(fadeIn, GRAPHICS_MAX_ALPHA - frame, frame)
+        IF opacity > 0 THEN LINE (0, 0)-(maxX, maxY), _RGBA32(0, 0, 0, opacity), BF
 
         _DISPLAY
-        IF framesPerSecond > 0 THEN _LIMIT framesPerSecond
+        _LIMIT GRAPHICS_FADE_FPS
     NEXT frame
 
+    IF NOT wasBlending THEN _DONTBLEND destination
     _FREEIMAGE sourceImage
 END SUB
 

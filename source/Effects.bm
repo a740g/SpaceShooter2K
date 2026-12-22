@@ -20,6 +20,11 @@ CONST __EFFECTS_EXPLOSION_WIDTH& = 120&
 CONST __EFFECTS_EXPLOSION_HEIGHT& = 120&
 CONST __EFFECTS_EXPLOSION_LAST_FRAME~%% = 19~%%
 CONST __EFFECTS_KILLS_PER_POWER_UP& = 25&
+CONST __EFFECTS_POWER_UP_ROLL_MAX& = 899&
+CONST __EFFECTS_SHIELD_ROLL_MAX& = 400&
+CONST __EFFECTS_WEAPON_ROLL_LIMIT& = 600&
+CONST __EFFECTS_BOMB_ROLL_LIMIT& = 800&
+CONST __EFFECTS_POWER_UP_FRAME_DELAY~%% = 3~%%
 
 TYPE __Effects_Hit
     x AS SINGLE
@@ -61,14 +66,14 @@ SUB Effects_UpdatePowerUps (spawnPowerUp AS _BYTE)
             powerUpIndex = powerUpIndex + 1 'increment the count
         LOOP
         IF powerUpIndex < UBOUND(Effects_PowerUps) THEN 'if there was an empty spot found
-            randomNumber = Math_GetRandomBetween(0, 899) 'Create a random number to see which power up
-            IF randomNumber <= 400 THEN 'see what value the random number is
+            randomNumber = Math_GetRandomBetween(0, __EFFECTS_POWER_UP_ROLL_MAX) 'Create a random number to see which power up
+            IF randomNumber <= __EFFECTS_SHIELD_ROLL_MAX THEN 'see what value the random number is
                 Effects_PowerUps(powerUpIndex).kind = EFFECTS_POWER_UP_SHIELD 'make it a shield powerup
-            ELSEIF randomNumber > 400 _ANDALSO randomNumber < 600 THEN
+            ELSEIF randomNumber < __EFFECTS_WEAPON_ROLL_LIMIT THEN
                 Effects_PowerUps(powerUpIndex).kind = EFFECTS_POWER_UP_WEAPON 'make it a weapon powerup
-            ELSEIF randomNumber >= 600 _ANDALSO randomNumber < 800 THEN
+            ELSEIF randomNumber < __EFFECTS_BOMB_ROLL_LIMIT THEN
                 Effects_PowerUps(powerUpIndex).kind = EFFECTS_POWER_UP_BOMB 'make it a bomb powerup
-            ELSEIF randomNumber >= 800 _ANDALSO randomNumber < 900 THEN
+            ELSE
                 Effects_PowerUps(powerUpIndex).kind = EFFECTS_POWER_UP_INVULNERABILITY 'Make it an invulnerability powerup
             END IF
             Effects_PowerUps(powerUpIndex).x = Math_GetRandomBetween(0, GRAPHICS_SCREEN_WIDTH - EFFECTS_POWER_UP_WIDTH - 1) 'Create the power-up, and set a random X position
@@ -79,7 +84,7 @@ SUB Effects_UpdatePowerUps (spawnPowerUp AS _BYTE)
 
     FOR powerUpIndex = 0 TO UBOUND(Effects_PowerUps) 'loop through all power ups
         IF Effects_PowerUps(powerUpIndex).isActive THEN 'if a power up exists
-            IF frameDelayCount > 3 THEN 'if it is time to increment the animation frame
+            IF frameDelayCount > __EFFECTS_POWER_UP_FRAME_DELAY THEN 'if it is time to increment the animation frame
                 IF animationFrame = 0 THEN 'if it is frame 0
                     animationFrame = 1 'switch to frame 1
                 ELSE 'otherwise
@@ -104,10 +109,11 @@ SUB Effects_UpdatePowerUps (spawnPowerUp AS _BYTE)
 END SUB
 
 ''' @brief Creates an explosion in a free slot and updates kill counters when credit is enabled.
-''' @param bounds Bounds of the destroyed object used to center the explosion.
+''' @param centerX Horizontal center of the explosion in pixels.
+''' @param centerY Vertical center of the explosion in pixels.
 ''' @param explosionType Index of the explosion sprite to display.
 ''' @param skipScoreCredit _TRUE to skip kill credit and power-up progress.
-SUB Effects_CreateExplosion (bounds AS Math_Rect, explosionType AS _UNSIGNED _BYTE, skipScoreCredit AS _BYTE)
+SUB Effects_CreateExplosion (centerX AS LONG, centerY AS LONG, explosionType AS _UNSIGNED _BYTE, skipScoreCredit AS _BYTE)
     SHARED __Effects_Animations AS __Effects_AnimationPool
     SHARED Level_Progress AS Level_ProgressState
 
@@ -128,8 +134,8 @@ SUB Effects_CreateExplosion (bounds AS Math_Rect, explosionType AS _UNSIGNED _BY
             __Effects_Animations.explosions(explosionIndex).explosionType = explosionType 'Set the explosion type to the enemys'
             __Effects_Animations.explosions(explosionIndex).isActive = _TRUE 'this array element now exists
             __Effects_Animations.explosions(explosionIndex).frame = 0 'set its' frame to the first one
-            __Effects_Animations.explosions(explosionIndex).x = (((bounds.r - bounds.l) \ 2) + bounds.l) - (__EFFECTS_EXPLOSION_WIDTH \ 2) 'assign it the center of the object, at the edge
-            __Effects_Animations.explosions(explosionIndex).y = (((bounds.b - bounds.t) \ 2) + bounds.t) - (__EFFECTS_EXPLOSION_HEIGHT \ 2) 'assign it the center of the object, along the edge
+            __Effects_Animations.explosions(explosionIndex).x = centerX - (__EFFECTS_EXPLOSION_WIDTH \ 2)
+            __Effects_Animations.explosions(explosionIndex).y = centerY - (__EFFECTS_EXPLOSION_HEIGHT \ 2)
             EXIT SUB
         END IF
     NEXT
@@ -147,8 +153,8 @@ SUB Effects_UpdateExplosions ()
     FOR explosionIndex = 0 TO UBOUND(__Effects_Animations.explosions) 'Loop through all explosions
         IF __Effects_Animations.explosions(explosionIndex).isActive THEN 'If this explosion exists then
 
-            xOffset = (__Effects_Animations.explosions(explosionIndex).frame MOD 4) * __EFFECTS_EXPLOSION_WIDTH 'Calculate the left of the rectangle
-            yOffset = (__Effects_Animations.explosions(explosionIndex).frame \ 4) * __EFFECTS_EXPLOSION_HEIGHT 'Calculate the top of the rectangle
+            xOffset = (__Effects_Animations.explosions(explosionIndex).frame MOD ASSETS_SPRITE_COLUMNS) * __EFFECTS_EXPLOSION_WIDTH 'Calculate the left of the rectangle
+            yOffset = (__Effects_Animations.explosions(explosionIndex).frame \ ASSETS_SPRITE_COLUMNS) * __EFFECTS_EXPLOSION_HEIGHT 'Calculate the top of the rectangle
 
             _PUTIMAGE (__Effects_Animations.explosions(explosionIndex).x, __Effects_Animations.explosions(explosionIndex).y), Assets_Images.explosions(__Effects_Animations.explosions(explosionIndex).explosionType), , (xOffset, yOffset)-(xOffset + __EFFECTS_EXPLOSION_WIDTH - 1, yOffset + __EFFECTS_EXPLOSION_HEIGHT - 1) 'Blit the explosion frame to the screen
 

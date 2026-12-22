@@ -18,6 +18,8 @@ The original [Visual Basic 6](https://winworldpc.com/product/microsoft-visual-ba
 - MIDI playback handled using QB64-PE's built-in MIDI support.
 - No sound buffer copy limitations, unlike the original version.
 - Supports fullscreen toggle with `Alt + Enter`.
+- Supports keyboard, native game controller, and optional relative mouse controls.
+- Uses the original transformation sprite sheets for the ship's upper weapon-upgrade tiers.
 
 ## USAGE
 
@@ -36,12 +38,26 @@ The original [Visual Basic 6](https://winworldpc.com/product/microsoft-visual-ba
 
     Alternatively, open `SpaceShooter2k.bas` in the QB64-PE IDE and press `F5`.
 
+## CONTROLS
+
+Enable controller input with `J` and mouse input with `C` on the title screen. These preferences are saved with the game configuration.
+
+| Action | Keyboard | Gamepad | Mouse |
+| --- | --- | --- | --- |
+| Move | Arrow keys | Left stick or D-pad | Move mouse |
+| Fire | Space | A | Left button |
+| Bomb | Ctrl | B | Right button |
+| Pause | Backspace | Start | Middle button |
+| Start or continue | Enter | A or Start | Left button |
+| Exit or end a run | Esc | Back | Esc on the keyboard |
+
+Unmapped joysticks use the first two axes and buttons 1–4 for fire, bomb, pause and exit. The mouse is captured during active gameplay and released during menus, pauses and focus changes. Type high-score names using the keyboard. Use `M` to toggle music, `F` to toggle the frame-rate display and `X` to toggle the frame-rate limit on the title screen.
+
 ## NOTES
 
 - Requires [QB64-PE 4.8.1 or newer](https://github.com/QB64-Phoenix-Edition/QB64pe/releases/latest).
 - The [QB64-PE coding style guide](docs/CODING_STYLE.md) describes the project's source conventions and compiler workarounds.
 - Outstanding gameplay improvements and the source refactor checklist are documented in [TODO.md](TODO.md).
-- Joystick/game controller support is still a work in progress and will be added over time.
 
 ## ASSETS
 

@@ -23,10 +23,25 @@ $INCLUDEONCE
 
 CONST __GAME_APP_NAME = "Space Shooter 2000"
 CONST __GAME_FRAMES_PER_SECTION& = 20&
+CONST __GAME_HUD_MARGIN& = 12&
+CONST __GAME_HUD_TOP& = 4&
+CONST __GAME_HUD_HEIGHT& = 24&
+CONST __GAME_HUD_LIVES_X& = 160&
+CONST __GAME_HUD_BOMBS_X& = 252&
+CONST __GAME_HUD_SHIELD_X& = 426&
+CONST __GAME_HUD_SHIELD_WIDTH& = 100&
+CONST __GAME_HUD_LABEL_GAP& = 6&
+CONST __GAME_HUD_BOMB_WIDTH& = 20&
+CONST __GAME_HUD_BOMB_HEIGHT& = 20&
+CONST __GAME_HUD_BOMB_GAP& = 2&
+CONST __GAME_HUD_BOMB_FRAMES& = 10&
+CONST __GAME_HUD_BOMB_FRAME_INTERVAL& = 2&
+CONST __GAME_HUD_DIAGNOSTIC_Y& = 32&
 
 TYPE __Game_StateData
     isFrameRateUncapped AS _BYTE
     shouldEnd AS _BYTE
+    fadeInPending AS _BYTE
 END TYPE
 
 DIM __Game_State AS __Game_StateData
@@ -36,18 +51,31 @@ SUB Game_Run ()
     SHARED __Game_State AS __Game_StateData
     SHARED Config_Profile AS Config_ProfileData
     SHARED Game_IsStarted AS _BYTE
+    SHARED Level_Progress AS Level_ProgressState
     SHARED Player_State AS Player
+
+    DIM levelAdvanced AS _BYTE
+    DIM frameReady AS _BYTE
 
     __Game_Initialize
 
     DO
         __Game_State.shouldEnd = Input_Poll
+        levelAdvanced = _FALSE
+        frameReady = _TRUE
+
+        ' Level transitions must fade the previously presented frame before clearing it.
+        IF Game_IsStarted _ANDALSO NOT Menu_IsEnteringName _ANDALSO Level_Progress.frameCount >= __GAME_FRAMES_PER_SECTION - 1 _ANDALSO Level_Progress.currentSection <= 0 THEN
+            __Game_AdvanceLevelFrame
+            levelAdvanced = _TRUE
+        END IF
+
         CLS
         World_UpdateBackground
         World_UpdateStars
 
         IF Game_IsStarted _ANDALSO NOT Menu_IsEnteringName THEN
-            __Game_AdvanceLevelFrame
+            IF NOT levelAdvanced THEN __Game_AdvanceLevelFrame
             World_UpdateObstacles
             World_UpdateEnemies
             Effects_UpdatePowerUps _FALSE
@@ -58,18 +86,24 @@ SUB Game_Run ()
             IF Player_State.isInvulnerable THEN Player_UpdateInvulnerability
             Collision_Check
             Player_UpdateShields
-            Player_UpdateBombs
-            __Game_DrawHud
-            Player_UpdateExtraLife
+            IF Game_IsStarted THEN
+                __Game_DrawHud
+                Player_UpdateExtraLife
+            ELSE
+                ' The next frame will render the title or high-score scene.
+                frameReady = _FALSE
+            END IF
         ELSEIF NOT Game_IsStarted _ANDALSO NOT Menu_IsEnteringName THEN
             Menu_ShowTitle
         ELSEIF Menu_IsEnteringName THEN
             Menu_CheckHighScore
+            IF NOT Menu_IsEnteringName THEN Menu_ShowTitle
         END IF
 
-        IF Config_Profile.showFrameRate THEN Graphics_DrawText "FPS:" + STR$(Time_MeasureHertz), 30, 30, White
-        __Game_LimitFrameRate
-        _DISPLAY
+        IF frameReady THEN
+            IF Config_Profile.showFrameRate THEN Graphics_DrawText "FPS:" + STR$(Time_MeasureHertz), __GAME_HUD_MARGIN, __GAME_HUD_DIAGNOSTIC_Y, White
+            __Game_PresentFrame
+        END IF
 
         IF Game_IsStarted _ANDALSO __Game_State.shouldEnd THEN __Game_Reset
     LOOP
@@ -82,7 +116,7 @@ SUB Game_Start ()
     SHARED Player_State AS Player
 
     Game_IsStarted = _TRUE
-    Graphics_FadeScreen _FALSE, GRAPHICS_FADE_FPS, 100
+    Graphics_FadeScreen _FALSE
     Menu_ShowIntro
     Player_State.lives = PLAYER_STARTING_LIVES
     Player_State.shields = PLAYER_MAX_SHIELDS
@@ -95,6 +129,8 @@ END SUB
 ''' @brief Saves configuration, presents the credits, releases resources and exits the game.
 SUB Game_Exit ()
     Config_Save
+    Input_Clear
+    Graphics_FadeScreen _FALSE
     Menu_ShowCredits
     __Game_Shutdown
     SYSTEM
@@ -107,6 +143,13 @@ SUB Game_ToggleFrameRateLimit ()
     __Game_State.isFrameRateUncapped = NOT __Game_State.isFrameRateUncapped
 END SUB
 
+''' @brief Requests a fade-in for the next fully rendered game or menu scene.
+SUB Game_RequestFadeIn ()
+    SHARED __Game_State AS __Game_StateData
+
+    __Game_State.fadeInPending = _TRUE
+END SUB
+
 ''' @brief Updates gameplay and draws one frame of the bomb flash.
 ''' @param screenMaxX Inclusive horizontal screen boundary in pixels.
 ''' @param screenMaxY Inclusive vertical screen boundary in pixels.
@@ -115,9 +158,12 @@ END SUB
 ''' @note Preserves the bomb sequence's update order, including collision checks before scene rendering.
 SUB Game_UpdateBombFrame (screenMaxX AS LONG, screenMaxY AS LONG, opacity AS LONG, whiteFlash AS _BYTE)
     SHARED __Game_State AS __Game_StateData
+    SHARED Game_IsStarted AS _BYTE
     SHARED Player_State AS Player
 
+    IF NOT Game_IsStarted THEN EXIT SUB
     __Game_AdvanceLevelFrame
+    IF NOT Game_IsStarted THEN EXIT SUB
     __Game_State.shouldEnd = Input_Poll
     Collision_Check
     CLS
@@ -131,7 +177,7 @@ SUB Game_UpdateBombFrame (screenMaxX AS LONG, screenMaxY AS LONG, opacity AS LON
     Player_UpdateShip
     IF Player_State.isInvulnerable THEN Player_UpdateInvulnerability
     Player_UpdateShields
-    Player_UpdateBombs
+    IF NOT Game_IsStarted THEN EXIT SUB
     __Game_DrawHud
 
     IF whiteFlash THEN
@@ -140,8 +186,7 @@ SUB Game_UpdateBombFrame (screenMaxX AS LONG, screenMaxY AS LONG, opacity AS LON
         LINE (0, 0)-(screenMaxX, screenMaxY), _RGBA(255, 0, 0, opacity), BF
     END IF
 
-    __Game_LimitFrameRate
-    _DISPLAY
+    __Game_PresentFrame
 END SUB
 
 ''' @brief Counts gameplay frames and advances the level section at the configured interval.
@@ -151,19 +196,82 @@ SUB __Game_AdvanceLevelFrame ()
     Level_Progress.frameCount = Level_Progress.frameCount + 1
     IF Level_Progress.frameCount >= __GAME_FRAMES_PER_SECTION THEN
         Level_Progress.currentSection = Level_Progress.currentSection - 1
+        IF Level_Progress.currentSection < 0 THEN
+            Input_Clear
+            Graphics_FadeScreen _FALSE
+        END IF
         Level_AdvanceSection
         Level_Progress.frameCount = 0
     END IF
 END SUB
 
-''' @brief Draws the current score, lives and level in the heads-up display.
+''' @brief Draws the aligned score, lives, bomb icons, shield bar and level in the heads-up display.
 SUB __Game_DrawHud ()
+    SHARED Assets_Images AS Assets_ImageHandles
     SHARED Level_Progress AS Level_ProgressState
     SHARED Player_State AS Player
 
-    Graphics_DrawText "Score:" + STR$(Player_State.score), 30, 10, PaleGreen
-    Graphics_DrawText "Lives:" + STR$(Player_State.lives), 175, 10, PaleGreen
-    Graphics_DrawText "Level:" + STR$(Level_Progress.currentLevel), 560, 10, PaleGreen
+    STATIC bombFrame AS LONG
+    STATIC bombFrameCount AS LONG
+
+    DIM textY AS LONG
+    DIM iconY AS LONG
+    DIM levelText AS STRING
+    textY = __GAME_HUD_TOP + (__GAME_HUD_HEIGHT - _UFONTHEIGHT) \ 2
+    iconY = __GAME_HUD_TOP + (__GAME_HUD_HEIGHT - __GAME_HUD_BOMB_HEIGHT) \ 2
+    levelText = "Level:" + STR$(Level_Progress.currentLevel)
+
+    Graphics_DrawText "Score:" + STR$(Player_State.score), __GAME_HUD_MARGIN, textY, PaleGreen
+    Graphics_DrawText "Lives:" + STR$(Player_State.lives), __GAME_HUD_LIVES_X, textY, PaleGreen
+    Graphics_DrawText "Shields:", __GAME_HUD_SHIELD_X - _UPRINTWIDTH("Shields:") - __GAME_HUD_LABEL_GAP, textY, PaleGreen
+    Graphics_DrawText levelText, GRAPHICS_SCREEN_WIDTH - __GAME_HUD_MARGIN - _UPRINTWIDTH(levelText), textY, PaleGreen
+
+    DIM shieldValue AS LONG
+    DIM fillWidth AS LONG
+    DIM shieldRight AS LONG
+    DIM shieldBottom AS LONG
+    shieldValue = _CLAMP(Player_State.shields, 0&, PLAYER_MAX_SHIELDS)
+    fillWidth = shieldValue * __GAME_HUD_SHIELD_WIDTH \ PLAYER_MAX_SHIELDS
+    shieldRight = __GAME_HUD_SHIELD_X + __GAME_HUD_SHIELD_WIDTH + 1
+    shieldBottom = __GAME_HUD_TOP + __GAME_HUD_HEIGHT - 1
+    LINE (__GAME_HUD_SHIELD_X, __GAME_HUD_TOP)-(shieldRight, shieldBottom), Black, BF
+    LINE (__GAME_HUD_SHIELD_X, __GAME_HUD_TOP)-(shieldRight, shieldBottom), White, B
+    IF fillWidth > 0 THEN
+        LINE (__GAME_HUD_SHIELD_X + 1, __GAME_HUD_TOP + 1)-(__GAME_HUD_SHIELD_X + fillWidth, shieldBottom - 1), _RGB32(255 - 255 * shieldValue / PLAYER_MAX_SHIELDS, 0, 255 * shieldValue / PLAYER_MAX_SHIELDS), BF
+    END IF
+
+    IF Player_State.bombCount > 0 THEN
+        bombFrameCount = bombFrameCount + 1
+        IF bombFrameCount = __GAME_HUD_BOMB_FRAME_INTERVAL THEN
+            bombFrameCount = 0
+            bombFrame = (bombFrame + 1) MOD __GAME_HUD_BOMB_FRAMES
+        END IF
+
+        DIM sourceX AS LONG
+        DIM sourceY AS LONG
+        DIM bombIndex AS LONG
+        sourceX = (bombFrame MOD ASSETS_SPRITE_COLUMNS) * __GAME_HUD_BOMB_WIDTH
+        sourceY = (bombFrame \ ASSETS_SPRITE_COLUMNS) * __GAME_HUD_BOMB_HEIGHT
+
+        FOR bombIndex = 0 TO _MIN(Player_State.bombCount, PLAYER_MAX_BOMBS) - 1
+            _PUTIMAGE (__GAME_HUD_BOMBS_X + bombIndex * (__GAME_HUD_BOMB_WIDTH + __GAME_HUD_BOMB_GAP), iconY), Assets_Images.bomb, , (sourceX, sourceY)-(sourceX + __GAME_HUD_BOMB_WIDTH - 1, sourceY + __GAME_HUD_BOMB_HEIGHT - 1)
+        NEXT
+    END IF
+END SUB
+
+''' @brief Presents a completed frame, consuming any pending scene fade-in.
+SUB __Game_PresentFrame ()
+    SHARED __Game_State AS __Game_StateData
+
+    __Game_LimitFrameRate
+    IF __Game_State.fadeInPending THEN
+        __Game_State.fadeInPending = _FALSE
+        Input_Clear
+        Graphics_FadeScreen _TRUE
+        Input_Clear
+    ELSE
+        _DISPLAY
+    END IF
 END SUB
 
 ''' @brief Applies the game frame-rate limit or displays the uncapped-frame-rate indicator.
@@ -171,7 +279,7 @@ SUB __Game_LimitFrameRate ()
     SHARED __Game_State AS __Game_StateData
 
     IF __Game_State.isFrameRateUncapped THEN
-        Graphics_DrawText "Uncapped FPS enabled", 30, 45, White
+        Graphics_DrawText "Uncapped FPS enabled", __GAME_HUD_MARGIN, __GAME_HUD_DIAGNOSTIC_Y + _UFONTHEIGHT, White
     ELSE
         _LIMIT GAME_UPDATES_PER_SECOND
     END IF
@@ -202,8 +310,9 @@ SUB __Game_Initialize ()
     World_Initialize
 
     SLEEP 1 ' Wait for a second
-    Graphics_FadeScreen _FALSE, GRAPHICS_FADE_FPS, 100 ' Fade out the loading screen
+    Graphics_FadeScreen _FALSE ' Fade out the loading screen
     Input_Clear ' Clear any cached input
+    Game_RequestFadeIn
 END SUB
 
 ''' @brief Resets the active run and checks whether the player's score qualifies for the high-score table.
@@ -231,12 +340,13 @@ SUB __Game_Reset ()
     Effects_ClearExplosions
     Effects_ClearPowerUps
 
-    Graphics_FadeScreen _FALSE, GRAPHICS_FADE_FPS, 100 'Fade the screen to black
+    Input_Clear
+    Graphics_FadeScreen _FALSE 'Fade the screen to black
 
     Player_State.shields = PLAYER_MAX_SHIELDS 'shields are at 100%
 
-    Player_State.x = 300 'center the ships' X
-    Player_State.y = 300 'and Y
+    Player_State.x = PLAYER_SPAWN_X 'center the ships' X
+    Player_State.y = PLAYER_SPAWN_Y 'and Y
     Player_State.weaponLevel = 0 'the player is back to no powerups
     Player_State.bombCount = 0 'the player has no bombs
     Player_State.isInvulnerable = _FALSE 'the player is no longer invulnerable if he was
@@ -251,6 +361,7 @@ SUB __Game_Reset ()
     Player_State.lives = PLAYER_STARTING_LIVES 'the player has 3 lives left
     World_State.background.isActive = _FALSE 'there is no background picture
     Menu_CheckHighScore 'call the sub to see if the player got a high score
+    Game_RequestFadeIn
 END SUB
 
 ''' @brief Shows the cursor, resumes automatic display updates, clears input and releases game resources.

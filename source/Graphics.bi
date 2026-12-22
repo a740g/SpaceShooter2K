@@ -11,12 +11,11 @@ $COLOR:32
 CONST GRAPHICS_SCREEN_WIDTH& = 640& ' width for the display mode
 CONST GRAPHICS_SCREEN_HEIGHT& = 480& ' height for the display mode
 CONST GRAPHICS_FADE_FPS~% = 120~% ' how fast do we want our screen fades
+CONST GRAPHICS_MAX_ALPHA& = 255&
 
-''' @brief Fades the current destination image to or from black.
+''' @brief Presents a complete fade between the current destination image and black at the game fade rate.
 ''' @param fadeIn _TRUE to fade in or _FALSE to fade out.
-''' @param framesPerSecond Target animation frame rate. Zero disables the rate limit.
-''' @param stopPercent Percentage of the fade to complete, from 0 to 100.
-DECLARE SUB Graphics_FadeScreen (fadeIn AS _BYTE, framesPerSecond AS _UNSIGNED INTEGER, stopPercent AS _BYTE)
+DECLARE SUB Graphics_FadeScreen (fadeIn AS _BYTE)
 
 ''' @brief Loads an indexed or 32-bit image and applies an optional transparency color key.
 ''' @param fileName Image path, or image data when MEMORY is selected in options.

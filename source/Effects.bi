@@ -6,8 +6,6 @@
 
 $INCLUDEONCE
 
-'$INCLUDE:'Math.bi'
-
 CONST EFFECTS_POWER_UP_SHIELD~& = &H0~& 'Constant for the shield powerup
 CONST EFFECTS_POWER_UP_WEAPON~& = &H20~& 'Constant for the weapon powerup
 CONST EFFECTS_POWER_UP_BOMB~& = &H40~& 'Constant for the bomb powerup
@@ -35,10 +33,11 @@ DECLARE SUB Effects_ClearExplosions ()
 DECLARE SUB Effects_UpdatePowerUps (spawnPowerUp AS _BYTE)
 
 ''' @brief Creates an explosion in a free slot and updates kill counters when credit is enabled.
-''' @param bounds Bounds of the destroyed object used to center the explosion.
+''' @param centerX Horizontal center of the explosion in pixels.
+''' @param centerY Vertical center of the explosion in pixels.
 ''' @param explosionType Index of the explosion sprite to display.
 ''' @param skipScoreCredit _TRUE to skip kill credit and power-up progress.
-DECLARE SUB Effects_CreateExplosion (bounds AS Math_Rect, explosionType AS _UNSIGNED _BYTE, skipScoreCredit AS _BYTE)
+DECLARE SUB Effects_CreateExplosion (centerX AS LONG, centerY AS LONG, explosionType AS _UNSIGNED _BYTE, skipScoreCredit AS _BYTE)
 
 ''' @brief Advances and draws active explosions, deactivating completed animations.
 DECLARE SUB Effects_UpdateExplosions ()

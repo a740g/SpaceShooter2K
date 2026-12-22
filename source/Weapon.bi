@@ -9,6 +9,9 @@ $INCLUDEONCE
 CONST WEAPON_LASER_2_WIDTH& = 8& 'Width of the stage 2 laser fire
 CONST WEAPON_LASER_2_HEIGHT& = 8& 'Height of the stage 2 laser fire
 CONST WEAPON_MISSILE_SIZE& = 4& 'The width and height of the missile
+CONST WEAPON_LASER_1_POOL_SIZE& = 15&
+CONST WEAPON_LASER_2_POOL_SIZE& = 7&
+CONST WEAPON_GUIDED_MISSILE_DAMAGE~%% = 10~%%
 
 TYPE Weapon_Projectile
     x AS SINGLE 'X position of the weapon
@@ -25,9 +28,9 @@ TYPE Weapon_Projectile
 END TYPE
 
 TYPE Weapon_ProjectilePool
-    laser1Shots(0 TO 14) AS Weapon_Projectile
-    laser2RightShots(0 TO 6) AS Weapon_Projectile
-    laser2LeftShots(0 TO 6) AS Weapon_Projectile
+    laser1Shots(0 TO WEAPON_LASER_1_POOL_SIZE - 1) AS Weapon_Projectile
+    laser2RightShots(0 TO WEAPON_LASER_2_POOL_SIZE - 1) AS Weapon_Projectile
+    laser2LeftShots(0 TO WEAPON_LASER_2_POOL_SIZE - 1) AS Weapon_Projectile
     laser3Shots(0 TO 2) AS Weapon_Projectile
     guidedMissiles(0 TO 2) AS Weapon_Projectile
 END TYPE

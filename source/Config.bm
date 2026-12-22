@@ -16,6 +16,7 @@ CONST __CONFIG_VERSION_KEY = "Version"
 CONST __CONFIG_FRAME_RATE_KEY = "ShowFrameRate"
 CONST __CONFIG_MIDI_ENABLED_KEY = "EnableMIDI"
 CONST __CONFIG_JOYSTICK_KEY = "EnableGameController"
+CONST __CONFIG_MOUSE_KEY = "EnableMouse"
 CONST __CONFIG_HIGH_SCORE_SECTION = "HighScores"
 CONST __CONFIG_HIGH_SCORE_NAME_KEY = "Name"
 CONST __CONFIG_HIGH_SCORE_SCORE_KEY = "Score"
@@ -28,6 +29,7 @@ SUB Config_Load ()
         Config_Profile.showFrameRate = VAL(Ini_ReadSetting(__CONFIG_FILE_NAME, __CONFIG_SETTINGS_SECTION, __CONFIG_FRAME_RATE_KEY)) <> _FALSE
         Config_Profile.midiEnabled = VAL(Ini_ReadSetting(__CONFIG_FILE_NAME, __CONFIG_SETTINGS_SECTION, __CONFIG_MIDI_ENABLED_KEY)) <> _FALSE
         Config_Profile.joystickEnabled = VAL(Ini_ReadSetting(__CONFIG_FILE_NAME, __CONFIG_SETTINGS_SECTION, __CONFIG_JOYSTICK_KEY)) <> _FALSE
+        Config_Profile.mouseEnabled = VAL(Ini_ReadSetting(__CONFIG_FILE_NAME, __CONFIG_SETTINGS_SECTION, __CONFIG_MOUSE_KEY)) <> _FALSE
 
         DIM index AS LONG
 
@@ -38,6 +40,7 @@ SUB Config_Load ()
         NEXT index
     ELSE
         Config_Profile.midiEnabled = _TRUE 'turn on the midi by default
+        Config_Profile.mouseEnabled = _FALSE
 
         ' Load default highscores if there is no highscore file
 
@@ -81,6 +84,7 @@ SUB Config_Save ()
     Ini_WriteSetting __CONFIG_FILE_NAME, __CONFIG_SETTINGS_SECTION, __CONFIG_FRAME_RATE_KEY, _TOSTR$(Config_Profile.showFrameRate)
     Ini_WriteSetting __CONFIG_FILE_NAME, __CONFIG_SETTINGS_SECTION, __CONFIG_MIDI_ENABLED_KEY, _TOSTR$(Config_Profile.midiEnabled)
     Ini_WriteSetting __CONFIG_FILE_NAME, __CONFIG_SETTINGS_SECTION, __CONFIG_JOYSTICK_KEY, _TOSTR$(Config_Profile.joystickEnabled)
+    Ini_WriteSetting __CONFIG_FILE_NAME, __CONFIG_SETTINGS_SECTION, __CONFIG_MOUSE_KEY, _TOSTR$(Config_Profile.mouseEnabled)
 
     DIM index AS LONG
 
