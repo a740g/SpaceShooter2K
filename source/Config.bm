@@ -3,79 +3,83 @@
 ' Copyright (c) 2026 Samuel Gomes
 ' Copyright (c) 2000 Adam "Gollum" Lonnberg
 '-----------------------------------------------------------------------------------------------------------------------
+
 $INCLUDEONCE
 
-CONST __Config_FILE_NAME = "config.ini" ' configuration file name
-CONST __Config_VERSION = 2
-CONST __Config_SETTINGS_SECTION = "Configuration"
-CONST __Config_VERSION_KEY = "Version"
-CONST __Config_FRAME_RATE_KEY = "ShowFrameRate"
-CONST __Config_MIDI_ENABLED_KEY = "EnableMIDI"
-CONST __Config_JOYSTICK_KEY = "EnableGameController"
-CONST __Config_HIGH_SCORE_SECTION = "HighScores"
-CONST __Config_HIGH_SCORE_NAME_KEY = "Name"
-CONST __Config_HIGH_SCORE_SCORE_KEY = "Score"
+'$INCLUDE:'Config.bi'
+'$INCLUDE:'Ini.bi'
 
-SUB Config_Load
-    IF VAL(Ini_ReadSetting(__Config_FILE_NAME, __Config_SETTINGS_SECTION, __Config_VERSION_KEY)) = __Config_VERSION THEN
-        Config_profile.showFrameRate = VAL(Ini_ReadSetting(__Config_FILE_NAME, __Config_SETTINGS_SECTION, __Config_FRAME_RATE_KEY)) <> _FALSE
-        Config_profile.midiEnabled = VAL(Ini_ReadSetting(__Config_FILE_NAME, __Config_SETTINGS_SECTION, __Config_MIDI_ENABLED_KEY)) <> _FALSE
-        Config_profile.joystickEnabled = VAL(Ini_ReadSetting(__Config_FILE_NAME, __Config_SETTINGS_SECTION, __Config_JOYSTICK_KEY)) <> _FALSE
+CONST __CONFIG_FILE_NAME = "config.ini" ' configuration file name
+CONST __CONFIG_VERSION& = 2&
+CONST __CONFIG_SETTINGS_SECTION = "Configuration"
+CONST __CONFIG_VERSION_KEY = "Version"
+CONST __CONFIG_FRAME_RATE_KEY = "ShowFrameRate"
+CONST __CONFIG_MIDI_ENABLED_KEY = "EnableMIDI"
+CONST __CONFIG_JOYSTICK_KEY = "EnableGameController"
+CONST __CONFIG_HIGH_SCORE_SECTION = "HighScores"
+CONST __CONFIG_HIGH_SCORE_NAME_KEY = "Name"
+CONST __CONFIG_HIGH_SCORE_SCORE_KEY = "Score"
+
+SUB Config_Load ()
+    IF VAL(Ini_ReadSetting(__CONFIG_FILE_NAME, __CONFIG_SETTINGS_SECTION, __CONFIG_VERSION_KEY)) = __CONFIG_VERSION THEN
+        Config_Profile.showFrameRate = VAL(Ini_ReadSetting(__CONFIG_FILE_NAME, __CONFIG_SETTINGS_SECTION, __CONFIG_FRAME_RATE_KEY)) <> _FALSE
+        Config_Profile.midiEnabled = VAL(Ini_ReadSetting(__CONFIG_FILE_NAME, __CONFIG_SETTINGS_SECTION, __CONFIG_MIDI_ENABLED_KEY)) <> _FALSE
+        Config_Profile.joystickEnabled = VAL(Ini_ReadSetting(__CONFIG_FILE_NAME, __CONFIG_SETTINGS_SECTION, __CONFIG_JOYSTICK_KEY)) <> _FALSE
 
         DIM index AS LONG
 
         ' Read the name and the scores
-        FOR index = 0 TO Config_HIGH_SCORE_COUNT - 1
-            Config_profile.highScores(index).text = LEFT$(_TRIM$(Ini_ReadSetting(__Config_FILE_NAME, __Config_HIGH_SCORE_SECTION, __Config_HIGH_SCORE_NAME_KEY + _TOSTR$(index))), Config_HIGH_SCORE_NAME_LENGTH)
-            Config_profile.highScores(index).score = VAL(Ini_ReadSetting(__Config_FILE_NAME, __Config_HIGH_SCORE_SECTION, __Config_HIGH_SCORE_SCORE_KEY + _TOSTR$(index)))
+        FOR index = 0 TO CONFIG_HIGH_SCORE_COUNT - 1
+            Config_Profile.highScores(index).text = LEFT$(_TRIM$(Ini_ReadSetting(__CONFIG_FILE_NAME, __CONFIG_HIGH_SCORE_SECTION, __CONFIG_HIGH_SCORE_NAME_KEY + _TOSTR$(index))), CONFIG_HIGH_SCORE_NAME_LENGTH)
+            Config_Profile.highScores(index).score = VAL(Ini_ReadSetting(__CONFIG_FILE_NAME, __CONFIG_HIGH_SCORE_SECTION, __CONFIG_HIGH_SCORE_SCORE_KEY + _TOSTR$(index)))
         NEXT index
     ELSE
-        Config_profile.midiEnabled = _TRUE 'turn on the midi by default
+        Config_Profile.midiEnabled = _TRUE 'turn on the midi by default
 
         ' Load default highscores if there is no highscore file
 
-        Config_profile.highScores(0).text = "Captain Pixels"
-        Config_profile.highScores(0).score = 72000
+        Config_Profile.highScores(0).text = "Captain Pixels"
+        Config_Profile.highScores(0).score = 72000
 
-        Config_profile.highScores(1).text = "Blast Radius"
-        Config_profile.highScores(1).score = 67000
+        Config_Profile.highScores(1).text = "Blast Radius"
+        Config_Profile.highScores(1).score = 67000
 
-        Config_profile.highScores(2).text = "Turbo Nova"
-        Config_profile.highScores(2).score = 62000
+        Config_Profile.highScores(2).text = "Turbo Nova"
+        Config_Profile.highScores(2).score = 62000
 
-        Config_profile.highScores(3).text = "Photon Hunter"
-        Config_profile.highScores(3).score = 57000
+        Config_Profile.highScores(3).text = "Photon Hunter"
+        Config_Profile.highScores(3).score = 57000
 
-        Config_profile.highScores(4).text = "Neon Phantom"
-        Config_profile.highScores(4).score = 52000
+        Config_Profile.highScores(4).text = "Neon Phantom"
+        Config_Profile.highScores(4).score = 52000
 
-        Config_profile.highScores(5).text = "Cyber Shadow"
-        Config_profile.highScores(5).score = 47000
+        Config_Profile.highScores(5).text = "Cyber Shadow"
+        Config_Profile.highScores(5).score = 47000
 
-        Config_profile.highScores(6).text = "Blaze Knight"
-        Config_profile.highScores(6).score = 42000
+        Config_Profile.highScores(6).text = "Blaze Knight"
+        Config_Profile.highScores(6).score = 42000
 
-        Config_profile.highScores(7).text = "Hyper Vanguard"
-        Config_profile.highScores(7).score = 37000
+        Config_Profile.highScores(7).text = "Hyper Vanguard"
+        Config_Profile.highScores(7).score = 37000
 
-        Config_profile.highScores(8).text = "Glitch Slayer"
-        Config_profile.highScores(8).score = 32000
+        Config_Profile.highScores(8).text = "Glitch Slayer"
+        Config_Profile.highScores(8).score = 32000
 
-        Config_profile.highScores(9).text = "Storm Hero"
-        Config_profile.highScores(9).score = 27000
+        Config_Profile.highScores(9).text = "Storm Hero"
+        Config_Profile.highScores(9).score = 27000
     END IF
 END SUB
 
-SUB Config_Save
-    Ini_WriteSetting __Config_FILE_NAME, __Config_SETTINGS_SECTION, __Config_VERSION_KEY, _TOSTR$(__Config_VERSION)
-    Ini_WriteSetting __Config_FILE_NAME, __Config_SETTINGS_SECTION, __Config_FRAME_RATE_KEY, _TOSTR$(Config_profile.showFrameRate)
-    Ini_WriteSetting __Config_FILE_NAME, __Config_SETTINGS_SECTION, __Config_MIDI_ENABLED_KEY, _TOSTR$(Config_profile.midiEnabled)
-    Ini_WriteSetting __Config_FILE_NAME, __Config_SETTINGS_SECTION, __Config_JOYSTICK_KEY, _TOSTR$(Config_profile.joystickEnabled)
+SUB Config_Save ()
+    Ini_WriteSetting __CONFIG_FILE_NAME, __CONFIG_SETTINGS_SECTION, __CONFIG_VERSION_KEY, _TOSTR$(__CONFIG_VERSION)
+    Ini_WriteSetting __CONFIG_FILE_NAME, __CONFIG_SETTINGS_SECTION, __CONFIG_FRAME_RATE_KEY, _TOSTR$(Config_Profile.showFrameRate)
+    Ini_WriteSetting __CONFIG_FILE_NAME, __CONFIG_SETTINGS_SECTION, __CONFIG_MIDI_ENABLED_KEY, _TOSTR$(Config_Profile.midiEnabled)
+    Ini_WriteSetting __CONFIG_FILE_NAME, __CONFIG_SETTINGS_SECTION, __CONFIG_JOYSTICK_KEY, _TOSTR$(Config_Profile.joystickEnabled)
 
     DIM index AS LONG
 
-    FOR index = 0 TO Config_HIGH_SCORE_COUNT - 1
-        Ini_WriteSetting __Config_FILE_NAME, __Config_HIGH_SCORE_SECTION, __Config_HIGH_SCORE_NAME_KEY + _TOSTR$(index), Config_profile.highScores(index).text
-        Ini_WriteSetting __Config_FILE_NAME, __Config_HIGH_SCORE_SECTION, __Config_HIGH_SCORE_SCORE_KEY + _TOSTR$(index), _TOSTR$(Config_profile.highScores(index).score)
+    FOR index = 0 TO CONFIG_HIGH_SCORE_COUNT - 1
+        Ini_WriteSetting __CONFIG_FILE_NAME, __CONFIG_HIGH_SCORE_SECTION, __CONFIG_HIGH_SCORE_NAME_KEY + _TOSTR$(index), Config_Profile.highScores(index).text
+        Ini_WriteSetting __CONFIG_FILE_NAME, __CONFIG_HIGH_SCORE_SECTION, __CONFIG_HIGH_SCORE_SCORE_KEY + _TOSTR$(index), _TOSTR$(Config_Profile.highScores(index).score)
     NEXT index
 END SUB

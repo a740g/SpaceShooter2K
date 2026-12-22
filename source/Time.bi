@@ -2,7 +2,11 @@
 ' Time - Public timing API
 ' Copyright (c) 2026 Samuel Gomes
 '-----------------------------------------------------------------------------------------------------------------------
+
 $INCLUDEONCE
 
-DECLARE FUNCTION Time_GetMilliseconds AS _UNSIGNED _INTEGER64
-DECLARE FUNCTION Time_MeasureHertz AS _UNSIGNED LONG
+DECLARE LIBRARY
+    FUNCTION Time_GetMilliseconds ALIAS "::GetTicks" () AS _UNSIGNED _INTEGER64
+END DECLARE
+
+DECLARE FUNCTION Time_MeasureHertz () AS _UNSIGNED LONG

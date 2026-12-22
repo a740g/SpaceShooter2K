@@ -3,12 +3,13 @@
 ' Copyright (c) 2026 Samuel Gomes
 ' Copyright (c) 2000 Adam "Gollum" Lonnberg
 '-----------------------------------------------------------------------------------------------------------------------
+
 $INCLUDEONCE
 
-CONST World_ENEMY_FIRE_WIDTH = 5 ' Width of enemy fire frame
-CONST World_ENEMY_FIRE_HEIGHT = 5 ' Height of enemy fire frame
-CONST World_MAX_OBSTACLE_INDEX = 150 'The maximum number of second-layer objects that can appear
-CONST World_MAX_ENEMY_INDEX = 100 'How many enemies can appear on the screen at one time
+CONST WORLD_ENEMY_FIRE_WIDTH = 5 ' Width of enemy fire frame
+CONST WORLD_ENEMY_FIRE_HEIGHT = 5 ' Height of enemy fire frame
+CONST WORLD_MAX_OBSTACLE_INDEX = 150 'The maximum number of second-layer objects that can appear
+CONST WORLD_MAX_ENEMY_INDEX = 100 'How many enemies can appear on the screen at one time
 
 TYPE World_Entity
     fileName AS STRING 'Name of the file
@@ -51,25 +52,25 @@ TYPE World_Background
 END TYPE
 
 TYPE World_EntityPools
-    enemies(0 TO World_MAX_ENEMY_INDEX) _STATIC AS World_Entity
-    obstacles(0 TO World_MAX_OBSTACLE_INDEX) _STATIC AS World_Entity
-    enemyTemplates(0 TO 13) _STATIC AS World_Entity
-    obstacleTemplates(0 TO 40) _STATIC AS World_Entity
+    enemies(0 TO World_MAX_ENEMY_INDEX) AS World_Entity
+    obstacles(0 TO World_MAX_OBSTACLE_INDEX) AS World_Entity
+    enemyTemplates(0 TO 13) AS World_Entity
+    obstacleTemplates(0 TO 40) AS World_Entity
 END TYPE
 
 TYPE World_BackgroundState
-    templates(0 TO 7) _STATIC AS World_Background
+    templates(0 TO 7) AS World_Background
     isActive AS _BYTE
     x AS SINGLE
     y AS SINGLE
     templateIndex AS LONG
 END TYPE
 
-DIM SHARED World_entities AS World_EntityPools
-DIM SHARED World_background AS World_BackgroundState
+DIM SHARED World_Entities AS World_EntityPools
+DIM SHARED World_Background AS World_BackgroundState
 
-DECLARE SUB World_Initialize
-DECLARE SUB World_UpdateStars
-DECLARE SUB World_UpdateBackground
-DECLARE SUB World_UpdateObstacles
-DECLARE SUB World_UpdateEnemies
+DECLARE SUB World_Initialize ()
+DECLARE SUB World_UpdateStars ()
+DECLARE SUB World_UpdateBackground ()
+DECLARE SUB World_UpdateObstacles ()
+DECLARE SUB World_UpdateEnemies ()

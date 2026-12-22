@@ -2,19 +2,13 @@
 ' Time - Monotonic time and call frequency
 ' Copyright (c) 2026 Samuel Gomes
 '-----------------------------------------------------------------------------------------------------------------------
+
 $INCLUDEONCE
 
-DECLARE LIBRARY
-    FUNCTION __Time_ReadMilliseconds ALIAS "::GetTicks" AS _UNSIGNED _INTEGER64
-END DECLARE
-
-FUNCTION Time_GetMilliseconds AS _UNSIGNED _INTEGER64
-    ' The runtime tick counter is also available before a graphics window is shown.
-    Time_GetMilliseconds = __Time_ReadMilliseconds
-END FUNCTION
+'$INCLUDE:'Time.bi'
 
 ' Returns the number of calls per second.
-FUNCTION Time_MeasureHertz AS _UNSIGNED LONG
+FUNCTION Time_MeasureHertz () AS _UNSIGNED LONG
     STATIC callCount AS _UNSIGNED LONG
     STATIC measuredHertz AS _UNSIGNED LONG
     STATIC lastSecond AS DOUBLE

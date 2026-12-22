@@ -3,6 +3,7 @@
 ' Copyright (c) 2026 Samuel Gomes
 ' Copyright (c) 2000 Adam "Gollum" Lonnberg
 '-----------------------------------------------------------------------------------------------------------------------
+
 $INCLUDEONCE
 
 TYPE Audio_SoundHandles
@@ -22,9 +23,9 @@ TYPE Audio_SoundHandles
     extraLife AS LONG
 END TYPE
 
-DIM SHARED Audio_sounds AS Audio_SoundHandles
+DIM SHARED Audio_Sounds AS Audio_SoundHandles
 
-DECLARE SUB Audio_Initialize
-DECLARE SUB Audio_UnloadEffects
+DECLARE SUB Audio_Initialize ()
+DECLARE SUB Audio_UnloadEffects ()
 DECLARE SUB Audio_PlayMusic (fileName AS STRING)
 DECLARE SUB Audio_PauseMusic (isPaused AS _BYTE)

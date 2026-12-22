@@ -3,24 +3,39 @@
 ' Copyright (c) 2026 Samuel Gomes
 ' Copyright (c) 2000 Adam "Gollum" Lonnberg
 '-----------------------------------------------------------------------------------------------------------------------
+
 $INCLUDEONCE
 
-CONST __Game_APP_NAME = "Space Shooter 2000"
-CONST __Game_FRAMES_PER_SECTION& = 20&
+'$INCLUDE:'Game.bi'
+'$INCLUDE:'Assets.bi'
+'$INCLUDE:'Audio.bi'
+'$INCLUDE:'Collision.bi'
+'$INCLUDE:'Config.bi'
+'$INCLUDE:'Effects.bi'
+'$INCLUDE:'Graphics.bi'
+'$INCLUDE:'Input.bi'
+'$INCLUDE:'Level.bi'
+'$INCLUDE:'Menu.bi'
+'$INCLUDE:'Player.bi'
+'$INCLUDE:'Weapon.bi'
+'$INCLUDE:'World.bi'
 
-DIM SHARED __Game_isFrameRateUncapped AS _BYTE
-DIM SHARED __Game_shouldEnd AS _BYTE
+CONST __GAME_APP_NAME = "Space Shooter 2000"
+CONST __GAME_FRAMES_PER_SECTION& = 20&
 
-SUB Game_Run
+DIM SHARED __Game_IsFrameRateUncapped AS _BYTE
+DIM SHARED __Game_ShouldEnd AS _BYTE
+
+SUB Game_Run ()
     __Game_Initialize
 
     DO
-        __Game_shouldEnd = Input_Poll
+        __Game_ShouldEnd = Input_Poll
         CLS
         World_UpdateBackground
         World_UpdateStars
 
-        IF Game_isStarted _ANDALSO NOT Menu_IsEnteringName THEN
+        IF Game_IsStarted _ANDALSO NOT Menu_IsEnteringName THEN
             __Game_AdvanceLevelFrame
             World_UpdateObstacles
             World_UpdateEnemies
@@ -29,53 +44,53 @@ SUB Game_Run
             Weapon_Update
             Effects_UpdateExplosions
             Player_UpdateShip
-            IF Player_state.isInvulnerable THEN Player_UpdateInvulnerability
+            IF Player_State.isInvulnerable THEN Player_UpdateInvulnerability
             Collision_Check
             Player_UpdateShields
             Player_UpdateBombs
             __Game_DrawHud
             Player_UpdateExtraLife
-        ELSEIF NOT Game_isStarted _ANDALSO NOT Menu_IsEnteringName THEN
+        ELSEIF NOT Game_IsStarted _ANDALSO NOT Menu_IsEnteringName THEN
             Menu_ShowTitle
         ELSEIF Menu_IsEnteringName THEN
             Menu_CheckHighScore
         END IF
 
-        IF Config_profile.showFrameRate THEN Graphics_DrawText "FPS:" + STR$(Time_MeasureHertz), 30, 30, White
+        IF Config_Profile.showFrameRate THEN Graphics_DrawText "FPS:" + STR$(Time_MeasureHertz), 30, 30, White
         __Game_LimitFrameRate
         _DISPLAY
 
-        IF Game_isStarted _ANDALSO __Game_shouldEnd THEN __Game_Reset
+        IF Game_IsStarted _ANDALSO __Game_ShouldEnd THEN __Game_Reset
     LOOP
 END SUB
 
-SUB Game_Start
-    Game_isStarted = _TRUE
-    Graphics_FadeScreen _FALSE, Graphics_FADE_FPS, 100
+SUB Game_Start ()
+    Game_IsStarted = _TRUE
+    Graphics_FadeScreen _FALSE, GRAPHICS_FADE_FPS, 100
     Menu_ShowIntro
-    Player_state.lives = Player_STARTING_LIVES
-    Player_state.shields = Player_MAX_SHIELDS
-    Level_progress.currentLevel = 1
-    Level_progress.currentSection = Level_START_SECTION
-    Level_Load Level_progress.currentLevel
+    Player_State.lives = PLAYER_STARTING_LIVES
+    Player_State.shields = PLAYER_MAX_SHIELDS
+    Level_Progress.currentLevel = 1
+    Level_Progress.currentSection = LEVEL_START_SECTION
+    Level_Load Level_Progress.currentLevel
     Audio_PlayMusic "./dat/sfx/mus/level1.mid"
 END SUB
 
-SUB Game_Exit
+SUB Game_Exit ()
     Config_Save
     Menu_ShowCredits
     __Game_Shutdown
     SYSTEM
 END SUB
 
-SUB Game_ToggleFrameRateLimit
-    __Game_isFrameRateUncapped = NOT __Game_isFrameRateUncapped
+SUB Game_ToggleFrameRateLimit ()
+    __Game_IsFrameRateUncapped = NOT __Game_IsFrameRateUncapped
 END SUB
 
 ' During the bomb flash the existing gameplay update order is retained.
 SUB Game_UpdateBombFrame (screenMaxX AS LONG, screenMaxY AS LONG, opacity AS LONG, whiteFlash AS _BYTE)
     __Game_AdvanceLevelFrame
-    __Game_shouldEnd = Input_Poll
+    __Game_ShouldEnd = Input_Poll
     Collision_Check
     CLS
     World_UpdateBackground
@@ -86,7 +101,7 @@ SUB Game_UpdateBombFrame (screenMaxX AS LONG, screenMaxY AS LONG, opacity AS LON
     Weapon_Update
     Effects_UpdateExplosions
     Player_UpdateShip
-    IF Player_state.isInvulnerable THEN Player_UpdateInvulnerability
+    IF Player_State.isInvulnerable THEN Player_UpdateInvulnerability
     Player_UpdateShields
     Player_UpdateBombs
     __Game_DrawHud
@@ -101,39 +116,39 @@ SUB Game_UpdateBombFrame (screenMaxX AS LONG, screenMaxY AS LONG, opacity AS LON
     _DISPLAY
 END SUB
 
-SUB __Game_AdvanceLevelFrame
-    Level_progress.frameCount = Level_progress.frameCount + 1
-    IF Level_progress.frameCount >= __Game_FRAMES_PER_SECTION THEN
-        Level_progress.currentSection = Level_progress.currentSection - 1
+SUB __Game_AdvanceLevelFrame ()
+    Level_Progress.frameCount = Level_Progress.frameCount + 1
+    IF Level_Progress.frameCount >= __GAME_FRAMES_PER_SECTION THEN
+        Level_Progress.currentSection = Level_Progress.currentSection - 1
         Level_AdvanceSection
-        Level_progress.frameCount = 0
+        Level_Progress.frameCount = 0
     END IF
 END SUB
 
-SUB __Game_DrawHud
-    Graphics_DrawText "Score:" + STR$(Player_state.score), 30, 10, PaleGreen
-    Graphics_DrawText "Lives:" + STR$(Player_state.lives), 175, 10, PaleGreen
-    Graphics_DrawText "Level:" + STR$(Level_progress.currentLevel), 560, 10, PaleGreen
+SUB __Game_DrawHud ()
+    Graphics_DrawText "Score:" + STR$(Player_State.score), 30, 10, PaleGreen
+    Graphics_DrawText "Lives:" + STR$(Player_State.lives), 175, 10, PaleGreen
+    Graphics_DrawText "Level:" + STR$(Level_Progress.currentLevel), 560, 10, PaleGreen
 END SUB
 
-SUB __Game_LimitFrameRate
-    IF __Game_isFrameRateUncapped THEN
+SUB __Game_LimitFrameRate ()
+    IF __Game_IsFrameRateUncapped THEN
         Graphics_DrawText "Uncapped FPS enabled", 30, 45, White
     ELSE
         _LIMIT Game_UPDATES_PER_SECOND
     END IF
 END SUB
 
-SUB __Game_Initialize
+SUB __Game_Initialize ()
     RANDOMIZE TIMER ' Seed randomizer
 
     Config_Load ' Call the sub to load the config & high scores
 
-    SCREEN _NEWIMAGE(Graphics_SCREEN_WIDTH, Graphics_SCREEN_HEIGHT, 32) ' Initialize graphics
+    SCREEN _NEWIMAGE(GRAPHICS_SCREEN_WIDTH, GRAPHICS_SCREEN_HEIGHT, 32) ' Initialize graphics
     _FULLSCREEN _SQUAREPIXELS , _SMOOTH ' Set to fullscreen. We can also go to windowed mode using Alt+Enter
     _PRINTMODE _KEEPBACKGROUND ' We want transparent text rendering
 
-    _TITLE __Game_APP_NAME ' Set the Window title
+    _TITLE __GAME_APP_NAME ' Set the Window title
 
     _DISPLAY ' We want the framebuffer to be updated when we want
 
@@ -148,50 +163,50 @@ SUB __Game_Initialize
     World_Initialize
 
     SLEEP 1 ' Wait for a second
-    Graphics_FadeScreen _FALSE, Graphics_FADE_FPS, 100 ' Fade out the loading screen
+    Graphics_FadeScreen _FALSE, GRAPHICS_FADE_FPS, 100 ' Fade out the loading screen
     Input_Clear ' Clear any cached input
 END SUB
 
-SUB __Game_Reset
+SUB __Game_Reset ()
     DIM index AS LONG 'variable for looping
 
     FOR index = 0 TO UBOUND(World_entities.enemies) 'loop through all the enemies and
-        World_entities.enemies(index).isActive = _FALSE 'the enemies no longer exist
-        World_entities.enemies(index).hasActiveFire = _FALSE 'the enemies' weapons no longer exist
+        World_Entities.enemies(index).isActive = _FALSE 'the enemies no longer exist
+        World_Entities.enemies(index).hasActiveFire = _FALSE 'the enemies' weapons no longer exist
     NEXT
     FOR index = 0 TO UBOUND(Weapon_projectiles.guidedMissiles) 'loop through all the players guided missiles
-        Weapon_projectiles.guidedMissiles(index).isActive = _FALSE 'they no longer exist
+        Weapon_Projectiles.guidedMissiles(index).isActive = _FALSE 'they no longer exist
     NEXT
     FOR index = 0 TO UBOUND(World_entities.obstacles) 'make all the obstacles non-existent
-        World_entities.obstacles(index).isActive = _FALSE
-        World_entities.obstacles(index).hasActiveFire = _FALSE
+        World_Entities.obstacles(index).isActive = _FALSE
+        World_Entities.obstacles(index).hasActiveFire = _FALSE
     NEXT
     Effects_ClearExplosions
     Effects_ClearPowerUps
 
-    Graphics_FadeScreen _FALSE, Graphics_FADE_FPS, 100 'Fade the screen to black
+    Graphics_FadeScreen _FALSE, GRAPHICS_FADE_FPS, 100 'Fade the screen to black
 
-    Player_state.shields = Player_MAX_SHIELDS 'shields are at 100%
+    Player_State.shields = PLAYER_MAX_SHIELDS 'shields are at 100%
 
-    Player_state.x = 300 'center the ships' X
-    Player_state.y = 300 'and Y
-    Player_state.weaponLevel = 0 'the player is back to no powerups
-    Player_state.bombCount = 0 'the player has no bombs
-    Player_state.isInvulnerable = _FALSE 'the player is no longer invulnerable if he was
-    Player_state.isAlarmActive = _FALSE 'the low shield alarm no longer needs to be flagged
-    Player_state.isBombActive = _FALSE 'the ship is not firing a missile
+    Player_State.x = 300 'center the ships' X
+    Player_State.y = 300 'and Y
+    Player_State.weaponLevel = 0 'the player is back to no powerups
+    Player_State.bombCount = 0 'the player has no bombs
+    Player_State.isInvulnerable = _FALSE 'the player is no longer invulnerable if he was
+    Player_State.isAlarmActive = _FALSE 'the low shield alarm no longer needs to be flagged
+    Player_State.isBombActive = _FALSE 'the ship is not firing a missile
 
-    _SNDSTOP Audio_sounds.invulnerability 'make sure the invulnerability sound effect is not playing
-    _SNDSTOP Audio_sounds.alarm 'make sure the alarm sound effect is not playing
-    Game_isStarted = _FALSE 'the game hasn't been started
-    Level_progress.currentSection = Level_START_SECTION 'start at the beginning of the level
-    Level_progress.currentLevel = 1 'player is at level 1 again
-    Player_state.lives = Player_STARTING_LIVES 'the player has 3 lives left
-    World_background.isActive = _FALSE 'there is no background picture
+    _SNDSTOP Audio_Sounds.invulnerability 'make sure the invulnerability sound effect is not playing
+    _SNDSTOP Audio_Sounds.alarm 'make sure the alarm sound effect is not playing
+    Game_IsStarted = _FALSE 'the game hasn't been started
+    Level_Progress.currentSection = LEVEL_START_SECTION 'start at the beginning of the level
+    Level_Progress.currentLevel = 1 'player is at level 1 again
+    Player_State.lives = PLAYER_STARTING_LIVES 'the player has 3 lives left
+    World_Background.isActive = _FALSE 'there is no background picture
     Menu_CheckHighScore 'call the sub to see if the player got a high score
 END SUB
 
-SUB __Game_Shutdown
+SUB __Game_Shutdown ()
     _MOUSESHOW
     _AUTODISPLAY
     _KEYCLEAR

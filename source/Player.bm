@@ -3,32 +3,41 @@
 ' Copyright (c) 2026 Samuel Gomes
 ' Copyright (c) 2000 Adam "Gollum" Lonnberg
 '-----------------------------------------------------------------------------------------------------------------------
+
 $INCLUDEONCE
 
-CONST __Player_BOMB_WIDTH = 20 ' Width of each bomb frame
-CONST __Player_BOMB_HEIGHT = 20 ' Height of each bomb frame
-CONST __Player_BOMB_FRAMES = 10 ' Total frames in the bomb spritesheet
-CONST __Player_MAX_Y_VELOCITY = 3 'Maximum Y velocity of the ship
-CONST __Player_FRICTION = 0.18 'The amount of friction applied in the universe
-CONST __Player_EXTRA_LIFE_SCORE = 250000 'If the player exceeds this value he gets an extra life
+'$INCLUDE:'Player.bi'
+'$INCLUDE:'Effects.bi'
+'$INCLUDE:'Graphics.bi'
+'$INCLUDE:'Math.bi'
+'$INCLUDE:'Menu.bi'
+'$INCLUDE:'Weapon.bi'
+'$INCLUDE:'World.bi'
 
-DIM SHARED __Player_nextExtraLifeScore AS LONG
+CONST __PLAYER_BOMB_WIDTH = 20 ' Width of each bomb frame
+CONST __PLAYER_BOMB_HEIGHT = 20 ' Height of each bomb frame
+CONST __PLAYER_BOMB_FRAMES& = 10& ' Total frames in the bomb spritesheet
+CONST __PLAYER_MAX_Y_VELOCITY = 3 'Maximum Y velocity of the ship
+CONST __PLAYER_FRICTION! = 0.18! 'The amount of friction applied in the universe
+CONST __PLAYER_EXTRA_LIFE_SCORE& = 250000& 'If the player exceeds this value he gets an extra life
 
-SUB Player_Initialize
-    __Player_nextExtraLifeScore = __Player_EXTRA_LIFE_SCORE
+DIM SHARED __Player_NextExtraLifeScore AS LONG
+
+SUB Player_Initialize ()
+    __Player_NextExtraLifeScore = __PLAYER_EXTRA_LIFE_SCORE
 END SUB
 
-SUB Player_UpdateExtraLife
+SUB Player_UpdateExtraLife ()
     STATIC showExtraLifeMessage AS _BYTE 'Flag that is set if an extra life message needs to be displayed
     STATIC extraLifeMessageUntil AS _INTEGER64 'Variable used to hold the targeted time
 
-    IF Player_state.score > __Player_nextExtraLifeScore THEN 'If the current score is larger than the score needed to get an extra life
-        __Player_nextExtraLifeScore = __Player_nextExtraLifeScore + __Player_EXTRA_LIFE_SCORE 'Increase the extra life target score
+    IF Player_State.score > __Player_NextExtraLifeScore THEN 'If the current score is larger than the score needed to get an extra life
+        __Player_NextExtraLifeScore = __Player_NextExtraLifeScore + __PLAYER_EXTRA_LIFE_SCORE 'Increase the extra life target score
         _SNDSETPOS Audio_sounds.extraLife, 0 'Set the extra life wave position to the beginning
         _SNDPLAY Audio_sounds.extraLife 'Play the extra life wave file
         showExtraLifeMessage = _TRUE 'Toggle the extra life display flag to on
         extraLifeMessageUntil = Time_GetMilliseconds + 3000 'Set the end time for displaying the extra life message
-        Player_state.lives = Player_state.lives + 1 'increase the players life by 1
+        Player_State.lives = Player_State.lives + 1 'increase the players life by 1
     END IF
 
     IF showExtraLifeMessage _ANDALSO extraLifeMessageUntil > Time_GetMilliseconds THEN 'As long as the target time is larger than the current time, and the extra life display flag is set
@@ -38,7 +47,7 @@ SUB Player_UpdateExtraLife
     END IF
 END SUB
 
-SUB Player_UpdateShip
+SUB Player_UpdateShip ()
     DIM sourceRect AS Math_Rect 'source rectangle
     DIM frameColumn AS LONG
     DIM frameRow AS LONG
@@ -60,57 +69,57 @@ SUB Player_UpdateShip
     frameColumn = animationFrame - (frameRow * 4) 'find the top of the animation
 
     'fill in the values of the animation frame
-    sourceRect.top = frameRow * Player_SHIP_HEIGHT
-    sourceRect.bottom = sourceRect.top + Player_SHIP_HEIGHT
-    sourceRect.left = frameColumn * Player_SHIP_WIDTH
-    sourceRect.right = sourceRect.left + Player_SHIP_WIDTH
+    sourceRect.t = frameRow * PLAYER_SHIP_HEIGHT
+    sourceRect.b = sourceRect.t + PLAYER_SHIP_HEIGHT
+    sourceRect.l = frameColumn * PLAYER_SHIP_WIDTH
+    sourceRect.r = sourceRect.l + PLAYER_SHIP_WIDTH
 
-    IF ABS(Player_state.velocityX) > Player_MAX_X_VELOCITY THEN 'if the ship reaches the maximum velocity in this direction then
-        IF Player_state.velocityX < 0 THEN 'if the ship is headed to the left of the screen
-            Player_state.velocityX = -Player_MAX_X_VELOCITY
+    IF ABS(Player_State.velocityX) > PLAYER_MAX_X_VELOCITY THEN 'if the ship reaches the maximum velocity in this direction then
+        IF Player_State.velocityX < 0 THEN 'if the ship is headed to the left of the screen
+            Player_State.velocityX = -PLAYER_MAX_X_VELOCITY
             'set the velocity to equal the maximum velocity in this direction
         ELSE 'otherwise
-            Player_state.velocityX = Player_MAX_X_VELOCITY 'set the velocity to equal the maximum velocity in this direction
+            Player_State.velocityX = PLAYER_MAX_X_VELOCITY 'set the velocity to equal the maximum velocity in this direction
         END IF
     END IF
-    IF ABS(Player_state.velocityY) > __Player_MAX_Y_VELOCITY THEN 'if the ship reaches the maximum velocity in this direction then
-        IF Player_state.velocityY < 0 THEN 'if the ship is headed to the top of the screen
-            Player_state.velocityY = -__Player_MAX_Y_VELOCITY
+    IF ABS(Player_State.velocityY) > __PLAYER_MAX_Y_VELOCITY THEN 'if the ship reaches the maximum velocity in this direction then
+        IF Player_State.velocityY < 0 THEN 'if the ship is headed to the top of the screen
+            Player_State.velocityY = -__PLAYER_MAX_Y_VELOCITY
             'set the velocity to equal the maximum velocity in this direction
         ELSE 'otherwise
-            Player_state.velocityY = __Player_MAX_Y_VELOCITY 'set the velocity to equal the maximum velocity in this direction
+            Player_State.velocityY = __PLAYER_MAX_Y_VELOCITY 'set the velocity to equal the maximum velocity in this direction
         END IF
     END IF
 
-    IF Player_state.velocityX > 0 THEN 'if the ship's velocity is positive
-        Player_state.velocityX = Player_state.velocityX - __Player_FRICTION 'subtract some of the velocity using friction
-        IF Player_state.velocityX < 0 THEN Player_state.velocityX = 0 'if the ship goes under zero velocity, the ship has no velocity anymore
-    ELSEIF Player_state.velocityX < 0 THEN 'otherwise, if the ship has negative velocity
-        Player_state.velocityX = Player_state.velocityX + __Player_FRICTION 'add some friction to the negative value
-        IF Player_state.velocityX > 0 THEN Player_state.velocityX = 0 'if the ship goes above 0, the ship no longer has velocity
+    IF Player_State.velocityX > 0 THEN 'if the ship's velocity is positive
+        Player_State.velocityX = Player_State.velocityX - __PLAYER_FRICTION 'subtract some of the velocity using friction
+        IF Player_State.velocityX < 0 THEN Player_State.velocityX = 0 'if the ship goes under zero velocity, the ship has no velocity anymore
+    ELSEIF Player_State.velocityX < 0 THEN 'otherwise, if the ship has negative velocity
+        Player_State.velocityX = Player_State.velocityX + __PLAYER_FRICTION 'add some friction to the negative value
+        IF Player_State.velocityX > 0 THEN Player_State.velocityX = 0 'if the ship goes above 0, the ship no longer has velocity
     END IF
-    IF Player_state.velocityY > 0 THEN 'if the ships Y velocity is positive
-        Player_state.velocityY = Player_state.velocityY - __Player_FRICTION 'subtract some of the velocity using friction
-        IF Player_state.velocityY < 0 THEN Player_state.velocityY = 0 'if the ship goes under zero velocity, the ship has no velocity anymore
-    ELSEIF Player_state.velocityY < 0 THEN 'otherwise, if the ship has negative velocity
-        Player_state.velocityY = Player_state.velocityY + __Player_FRICTION 'add some friction to the negative value
-        IF Player_state.velocityY > 0 THEN Player_state.velocityY = 0 'if the ship goes above 0, the ship no longer has velocity
+    IF Player_State.velocityY > 0 THEN 'if the ships Y velocity is positive
+        Player_State.velocityY = Player_State.velocityY - __PLAYER_FRICTION 'subtract some of the velocity using friction
+        IF Player_State.velocityY < 0 THEN Player_State.velocityY = 0 'if the ship goes under zero velocity, the ship has no velocity anymore
+    ELSEIF Player_State.velocityY < 0 THEN 'otherwise, if the ship has negative velocity
+        Player_State.velocityY = Player_State.velocityY + __PLAYER_FRICTION 'add some friction to the negative value
+        IF Player_State.velocityY > 0 THEN Player_State.velocityY = 0 'if the ship goes above 0, the ship no longer has velocity
     END IF
 
-    Player_state.x = Player_state.x + Player_state.velocityX 'increment the ship's X position by the amount of velocity
-    Player_state.y = Player_state.y + Player_state.velocityY 'increment the ship's Y position by the amount of velocity
+    Player_State.x = Player_State.x + Player_State.velocityX 'increment the ship's X position by the amount of velocity
+    Player_State.y = Player_State.y + Player_State.velocityY 'increment the ship's Y position by the amount of velocity
 
-    IF Player_state.x < 0 THEN Player_state.x = 0 'if the ship hits the left of the screen, set the X to 0
-    IF Player_state.y < 0 THEN Player_state.y = 0 'if the ship hits the bottom of the screen, set the Y to 0
-    IF Player_state.x >= Graphics_SCREEN_WIDTH - Player_SHIP_WIDTH THEN Player_state.x = Graphics_SCREEN_WIDTH - Player_SHIP_WIDTH
+    IF Player_State.x < 0 THEN Player_State.x = 0 'if the ship hits the left of the screen, set the X to 0
+    IF Player_State.y < 0 THEN Player_State.y = 0 'if the ship hits the bottom of the screen, set the Y to 0
+    IF Player_State.x >= GRAPHICS_SCREEN_WIDTH - PLAYER_SHIP_WIDTH THEN Player_State.x = GRAPHICS_SCREEN_WIDTH - PLAYER_SHIP_WIDTH
     'if the ship hits the right of the screen, set it to the right edge
-    IF Player_state.y >= Graphics_SCREEN_HEIGHT - Player_SHIP_HEIGHT THEN Player_state.y = Graphics_SCREEN_HEIGHT - Player_SHIP_HEIGHT
+    IF Player_State.y >= GRAPHICS_SCREEN_HEIGHT - PLAYER_SHIP_HEIGHT THEN Player_State.y = GRAPHICS_SCREEN_HEIGHT - PLAYER_SHIP_HEIGHT
     'if the ship hits the bottom of the screen, set it to the bottom edge
 
-    _PUTIMAGE (Player_state.x, Player_state.y), Assets_images.ship, , (sourceRect.left, sourceRect.top)-(sourceRect.right, sourceRect.bottom) 'blit the ship to the screen
+    _PUTIMAGE (Player_State.x, Player_State.y), Assets_images.ship, , (sourceRect.l, sourceRect.t)-(sourceRect.r, sourceRect.b) 'blit the ship to the screen
 END SUB
 
-SUB Player_UpdateInvulnerability
+SUB Player_UpdateInvulnerability ()
     STATIC invulnerabilityFrame AS LONG 'Keep track of what animation frame the animation is on
     STATIC isWarningActive AS _BYTE 'Flag that is set if it is time to warn the player that the invulnerability is running out
     STATIC warningCount AS LONG 'Keep track of how many times the player has been warned
@@ -118,8 +127,8 @@ SUB Player_UpdateInvulnerability
     DIM yOffset AS LONG 'Offset of the rectangle
     DIM remainingTime AS _INTEGER64
 
-    IF Time_GetMilliseconds > Player_state.invulnerableUntil THEN 'If the amount of invulenrability exceeds the time alloted to the player
-        Player_state.isInvulnerable = _FALSE 'The ship is no longer invulnerable
+    IF Time_GetMilliseconds > Player_State.invulnerableUntil THEN 'If the amount of invulenrability exceeds the time alloted to the player
+        Player_State.isInvulnerable = _FALSE 'The ship is no longer invulnerable
         invulnerabilityFrame = 0 'The animation is reset to the starting frame
 
         _SNDSTOP Audio_sounds.invulnerability 'Stop playing the invulnerable sound effect
@@ -128,11 +137,11 @@ SUB Player_UpdateInvulnerability
         isWarningActive = _FALSE 'No longer warning the player
         warningCount = 0 'Reset the warning count
     ELSE 'Otherwise, the ship is invulnerable
-        remainingTime = Player_state.invulnerableUntil - Time_GetMilliseconds
+        remainingTime = Player_State.invulnerableUntil - Time_GetMilliseconds
         isWarningActive = remainingTime < 3000 'If there are only three seconds left, then toggle the warning flag to on
 
         IF isWarningActive THEN 'If the player is being warned
-            Graphics_DrawCenteredText LTRIM$(STR$(remainingTime \ 1000~&&)), Graphics_SCREEN_HEIGHT - 16, OrangeRed
+            Graphics_DrawCenteredText LTRIM$(STR$(remainingTime \ 1000~&&)), GRAPHICS_SCREEN_HEIGHT - 16, OrangeRed
 
             warningCount = warningCount + 1 'Increment the warning count
 
@@ -145,84 +154,84 @@ SUB Player_UpdateInvulnerability
 
                 invulnerabilityFrame = invulnerabilityFrame + 1 'Increment the frame count
 
-                xOffset = (invulnerabilityFrame MOD 4) * Player_SHIP_WIDTH 'set the X offset of the animation frame
-                yOffset = (invulnerabilityFrame \ 4) * Player_SHIP_HEIGHT 'set the Y offset of the animation frame
+                xOffset = (invulnerabilityFrame MOD 4) * PLAYER_SHIP_WIDTH 'set the X offset of the animation frame
+                yOffset = (invulnerabilityFrame \ 4) * PLAYER_SHIP_HEIGHT 'set the Y offset of the animation frame
 
-                _PUTIMAGE (Player_state.x, Player_state.y), Assets_images.invulnerability, , (xOffset, yOffset)-(xOffset + Player_SHIP_WIDTH - 1, yOffset + Player_SHIP_HEIGHT - 1) 'Blit the animation frame
+                _PUTIMAGE (Player_State.x, Player_State.y), Assets_images.invulnerability, , (xOffset, yOffset)-(xOffset + PLAYER_SHIP_WIDTH - 1, yOffset + PLAYER_SHIP_HEIGHT - 1) 'Blit the animation frame
             ELSE
                 _SNDSTOP Audio_sounds.invulnerability 'If we are above 15 frames of animation, stop playing the invulnerability sound effect
             END IF
         ELSE 'Otherwise, the player is not in warning mode
-            Graphics_DrawCenteredText LTRIM$(STR$(remainingTime \ 1000~&&)), Graphics_SCREEN_HEIGHT - 16, White
+            Graphics_DrawCenteredText LTRIM$(STR$(remainingTime \ 1000~&&)), GRAPHICS_SCREEN_HEIGHT - 16, White
 
             IF invulnerabilityFrame > 49 THEN invulnerabilityFrame = 0 'If the animation goes past the maximum number of frames, reset it
 
             invulnerabilityFrame = invulnerabilityFrame + 1 'Increment the frame count
 
-            xOffset = (invulnerabilityFrame MOD 4) * Player_SHIP_WIDTH 'set the X offset of the animation frame
-            yOffset = (invulnerabilityFrame \ 4) * Player_SHIP_HEIGHT 'set the Y offset of the animation frame
+            xOffset = (invulnerabilityFrame MOD 4) * PLAYER_SHIP_WIDTH 'set the X offset of the animation frame
+            yOffset = (invulnerabilityFrame \ 4) * PLAYER_SHIP_HEIGHT 'set the Y offset of the animation frame
 
-            _PUTIMAGE (Player_state.x, Player_state.y), Assets_images.invulnerability, , (xOffset, yOffset)-(xOffset + Player_SHIP_WIDTH - 1, yOffset + Player_SHIP_HEIGHT - 1) 'Blit the animation frame
+            _PUTIMAGE (Player_State.x, Player_State.y), Assets_images.invulnerability, , (xOffset, yOffset)-(xOffset + PLAYER_SHIP_WIDTH - 1, yOffset + PLAYER_SHIP_HEIGHT - 1) 'Blit the animation frame
         END IF
 
-        _SNDBAL Audio_sounds.invulnerability, (2 * (Player_state.x + Player_SHIP_WIDTH / 2) - Graphics_SCREEN_WIDTH + 1) / (Graphics_SCREEN_WIDTH - 1) 'If we are above 15 frames of animation, stop playing the invulnerability sound effect
+        _SNDBAL Audio_sounds.invulnerability, (2 * (Player_State.x + PLAYER_SHIP_WIDTH / 2) - GRAPHICS_SCREEN_WIDTH + 1) / (GRAPHICS_SCREEN_WIDTH - 1) 'If we are above 15 frames of animation, stop playing the invulnerability sound effect
     END IF
 END SUB
 
-SUB Player_UpdateShields
+SUB Player_UpdateShields ()
     DIM startTime AS _INTEGER64 'variable to store the current tick count
     DIM index AS LONG 'standard loop variable
     DIM sourceRect AS Math_Rect
 
-    IF Player_state.shields > 0 THEN 'if there is more than 0% shields left
+    IF Player_State.shields > 0 THEN 'if there is more than 0% shields left
         LINE (449, 6)-(551, 28), White, B 'draw a box for the shield indicator and set the border to white
-        LINE (450, 7)-(450 + Player_state.shields, 27), _RGB32(255 - (255 * Player_state.shields / Player_MAX_SHIELDS), 0, 255 * Player_state.shields / Player_MAX_SHIELDS), BF 'intShields is the right hand side of the rectangle, which will grow smaller as the player takes more damage
+        LINE (450, 7)-(450 + Player_State.shields, 27), _RGB32(255 - (255 * Player_State.shields / PLAYER_MAX_SHIELDS), 0, 255 * Player_State.shields / PLAYER_MAX_SHIELDS), BF 'intShields is the right hand side of the rectangle, which will grow smaller as the player takes more damage
 
         'blt the indicator rectangle to the screen
         Graphics_DrawText "Shields:", 380, 10, PaleGreen 'display some text
-        IF Player_state.shields < 25 THEN 'if the shields are less than 25% then
+        IF Player_State.shields < 25 THEN 'if the shields are less than 25% then
             _SNDLOOP Audio_sounds.alarm 'play the alarm sound effect, and loop it
-            Player_state.isAlarmActive = _TRUE 'set the alarm flag to on
+            Player_State.isAlarmActive = _TRUE 'set the alarm flag to on
         ELSE 'otherwise
             _SNDSTOP Audio_sounds.alarm 'make sure the alarm sound effect is off
-            Player_state.isAlarmActive = _FALSE 'the flag is set to off
+            Player_State.isAlarmActive = _FALSE 'the flag is set to off
         END IF
     ELSE 'The player has died
         _SNDSETPOS Audio_sounds.playerDies, 0 'set the dies wave to the beginning
         _SNDPLAY Audio_sounds.playerDies 'play the explosion sound
         _SNDSTOP Audio_sounds.alarm 'stop playing the alarm sound effect
         'setup a rectangle structure for the explosion
-        sourceRect.top = Player_state.y
-        sourceRect.bottom = sourceRect.top + Player_SHIP_HEIGHT
-        sourceRect.left = Player_state.x
-        sourceRect.right = sourceRect.left + Player_SHIP_WIDTH
+        sourceRect.t = Player_State.y
+        sourceRect.b = sourceRect.t + PLAYER_SHIP_HEIGHT
+        sourceRect.l = Player_State.x
+        sourceRect.r = sourceRect.l + PLAYER_SHIP_WIDTH
 
         Effects_CreateExplosion sourceRect, 0, _TRUE 'create an explosion where the player was
         startTime = Time_GetMilliseconds 'get the current tick count
         FOR index = 0 TO UBOUND(World_entities.enemies) 'loop through all the enemies and
-            World_entities.enemies(index).isActive = _FALSE 'the enemies no longer exist
-            World_entities.enemies(index).hasActiveFire = _FALSE 'the enemies' weapons no longer exist
+            World_Entities.enemies(index).isActive = _FALSE 'the enemies no longer exist
+            World_Entities.enemies(index).hasActiveFire = _FALSE 'the enemies' weapons no longer exist
         NEXT
         FOR index = 0 TO UBOUND(Weapon_projectiles.guidedMissiles) 'loop through all the players guided missiles
-            Weapon_projectiles.guidedMissiles(index).isActive = _FALSE 'they no longer exist
+            Weapon_Projectiles.guidedMissiles(index).isActive = _FALSE 'they no longer exist
         NEXT
         FOR index = 0 TO UBOUND(World_entities.obstacles) 'make all the obstacles non-existent
-            World_entities.obstacles(index).isActive = _FALSE 'the obstacle doesn't exist
-            World_entities.obstacles(index).hasActiveFire = _FALSE 'the obstacle hasn't fired
+            World_Entities.obstacles(index).isActive = _FALSE 'the obstacle doesn't exist
+            World_Entities.obstacles(index).hasActiveFire = _FALSE 'the obstacle hasn't fired
         NEXT
         Effects_ClearPowerUps
-        Player_state.lives = Player_state.lives - 1 'the player loses a life
-        Player_state.shields = Player_MAX_SHIELDS 'shields are at full again
+        Player_State.lives = Player_State.lives - 1 'the player loses a life
+        Player_State.shields = PLAYER_MAX_SHIELDS 'shields are at full again
 
-        Player_state.x = 300 'center the ships' X
-        Player_state.y = 300 'and Y
-        Player_state.weaponLevel = 0 'the player is back to no powerups
-        Player_state.isAlarmActive = _FALSE 'the alarm flag is set to off
-        Player_state.isBombActive = _FALSE 'the firing missle flag is set to off
+        Player_State.x = 300 'center the ships' X
+        Player_State.y = 300 'and Y
+        Player_State.weaponLevel = 0 'the player is back to no powerups
+        Player_State.isAlarmActive = _FALSE 'the alarm flag is set to off
+        Player_State.isBombActive = _FALSE 'the firing missle flag is set to off
 
         Level_progress.currentSection = Level_progress.currentSection + 30 'Set the player back a bit
         IF Level_progress.currentSection > 999 THEN Level_progress.currentSection = Level_START_SECTION 'Make sure we don't go over the limit
-        IF Player_state.lives > 0 THEN 'If the player still has lives left then
+        IF Player_State.lives > 0 THEN 'If the player still has lives left then
             DO UNTIL Time_GetMilliseconds > startTime + 2000 'Loop this for two seconds
                 CLS 'fill the back buffer with black
 
@@ -230,7 +239,7 @@ SUB Player_UpdateShields
                 World_UpdateStars 'this too
                 Effects_UpdateExplosions 'same here
                 Weapon_Update 'as well as this
-                Graphics_DrawText "Lives left:" + STR$(Player_state.lives), 275, 200, White 'display a message letting the player know how many ships are left
+                Graphics_DrawText "Lives left:" + STR$(Player_State.lives), 275, 200, White 'display a message letting the player know how many ships are left
 
                 _LIMIT Game_UPDATES_PER_SECOND ' Make sure the game doesn't get out of control
 
@@ -252,43 +261,43 @@ SUB Player_UpdateShields
 
                 _DISPLAY 'flip the front and back surfaces
             LOOP 'continues looping for three seconds
-            Graphics_FadeScreen _FALSE, Graphics_FADE_FPS, 100 'Fade the screen to black
-            Player_state.shields = Player_MAX_SHIELDS 'shields are at 100%
-            Player_state.x = 300 'reset the players X
-            Player_state.y = 300 'and Y coordinates
-            Player_state.weaponLevel = 0 'no powerups
-            Player_state.bombCount = 0 'the player has no bombs
+            Graphics_FadeScreen _FALSE, GRAPHICS_FADE_FPS, 100 'Fade the screen to black
+            Player_State.shields = PLAYER_MAX_SHIELDS 'shields are at 100%
+            Player_State.x = 300 'reset the players X
+            Player_State.y = 300 'and Y coordinates
+            Player_State.weaponLevel = 0 'no powerups
+            Player_State.bombCount = 0 'the player has no bombs
             Level_progress.currentSection = Level_START_SECTION 'start at the beginning
             Level_progress.currentLevel = 1 'level 1 starts over
-            Player_state.lives = Player_STARTING_LIVES 'the player has 3 lives left
-            World_background.isActive = _FALSE 'there is no background picture
+            Player_State.lives = PLAYER_STARTING_LIVES 'the player has 3 lives left
+            World_Background.isActive = _FALSE 'there is no background picture
             Menu_CheckHighScore 'call the sub to see if the player got a high score
             Game_isStarted = _FALSE 'the game hasn't been started
         END IF
     END IF
 END SUB
 
-SUB Player_UpdateBombs
+SUB Player_UpdateBombs ()
     STATIC bombFrame AS LONG 'Keeps track of which animation frame the bombs are one
     STATIC bombFrameCount AS LONG 'The number of game frames that elapse before advancing the animation frame
     DIM xOffset AS LONG 'Offset for the X coordinate
     DIM yOffset AS LONG 'Offset for the Y coordinate
     DIM bombIndex AS LONG 'Count variable
 
-    IF Player_state.bombCount > 0 THEN 'if the player does have a bomb
+    IF Player_State.bombCount > 0 THEN 'if the player does have a bomb
         bombFrameCount = bombFrameCount + 1 'increment the bomb frame count
 
         IF bombFrameCount = 2 THEN 'if we go through 2 game frames
             bombFrameCount = 0 'reset the bomb frame count
             bombFrame = bombFrame + 1 'increment the bomb frame
-            IF bombFrame >= __Player_BOMB_FRAMES THEN bombFrame = 0 'there are 10 frames of animation for the bomb, if the count reaches the end of the number of frames, reset it to the first frame
+            IF bombFrame >= __PLAYER_BOMB_FRAMES THEN bombFrame = 0 'there are 10 frames of animation for the bomb, if the count reaches the end of the number of frames, reset it to the first frame
         END IF
 
-        xOffset = (bombFrame MOD 4) * __Player_BOMB_WIDTH 'Calculate the left of the rectangle
-        yOffset = (bombFrame \ 4) * __Player_BOMB_HEIGHT 'Calculate the top of the rectangle
+        xOffset = (bombFrame MOD 4) * __PLAYER_BOMB_WIDTH 'Calculate the left of the rectangle
+        yOffset = (bombFrame \ 4) * __PLAYER_BOMB_HEIGHT 'Calculate the top of the rectangle
 
-        FOR bombIndex = 1 TO Player_state.bombCount 'loop through the number of bombs the player has
-            _PUTIMAGE (250 + (bombIndex * __Player_BOMB_WIDTH), 5), Assets_images.bomb, , (xOffset, yOffset)-(xOffset + __Player_BOMB_WIDTH - 1, yOffset + __Player_BOMB_HEIGHT - 1) 'draw as many bombs as the player has
+        FOR bombIndex = 1 TO Player_State.bombCount 'loop through the number of bombs the player has
+            _PUTIMAGE (250 + (bombIndex * __PLAYER_BOMB_WIDTH), 5), Assets_images.bomb, , (xOffset, yOffset)-(xOffset + __PLAYER_BOMB_WIDTH - 1, yOffset + __PLAYER_BOMB_HEIGHT - 1) 'draw as many bombs as the player has
         NEXT
     END IF
 END SUB

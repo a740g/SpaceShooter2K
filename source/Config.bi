@@ -3,10 +3,11 @@
 ' Copyright (c) 2026 Samuel Gomes
 ' Copyright (c) 2000 Adam "Gollum" Lonnberg
 '-----------------------------------------------------------------------------------------------------------------------
+
 $INCLUDEONCE
 
-CONST Config_HIGH_SCORE_COUNT = 10 ' Number of high scores
-CONST Config_HIGH_SCORE_NAME_LENGTH = 14 ' The max length of the name in a high score
+CONST CONFIG_HIGH_SCORE_COUNT& = 10& ' Number of high scores
+CONST CONFIG_HIGH_SCORE_NAME_LENGTH& = 14& ' The max length of the name in a high score
 
 TYPE Config_HighScore
     text AS STRING
@@ -17,10 +18,10 @@ TYPE Config_ProfileData
     showFrameRate AS _BYTE
     joystickEnabled AS _BYTE
     midiEnabled AS _BYTE
-    highScores(0 TO Config_HIGH_SCORE_COUNT - 1) _STATIC AS Config_HighScore
+    highScores(0 TO Config_HIGH_SCORE_COUNT - 1) AS Config_HighScore
 END TYPE
 
-DIM SHARED Config_profile AS Config_ProfileData
+DIM SHARED Config_Profile AS Config_ProfileData
 
-DECLARE SUB Config_Load
-DECLARE SUB Config_Save
+DECLARE SUB Config_Load ()
+DECLARE SUB Config_Save ()

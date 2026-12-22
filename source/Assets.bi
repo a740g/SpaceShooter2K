@@ -3,9 +3,10 @@
 ' Copyright (c) 2026 Samuel Gomes
 ' Copyright (c) 2000 Adam "Gollum" Lonnberg
 '-----------------------------------------------------------------------------------------------------------------------
+
 $INCLUDEONCE
 
-CONST Assets_TRANSPARENT_COLOR~& = _RGB32(208, 2, 178) ' transparent color used in all GIF images assets
+CONST ASSETS_TRANSPARENT_COLOR~& = _RGB32(208, 2, 178) ' transparent color used in all GIF images assets
 
 TYPE Assets_ImageHandles
     ship AS LONG
@@ -18,15 +19,15 @@ TYPE Assets_ImageHandles
     powerUp AS LONG
     title AS LONG
     hit AS LONG
-    backgrounds(0 TO 7) _STATIC AS LONG
-    enemies(0 TO 13) _STATIC AS LONG
-    explosions(0 TO 1) _STATIC AS LONG
-    obstacles(0 TO 40) _STATIC AS LONG
+    backgrounds(0 TO 7) AS LONG
+    enemies(0 TO 13) AS LONG
+    explosions(0 TO 1) AS LONG
+    obstacles(0 TO 40) AS LONG
     bomb AS LONG
     invulnerability AS LONG
 END TYPE
 
-DIM SHARED Assets_images AS Assets_ImageHandles
+DIM SHARED Assets_Images AS Assets_ImageHandles
 
-DECLARE SUB Assets_Load
-DECLARE SUB Assets_Unload
+DECLARE SUB Assets_Load ()
+DECLARE SUB Assets_Unload ()

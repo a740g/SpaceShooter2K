@@ -1,9 +1,12 @@
 '-----------------------------------------------------------------------------------------------------------------------
-' Math - Random integer generation
+' Math - Game-related math routines
 ' Copyright (c) 2026 Samuel Gomes
 ' Copyright (c) 2000 Adam "Gollum" Lonnberg
 '-----------------------------------------------------------------------------------------------------------------------
+
 $INCLUDEONCE
+
+'$INCLUDE:'Math.bi'
 
 ' Returns a random integer between minimum and maximum (inclusive).
 FUNCTION Math_GetRandomBetween (minimum AS LONG, maximum AS LONG) AS LONG
@@ -11,5 +14,5 @@ FUNCTION Math_GetRandomBetween (minimum AS LONG, maximum AS LONG) AS LONG
 END FUNCTION
 
 FUNCTION Math_CheckRectIntersection (firstRect AS Math_Rect, secondRect AS Math_Rect) AS _BYTE
-    Math_CheckRectIntersection = firstRect.left <= secondRect.right _ANDALSO secondRect.left <= firstRect.right _ANDALSO firstRect.top <= secondRect.bottom _ANDALSO secondRect.top <= firstRect.bottom
+    Math_CheckRectIntersection = firstRect.l <= secondRect.r _ANDALSO secondRect.l <= firstRect.r _ANDALSO firstRect.t <= secondRect.b _ANDALSO secondRect.t <= firstRect.b
 END FUNCTION

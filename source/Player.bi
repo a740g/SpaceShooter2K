@@ -3,15 +3,16 @@
 ' Copyright (c) 2026 Samuel Gomes
 ' Copyright (c) 2000 Adam "Gollum" Lonnberg
 '-----------------------------------------------------------------------------------------------------------------------
+
 $INCLUDEONCE
 
-CONST Player_SHIP_WIDTH = 35 'Width of the players ship
-CONST Player_SHIP_HEIGHT = 60 'Height of the players ship
-CONST Player_MAX_X_VELOCITY = 3 ' Maximum horizontal velocity
-CONST Player_ACCELERATION = 0.7 'Rate at which the velocity changes
-CONST Player_MAX_SHIELDS = 100 ' Maximum shield value
-CONST Player_MAX_BOMBS& = 4& ' Maximum number of bombs
-CONST Player_STARTING_LIVES = 3 ' Number lives we start with
+CONST PLAYER_SHIP_WIDTH& = 35& 'Width of the players ship
+CONST PLAYER_SHIP_HEIGHT& = 60& 'Height of the players ship
+CONST PLAYER_MAX_X_VELOCITY = 3 ' Maximum horizontal velocity
+CONST PLAYER_ACCELERATION! = 0.7! 'Rate at which the velocity changes
+CONST PLAYER_MAX_SHIELDS& = 100& ' Maximum shield value
+CONST PLAYER_MAX_BOMBS& = 4& ' Maximum number of bombs
+CONST PLAYER_STARTING_LIVES& = 3& ' Number lives we start with
 
 TYPE Player
     weaponLevel AS _UNSIGNED _BYTE 'Determines how many levels of power-ups the player has
@@ -29,11 +30,11 @@ TYPE Player
     score AS LONG
 END TYPE
 
-DIM SHARED Player_state AS Player
+DIM SHARED Player_State AS Player
 
-DECLARE SUB Player_Initialize
-DECLARE SUB Player_UpdateExtraLife
-DECLARE SUB Player_UpdateShip
-DECLARE SUB Player_UpdateInvulnerability
-DECLARE SUB Player_UpdateShields
-DECLARE SUB Player_UpdateBombs
+DECLARE SUB Player_Initialize ()
+DECLARE SUB Player_UpdateExtraLife ()
+DECLARE SUB Player_UpdateShip ()
+DECLARE SUB Player_UpdateInvulnerability ()
+DECLARE SUB Player_UpdateShields ()
+DECLARE SUB Player_UpdateBombs ()

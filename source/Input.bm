@@ -3,12 +3,20 @@
 ' Copyright (c) 2026 Samuel Gomes
 ' Copyright (c) 2000 Adam "Gollum" Lonnberg
 '-----------------------------------------------------------------------------------------------------------------------
+
 $INCLUDEONCE
 
-FUNCTION Input_Poll AS _BYTE
+'$INCLUDE:'Input.bi'
+'$INCLUDE:'Audio.bi'
+'$INCLUDE:'Game.bi'
+'$INCLUDE:'Graphics.bi'
+'$INCLUDE:'Menu.bi'
+'$INCLUDE:'Weapon.bi'
+
+FUNCTION Input_Poll () AS _BYTE
     DIM remainingInvulnerabilityTime AS _INTEGER64
 
-    IF Game_isStarted _ANDALSO NOT Menu_IsEnteringName THEN 'if the game has started and we aren't getting input for high scores from the regular form key press events
+    IF Game_IsStarted _ANDALSO NOT Menu_IsEnteringName THEN 'if the game has started and we aren't getting input for high scores from the regular form key press events
 
         'Keyboard
         IF _KEYDOWN(_KEY_UP) THEN 'if the up arrow is down
@@ -39,10 +47,10 @@ FUNCTION Input_Poll AS _BYTE
 
         IF isEscapePressed _ORELSE _KEYDOWN(_KEY_BACKSPACE) THEN 'if the backspace key is pressed
             IF Player_state.isInvulnerable THEN 'if the ship is invulnerable
-                _SNDSTOP Audio_sounds.invulnerability 'stop playing the invulnerability sound
+                _SNDSTOP Audio_Sounds.invulnerability 'stop playing the invulnerability sound
                 remainingInvulnerabilityTime = Player_state.invulnerableUntil - Time_GetMilliseconds 'capture the current time so the player doesn't lose the amount of time he has left to be invulnerable
             END IF
-            IF Player_state.isAlarmActive THEN _SNDSTOP Audio_sounds.alarm 'if the low shield alarm is playing, stop that
+            IF Player_state.isAlarmActive THEN _SNDSTOP Audio_Sounds.alarm 'if the low shield alarm is playing, stop that
             ' pause music
             Audio_PauseMusic _TRUE
 
@@ -76,11 +84,11 @@ FUNCTION Input_Poll AS _BYTE
             Audio_PauseMusic _FALSE
 
             IF Player_state.isInvulnerable THEN 'if the ship was invulnerable
-                _SNDLOOP Audio_sounds.invulnerability 'start the invulenrability wave again
+                _SNDLOOP Audio_Sounds.invulnerability 'start the invulenrability wave again
                 Player_state.invulnerableUntil = remainingInvulnerabilityTime + Time_GetMilliseconds 'the amount of time the player had left is restored
             END IF
             IF Player_state.isAlarmActive THEN 'if the low shield alarm was playing
-                _SNDLOOP Audio_sounds.alarm 'start it again
+                _SNDLOOP Audio_Sounds.alarm 'start it again
             END IF
         END IF
     ELSE 'The game has not started yet
@@ -104,7 +112,7 @@ FUNCTION Input_Poll AS _BYTE
             ELSE 'otherwise
                 Config_profile.joystickEnabled = _TRUE 'turn it on
             END IF
-        ELSEIF (keyCode = ASC("m") _ORELSE keyCode = ASC("M")) _ANDALSO NOT Game_isStarted THEN
+        ELSEIF (keyCode = ASC("m") _ORELSE keyCode = ASC("M")) _ANDALSO NOT Game_IsStarted THEN
             'if the M key is pressed, and the game has not started
             IF Config_profile.midiEnabled THEN 'if midi is enabled
                 Audio_PlayMusic _STR_EMPTY 'stop playing any midi
@@ -119,7 +127,7 @@ FUNCTION Input_Poll AS _BYTE
     END IF
 END FUNCTION
 
-SUB Input_Clear
+SUB Input_Clear ()
     WHILE _MOUSEINPUT
     WEND
     _KEYCLEAR

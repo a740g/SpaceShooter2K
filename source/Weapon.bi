@@ -3,11 +3,12 @@
 ' Copyright (c) 2026 Samuel Gomes
 ' Copyright (c) 2000 Adam "Gollum" Lonnberg
 '-----------------------------------------------------------------------------------------------------------------------
+
 $INCLUDEONCE
 
-CONST Weapon_LASER_2_WIDTH = 8 'Width of the stage 2 laser fire
-CONST Weapon_LASER_2_HEIGHT = 8 'Height of the stage 2 laser fire
-CONST Weapon_MISSILE_SIZE = 4 'The width and height of the missile
+CONST WEAPON_LASER_2_WIDTH = 8 'Width of the stage 2 laser fire
+CONST WEAPON_LASER_2_HEIGHT = 8 'Height of the stage 2 laser fire
+CONST WEAPON_MISSILE_SIZE = 4 'The width and height of the missile
 
 TYPE Weapon_Projectile
     x AS SINGLE 'X position of the weapon
@@ -24,16 +25,16 @@ TYPE Weapon_Projectile
 END TYPE
 
 TYPE Weapon_ProjectilePool
-    laser1Shots(0 TO 14) _STATIC AS Weapon_Projectile
-    laser2RightShots(0 TO 6) _STATIC AS Weapon_Projectile
-    laser2LeftShots(0 TO 6) _STATIC AS Weapon_Projectile
-    laser3Shots(0 TO 2) _STATIC AS Weapon_Projectile
-    guidedMissiles(0 TO 2) _STATIC AS Weapon_Projectile
+    laser1Shots(0 TO 14) AS Weapon_Projectile
+    laser2RightShots(0 TO 6) AS Weapon_Projectile
+    laser2LeftShots(0 TO 6) AS Weapon_Projectile
+    laser3Shots(0 TO 2) AS Weapon_Projectile
+    guidedMissiles(0 TO 2) AS Weapon_Projectile
 END TYPE
 
-DIM SHARED Weapon_projectiles AS Weapon_ProjectilePool
+DIM SHARED Weapon_Projectiles AS Weapon_ProjectilePool
 
-DECLARE SUB Weapon_Initialize
-DECLARE SUB Weapon_Fire
-DECLARE SUB Weapon_Update
-DECLARE SUB Weapon_FireBomb
+DECLARE SUB Weapon_Initialize ()
+DECLARE SUB Weapon_Fire ()
+DECLARE SUB Weapon_Update ()
+DECLARE SUB Weapon_FireBomb ()

@@ -1,9 +1,12 @@
 '-----------------------------------------------------------------------------------------------------------------------
-' Graphics - Image loading and screen fading
+' Graphics - Convenience graphics routines
 ' Copyright (c) 2026 Samuel Gomes
 ' Copyright (c) 2000 Adam "Gollum" Lonnberg
 '-----------------------------------------------------------------------------------------------------------------------
+
 $INCLUDEONCE
+
+'$INCLUDE:'Graphics.bi'
 
 ' Fades the current destination image to or from black.
 SUB Graphics_FadeScreen (fadeIn AS _BYTE, framesPerSecond AS _UNSIGNED INTEGER, stopPercent AS _BYTE)
@@ -48,7 +51,7 @@ END FUNCTION
 SUB Graphics_DrawCenteredText (text AS STRING, y AS LONG, textColor AS _UNSIGNED LONG)
     $CHECKING:OFF
     COLOR textColor
-    _PRINTSTRING ((Graphics_SCREEN_WIDTH \ 2) - (_UPRINTWIDTH(text) \ 2), y), text
+    _PRINTSTRING ((GRAPHICS_SCREEN_WIDTH \ 2) - (_UPRINTWIDTH(text) \ 2), y), text
     $CHECKING:ON
 END SUB
 

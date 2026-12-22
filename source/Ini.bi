@@ -3,6 +3,7 @@
 ' Copyright (c) 2026 Samuel Gomes
 ' Copyright (c) 2022 Fellippe Heitor
 '-----------------------------------------------------------------------------------------------------------------------
+
 $INCLUDEONCE
 
 DECLARE FUNCTION Ini_ReadSetting (fileName AS STRING, sectionName AS STRING, keyName AS STRING) AS STRING
