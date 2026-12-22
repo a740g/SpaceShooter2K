@@ -1,0 +1,187 @@
+'-----------------------------------------------------------------------------------------------------------------------
+' Effects - Power-ups, hit flashes and explosions
+' Copyright (c) 2026 Samuel Gomes
+' Copyright (c) 2000 Adam "Gollum" Lonnberg
+'-----------------------------------------------------------------------------------------------------------------------
+$INCLUDEONCE
+
+CONST __Effects_HIT_WIDTH& = 8&
+CONST __Effects_HIT_HEIGHT& = 8&
+CONST __Effects_HIT_LAST_FRAME~& = 5~&
+CONST __Effects_EXPLOSION_WIDTH& = 120&
+CONST __Effects_EXPLOSION_HEIGHT& = 120&
+CONST __Effects_EXPLOSION_LAST_FRAME~%% = 19~%%
+CONST __Effects_KILLS_PER_POWER_UP& = 25&
+
+TYPE __Effects_Hit
+    x AS SINGLE
+    y AS SINGLE
+    frame AS _UNSIGNED LONG
+    isActive AS _BYTE
+END TYPE
+
+TYPE __Effects_Explosion
+    x AS SINGLE
+    y AS SINGLE
+    frame AS _UNSIGNED _BYTE
+    explosionType AS _UNSIGNED _BYTE
+    isActive AS _BYTE
+END TYPE
+
+TYPE __Effects_AnimationPool
+    hits(0 TO 19) _STATIC AS __Effects_Hit
+    explosions(0 TO 80) _STATIC AS __Effects_Explosion
+END TYPE
+
+DIM SHARED __Effects_animations AS __Effects_AnimationPool
+DIM SHARED __Effects_enemiesSincePowerUp AS LONG
+
+SUB Effects_UpdatePowerUps (spawnPowerUp AS _BYTE) ' Optional CreatePowerup As Boolean
+    STATIC frameDelayCount AS _UNSIGNED _BYTE 'counter to advance the animation frames
+    STATIC animationFrame AS _UNSIGNED _BYTE 'holds which animation frame we are on
+    DIM randomNumber AS LONG 'variable to hold a random number
+    DIM frameOffset AS _UNSIGNED _BYTE 'offset for animation frames
+    DIM powerUpIndex AS LONG 'standard count integer
+
+    IF spawnPowerUp THEN 'If there it is time to create a power-up
+        powerUpIndex = 0 'reset the count variable
+        DO WHILE Effects_powerUps(powerUpIndex).isActive 'find an empty power up index
+            powerUpIndex = powerUpIndex + 1 'increment the count
+        LOOP
+        IF powerUpIndex < UBOUND(Effects_powerUps) THEN 'if there was an empty spot found
+            randomNumber = Math_GetRandomBetween(0, 899) 'Create a random number to see which power up
+            IF randomNumber <= 400 THEN 'see what value the random number is
+                Effects_powerUps(powerUpIndex).kind = Effects_POWER_UP_SHIELD 'make it a shield powerup
+            ELSEIF randomNumber > 400 _ANDALSO randomNumber < 600 THEN
+                Effects_powerUps(powerUpIndex).kind = Effects_POWER_UP_WEAPON 'make it a weapon powerup
+            ELSEIF randomNumber >= 600 _ANDALSO randomNumber < 800 THEN
+                Effects_powerUps(powerUpIndex).kind = Effects_POWER_UP_BOMB 'make it a bomb powerup
+            ELSEIF randomNumber >= 800 _ANDALSO randomNumber < 900 THEN
+                Effects_powerUps(powerUpIndex).kind = Effects_POWER_UP_INVULNERABILITY 'Make it an invulnerability powerup
+            END IF
+            Effects_powerUps(powerUpIndex).x = Math_GetRandomBetween(0, Graphics_SCREEN_WIDTH - Effects_POWER_UP_WIDTH - 1) 'Create the power-up, and set a random X position
+            Effects_powerUps(powerUpIndex).y = 0 'Make the power-up start at the top of the screen
+            Effects_powerUps(powerUpIndex).isActive = _TRUE 'The power up now exists
+        END IF
+    END IF
+
+    FOR powerUpIndex = 0 TO UBOUND(Effects_powerUps) 'loop through all power ups
+        IF Effects_powerUps(powerUpIndex).isActive THEN 'if a power up exists
+            IF frameDelayCount > 3 THEN 'if it is time to increment the animation frame
+                IF animationFrame = 0 THEN 'if it is frame 0
+                    animationFrame = 1 'switch to frame 1
+                ELSE 'otherwise
+                    animationFrame = 0 'switch to frame 0
+                END IF
+                frameDelayCount = 0 'reset the frame advance count to 0
+            ELSE
+                frameDelayCount = frameDelayCount + 1 'otherwise, increment the advance frame counter by 1
+            END IF
+
+            frameOffset = (Effects_POWER_UP_WIDTH * animationFrame) + Effects_powerUps(powerUpIndex).kind 'determine the offset for the surfces rectangle
+
+            IF Effects_powerUps(powerUpIndex).y >= Graphics_SCREEN_HEIGHT THEN 'If the power-up goes off screen,
+                Effects_powerUps(powerUpIndex).isActive = _FALSE 'destroy it
+            ELSEIF Effects_powerUps(powerUpIndex).y + Effects_POWER_UP_HEIGHT > 0 THEN ' Only render if onscreen
+                _PUTIMAGE (Effects_powerUps(powerUpIndex).x, Effects_powerUps(powerUpIndex).y), Assets_images.powerUp, , (frameOffset, 0)-(frameOffset + Effects_POWER_UP_WIDTH - 1, Effects_POWER_UP_HEIGHT - 1) 'otherwise, blit it to the back buffer,
+            END IF
+
+            Effects_powerUps(powerUpIndex).y = Effects_powerUps(powerUpIndex).y + 1.25 'and increment its' Y position
+        END IF
+    NEXT
+END SUB
+
+SUB Effects_CreateExplosion (bounds AS Math_Rect, explosionType AS _UNSIGNED _BYTE, skipScoreCredit AS _BYTE) ' Optional NoCredit As Boolean = False
+    DIM explosionIndex AS LONG 'Standard count variable
+
+    IF NOT skipScoreCredit THEN 'If the NoCredit flag is not set
+        __Effects_enemiesSincePowerUp = __Effects_enemiesSincePowerUp + 1 'The number of enemies the player has killed that count toward a powerup being triggered is incremented
+        Level_progress.enemiesDestroyed = Level_progress.enemiesDestroyed + 1 'The total number of enemies the player has killed is incremented
+        IF __Effects_enemiesSincePowerUp = __Effects_KILLS_PER_POWER_UP THEN 'If the number of enemies the player has killed exceeds 25, then
+            __Effects_enemiesSincePowerUp = 0 'Reset the enemies killed power up trigger count to 0
+            Effects_UpdatePowerUps _TRUE 'Trigger a powerup
+        END IF
+    END IF
+
+    FOR explosionIndex = 0 TO UBOUND(__Effects_animations.explosions) 'loop through the whole explosion array
+        IF NOT __Effects_animations.explosions(explosionIndex).isActive THEN 'if we find an empty array element
+            __Effects_animations.explosions(explosionIndex).explosionType = explosionType 'Set the explosion type to the enemys'
+            __Effects_animations.explosions(explosionIndex).isActive = _TRUE 'this array element now exists
+            __Effects_animations.explosions(explosionIndex).frame = 0 'set its' frame to the first one
+            __Effects_animations.explosions(explosionIndex).x = (((bounds.right - bounds.left) \ 2) + bounds.left) - (__Effects_EXPLOSION_WIDTH \ 2) 'assign it the center of the object, at the edge
+            __Effects_animations.explosions(explosionIndex).y = (((bounds.bottom - bounds.top) \ 2) + bounds.top) - (__Effects_EXPLOSION_HEIGHT \ 2) 'assign it the center of the object, along the edge
+            EXIT SUB
+        END IF
+    NEXT
+END SUB
+
+SUB Effects_UpdateExplosions
+    DIM explosionIndex AS LONG 'count variable
+    DIM xOffset AS LONG 'X offset of the animation frame
+    DIM yOffset AS LONG 'Y offset of the animation frame
+
+    FOR explosionIndex = 0 TO UBOUND(__Effects_animations.explosions) 'Loop through all explosions
+        IF __Effects_animations.explosions(explosionIndex).isActive THEN 'If this explosion exists then
+
+            xOffset = (__Effects_animations.explosions(explosionIndex).frame MOD 4) * __Effects_EXPLOSION_WIDTH 'Calculate the left of the rectangle
+            yOffset = (__Effects_animations.explosions(explosionIndex).frame \ 4) * __Effects_EXPLOSION_HEIGHT 'Calculate the top of the rectangle
+
+            _PUTIMAGE (__Effects_animations.explosions(explosionIndex).x, __Effects_animations.explosions(explosionIndex).y), Assets_images.explosions(__Effects_animations.explosions(explosionIndex).explosionType), , (xOffset, yOffset)-(xOffset + __Effects_EXPLOSION_WIDTH - 1, yOffset + __Effects_EXPLOSION_HEIGHT - 1) 'Blit the explosion frame to the screen
+
+            __Effects_animations.explosions(explosionIndex).frame = __Effects_animations.explosions(explosionIndex).frame + 1 'Increment the frame the explosion is on
+            IF __Effects_animations.explosions(explosionIndex).frame > __Effects_EXPLOSION_LAST_FRAME THEN 'If the animation frame goes beyond the number of frames the that the explosion has
+                __Effects_animations.explosions(explosionIndex).frame = 0 'Reset the frame to the first one
+                __Effects_animations.explosions(explosionIndex).isActive = _FALSE 'The explosion no longer exists
+            END IF
+        END IF
+    NEXT
+END SUB
+
+SUB Effects_UpdateHits (spawnHit AS _BYTE, x AS LONG, y AS LONG) ' Optional NewHit As Boolean = False, Optional x As Long, Optional y As Long
+    DIM hitIndex AS LONG 'Count variable
+
+    IF spawnHit THEN 'If this is a new hit
+        FOR hitIndex = 0 TO UBOUND(__Effects_animations.hits) 'Loop through the hit array
+            IF NOT __Effects_animations.hits(hitIndex).isActive THEN 'If we find a spot that is free
+                'Add in the coordinates of the new hit
+                __Effects_animations.hits(hitIndex).isActive = _TRUE 'This hit now exists
+                __Effects_animations.hits(hitIndex).x = x - 2 'Center the x if the hit
+                __Effects_animations.hits(hitIndex).y = y 'The Y of the hit
+
+                _SNDPLAYCOPY Audio_sounds.noHit, , (2 * (__Effects_animations.hits(hitIndex).x + 1) - Graphics_SCREEN_WIDTH + 1) / (Graphics_SCREEN_WIDTH - 1) 'Play the sound effect
+
+                EXIT FOR
+            END IF
+        NEXT
+    ELSE 'Otherwise, if this is updating an existing hit
+        FOR hitIndex = 0 TO UBOUND(__Effects_animations.hits) 'Loop through the hit array
+            IF __Effects_animations.hits(hitIndex).isActive THEN 'If this hit exists
+                IF __Effects_animations.hits(hitIndex).frame > __Effects_HIT_LAST_FRAME THEN
+                    'If the current frame is larger than the number of frames the hit animation has
+                    __Effects_animations.hits(hitIndex).isActive = _FALSE 'The hit no longer exists
+                    __Effects_animations.hits(hitIndex).frame = 0 'Set the frame of the hit to 0
+                ELSE 'Otherwise, the hit animation frame needs to be displayed
+                    IF __Effects_animations.hits(hitIndex).x > 0 _ANDALSO __Effects_animations.hits(hitIndex).x < (Graphics_SCREEN_WIDTH - __Effects_HIT_WIDTH) _ANDALSO __Effects_animations.hits(hitIndex).y > 0 _ANDALSO __Effects_animations.hits(hitIndex).y < (Graphics_SCREEN_HEIGHT - __Effects_HIT_HEIGHT) THEN
+                        'If the hit is on screen
+                        _PUTIMAGE (__Effects_animations.hits(hitIndex).x, __Effects_animations.hits(hitIndex).y), Assets_images.hit 'blit the hit to the screen
+                    END IF
+                    __Effects_animations.hits(hitIndex).frame = __Effects_animations.hits(hitIndex).frame + 1 'increment the animation
+                END IF
+            END IF
+        NEXT
+    END IF
+END SUB
+
+SUB Effects_ClearPowerUps
+    DIM index AS LONG
+    FOR index = 0 TO UBOUND(Effects_powerUps)
+        Effects_powerUps(index).isActive = _FALSE
+    NEXT
+END SUB
+
+SUB Effects_ClearExplosions
+    DIM index AS LONG
+    FOR index = 0 TO UBOUND(__Effects_animations.explosions)
+        __Effects_animations.explosions(index).isActive = _FALSE
+    NEXT
+END SUB

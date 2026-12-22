@@ -1,0 +1,365 @@
+'-----------------------------------------------------------------------------------------------------------------------
+' Weapon - Laser fire, guided missiles and bombs
+' Copyright (c) 2026 Samuel Gomes
+' Copyright (c) 2000 Adam "Gollum" Lonnberg
+'-----------------------------------------------------------------------------------------------------------------------
+$INCLUDEONCE
+
+CONST __Weapon_LASER_SPEED = 9.5 'Speed of the laser fire
+CONST __Weapon_LASER_1_WIDTH = 4 'Width of the stage 1 laser fire
+CONST __Weapon_LASER_1_HEIGHT = 8 'Height of the stage 1 laser fire
+CONST __Weapon_LASER_3_HEIGHT = 5 'Height of the stage 3 laser fire
+CONST __Weapon_LASER_3_WIDTH = 17 'Width of the stage 3 laser fire
+CONST __Weapon_MAX_MISSILE_VELOCITY = 3.1 'The maximum rate a missile can go
+
+SUB Weapon_Initialize
+    DIM index AS LONG
+
+    FOR index = 0 TO UBOUND(Weapon_projectiles.laser1Shots)
+        Weapon_projectiles.laser1Shots(index).isActive = _FALSE
+        Weapon_projectiles.laser1Shots(index).width = __Weapon_LASER_1_WIDTH
+        Weapon_projectiles.laser1Shots(index).height = __Weapon_LASER_1_HEIGHT
+    NEXT
+
+    FOR index = 0 TO UBOUND(Weapon_projectiles.laser2RightShots)
+        Weapon_projectiles.laser2RightShots(index).isActive = _FALSE
+        Weapon_projectiles.laser2RightShots(index).width = Weapon_LASER_2_WIDTH
+        Weapon_projectiles.laser2RightShots(index).height = Weapon_LASER_2_HEIGHT
+    NEXT
+
+    FOR index = 0 TO UBOUND(Weapon_projectiles.laser2LeftShots)
+        Weapon_projectiles.laser2LeftShots(index).isActive = _FALSE
+        Weapon_projectiles.laser2LeftShots(index).width = Weapon_LASER_2_WIDTH
+        Weapon_projectiles.laser2LeftShots(index).height = Weapon_LASER_2_HEIGHT
+    NEXT
+
+    FOR index = 0 TO UBOUND(Weapon_projectiles.laser3Shots)
+        Weapon_projectiles.laser3Shots(index).isActive = _FALSE
+        Weapon_projectiles.laser3Shots(index).width = __Weapon_LASER_3_WIDTH
+        Weapon_projectiles.laser3Shots(index).height = __Weapon_LASER_3_HEIGHT
+    NEXT
+END SUB
+
+SUB Weapon_Fire
+    STATIC laser1Counter AS _UNSIGNED _BYTE 'variable to hold the number of times this sub has been called to determine if it is time to let another laser be created
+    STATIC guidedMissileCounter AS _UNSIGNED _BYTE 'variable to hold the number of times this sub has been called to determine if it is time to let another guided missile be created
+    STATIC laser2Counter AS _UNSIGNED _BYTE 'variable to hold the number of times this sub has been called to determine if it is time to let another level2 laser (left side) be created
+    STATIC laser3Counter AS _UNSIGNED _BYTE 'variable to hold the number of times this sub has been called to determine if it is time to let another level2 laser (right side) be created
+    DIM projectileIndex AS LONG 'Standard count variable for loops
+
+    'Stage 1 laser
+    projectileIndex = 0 'reset the count loop variable
+    laser1Counter = laser1Counter + 1 'increment the number of lasers by 1
+    IF laser1Counter = 5 THEN 'if we have looped through the sub 5 times
+        DO UNTIL projectileIndex > UBOUND(Weapon_projectiles.laser1Shots) ' Search the laser pool.
+            IF NOT Weapon_projectiles.laser1Shots(projectileIndex).isActive THEN 'and see if there is an empty slot, and if there is
+                'create a new laser description
+                Weapon_projectiles.laser1Shots(projectileIndex).isActive = _TRUE 'the laser exists
+                Weapon_projectiles.laser1Shots(projectileIndex).x = Player_state.x + Player_SHIP_WIDTH \ 2 - __Weapon_LASER_1_WIDTH \ 2
+                'center the laser fire
+                Weapon_projectiles.laser1Shots(projectileIndex).y = Player_state.y 'the laser starts at the same Y as the ship
+                Weapon_projectiles.laser1Shots(projectileIndex).damage = 1 'the amount of damage this laser does
+
+                _SNDSETPOS Audio_sounds.laser1, 0 'set the position of the buffer to 0
+                _SNDBAL Audio_sounds.laser1, (2 * (Player_state.x + Player_SHIP_WIDTH / 2) - Graphics_SCREEN_WIDTH + 1) / (Graphics_SCREEN_WIDTH - 1) 'pan the sound according to the ships location
+                _SNDPLAY Audio_sounds.laser1 'play the laser sound
+
+                EXIT DO 'exit the do loop
+            END IF
+            projectileIndex = projectileIndex + 1 'incrementing the count
+        LOOP 'loop until we find an empty slot
+        laser1Counter = 0 'reset the counter to 0
+    END IF
+
+    IF Player_state.weaponLevel > 0 THEN 'Guided missiles
+        projectileIndex = 0 'reset the count variable
+        guidedMissileCounter = guidedMissileCounter + 1 'increment the counter
+        IF guidedMissileCounter = 20 THEN 'if we called the sub 20 times, then
+            DO UNTIL projectileIndex > UBOUND(Weapon_projectiles.guidedMissiles) 'loop through all the guided missile types
+                IF NOT Weapon_projectiles.guidedMissiles(projectileIndex).isActive THEN 'if we find an empty slot
+                    'create a new guided missile
+                    Weapon_projectiles.guidedMissiles(projectileIndex).isActive = _TRUE 'the guided missile exists
+                    Weapon_projectiles.guidedMissiles(projectileIndex).x = Player_state.x + Player_SHIP_WIDTH \ 2 - Weapon_MISSILE_SIZE \ 2 'center the x coordinate
+                    Weapon_projectiles.guidedMissiles(projectileIndex).y = Player_state.y + Player_SHIP_HEIGHT \ 2 - Weapon_MISSILE_SIZE \ 2 'center the y coordinate
+                    Weapon_projectiles.guidedMissiles(projectileIndex).velocityX = 0 'set the velocity to 0
+                    Weapon_projectiles.guidedMissiles(projectileIndex).velocityY = -4.5 'set the y velocity to 4.5 pixels every frame
+                    Weapon_projectiles.guidedMissiles(projectileIndex).damage = 3 'the guided missile does 3 points of damage
+                    EXIT DO 'exit the do loop
+                END IF
+                projectileIndex = projectileIndex + 1 'increment the count
+            LOOP
+            guidedMissileCounter = 0 'reset the guided missile counter
+        END IF
+    END IF
+
+    'The rest of the weapons are handled in just about the same manner as these were. You should be able to find
+    'the similarities and figure out what is going on from there.
+
+    IF Player_state.weaponLevel > 1 THEN 'Stage 2 lasers, this weapon shoots lasers diagonally from the ship
+        projectileIndex = 0
+        laser2Counter = laser2Counter + 1
+        IF laser2Counter > 15 THEN
+            laser2Counter = 0
+            DO UNTIL projectileIndex > UBOUND(Weapon_projectiles.laser2RightShots)
+                IF NOT Weapon_projectiles.laser2RightShots(projectileIndex).isActive THEN
+                    Weapon_projectiles.laser2RightShots(projectileIndex).isActive = _TRUE
+                    Weapon_projectiles.laser2RightShots(projectileIndex).x = (Player_state.x + Player_SHIP_WIDTH) - 15
+                    Weapon_projectiles.laser2RightShots(projectileIndex).y = Player_state.y + 14
+                    Weapon_projectiles.laser2RightShots(projectileIndex).velocityX = 0 + (__Weapon_LASER_SPEED - 4)
+                    Weapon_projectiles.laser2RightShots(projectileIndex).velocityY = 0 - __Weapon_LASER_SPEED
+                    Weapon_projectiles.laser2RightShots(projectileIndex).damage = 1
+
+                    _SNDPLAYCOPY Audio_sounds.laser2, , (2 * (Player_state.x + Player_SHIP_WIDTH / 2) - Graphics_SCREEN_WIDTH + 1) / (Graphics_SCREEN_WIDTH - 1)
+
+                    EXIT DO
+                END IF
+                projectileIndex = projectileIndex + 1
+            LOOP
+
+            DO UNTIL projectileIndex > UBOUND(Weapon_projectiles.laser2LeftShots)
+                IF NOT Weapon_projectiles.laser2LeftShots(projectileIndex).isActive THEN
+                    Weapon_projectiles.laser2LeftShots(projectileIndex).isActive = _TRUE
+                    Weapon_projectiles.laser2LeftShots(projectileIndex).x = Player_state.x + 5
+                    Weapon_projectiles.laser2LeftShots(projectileIndex).y = Player_state.y + 14
+                    Weapon_projectiles.laser2LeftShots(projectileIndex).velocityX = 0 - (__Weapon_LASER_SPEED - 4)
+                    Weapon_projectiles.laser2LeftShots(projectileIndex).velocityY = 0 - __Weapon_LASER_SPEED
+                    Weapon_projectiles.laser2LeftShots(projectileIndex).damage = 1
+
+                    _SNDPLAYCOPY Audio_sounds.laser2, , (2 * (Player_state.x + Player_SHIP_WIDTH / 2) - Graphics_SCREEN_WIDTH + 1) / (Graphics_SCREEN_WIDTH - 1)
+
+                    EXIT DO
+                END IF
+                projectileIndex = projectileIndex + 1
+            LOOP
+        END IF
+    END IF
+
+    IF Player_state.weaponLevel > 2 THEN 'Plasma pulse cannon, this is the only weapon that is not stopped by objects
+        projectileIndex = 0
+        laser3Counter = laser3Counter + 1
+        IF laser3Counter = 35 THEN
+            DO UNTIL projectileIndex > UBOUND(Weapon_projectiles.laser3Shots)
+                IF NOT Weapon_projectiles.laser3Shots(projectileIndex).isActive THEN
+                    Weapon_projectiles.laser3Shots(projectileIndex).isActive = _TRUE
+                    Weapon_projectiles.laser3Shots(projectileIndex).x = Player_state.x + ((Player_SHIP_WIDTH \ 2) - (Weapon_projectiles.laser3Shots(projectileIndex).width \ 2))
+                    Weapon_projectiles.laser3Shots(projectileIndex).y = Player_state.y
+                    Weapon_projectiles.laser3Shots(projectileIndex).velocityY = (__Weapon_LASER_SPEED + 1.5)
+                    Weapon_projectiles.laser3Shots(projectileIndex).damage = 2
+
+                    _SNDSETPOS Audio_sounds.pulseCannon, 0
+                    _SNDBAL Audio_sounds.pulseCannon, (2 * (Player_state.x + Player_SHIP_WIDTH / 2) - Graphics_SCREEN_WIDTH + 1) / (Graphics_SCREEN_WIDTH - 1)
+                    _SNDPLAY Audio_sounds.pulseCannon
+
+                    EXIT DO
+                END IF
+                projectileIndex = projectileIndex + 1
+            LOOP
+            laser3Counter = 0
+        END IF
+    END IF
+END SUB
+
+SUB Weapon_Update
+    DIM projectileIndex AS LONG 'count variable
+    DIM enemyIndex AS LONG 'another count variable
+    DIM sourceRect AS Math_Rect 'source rectuangle
+
+    DO UNTIL projectileIndex > UBOUND(Weapon_projectiles.laser1Shots) 'Loop through all the level 1 lasers
+        IF Weapon_projectiles.laser1Shots(projectileIndex).isActive THEN 'if the laser exists
+            Weapon_projectiles.laser1Shots(projectileIndex).y = Weapon_projectiles.laser1Shots(projectileIndex).y - __Weapon_LASER_SPEED
+            'increment the Y position by the speed of the laser
+            IF Weapon_projectiles.laser1Shots(projectileIndex).y < 0 THEN 'if the laser goes off the screen
+                Weapon_projectiles.laser1Shots(projectileIndex).isActive = _FALSE 'the laser no longer exists
+                Weapon_projectiles.laser1Shots(projectileIndex).y = 0 'reset the Y position
+                Weapon_projectiles.laser1Shots(projectileIndex).x = 0 'reset the X position
+            ELSE 'otherwise
+                _PUTIMAGE (Weapon_projectiles.laser1Shots(projectileIndex).x, Weapon_projectiles.laser1Shots(projectileIndex).y), Assets_images.laser1 'blit the laser to the screen
+            END IF
+        END IF
+        projectileIndex = projectileIndex + 1 'increment the count
+    LOOP
+
+    'set the coordinates of the level 2 laser
+    sourceRect.top = 0
+    sourceRect.bottom = sourceRect.top + 8
+    sourceRect.left = 0
+    sourceRect.right = sourceRect.left + 8
+
+    projectileIndex = 0 'reset the count variable
+    DO UNTIL projectileIndex > UBOUND(Weapon_projectiles.laser2RightShots) 'loop through all the level 2 lasers on the right side
+        IF Weapon_projectiles.laser2RightShots(projectileIndex).isActive THEN 'if the laser exists
+            Weapon_projectiles.laser2RightShots(projectileIndex).y = Weapon_projectiles.laser2RightShots(projectileIndex).y + Weapon_projectiles.laser2RightShots(projectileIndex).velocityY
+            'increment the Y by the Y velocity
+            Weapon_projectiles.laser2RightShots(projectileIndex).x = Weapon_projectiles.laser2RightShots(projectileIndex).x + Weapon_projectiles.laser2RightShots(projectileIndex).velocityX
+            'increment the X by the X velocity
+            'fill in the source rectangle values
+            sourceRect.left = Weapon_LASER_2_WIDTH
+            sourceRect.right = sourceRect.left + Weapon_LASER_2_WIDTH
+            sourceRect.top = 0
+            sourceRect.bottom = Weapon_LASER_2_HEIGHT
+
+            IF Weapon_projectiles.laser2RightShots(projectileIndex).x < 0 _ORELSE Weapon_projectiles.laser2RightShots(projectileIndex).x > (Graphics_SCREEN_WIDTH - Weapon_LASER_2_WIDTH) _ORELSE Weapon_projectiles.laser2RightShots(projectileIndex).y < 0 _ORELSE Weapon_projectiles.laser2RightShots(projectileIndex).y > (Graphics_SCREEN_HEIGHT - Weapon_LASER_2_HEIGHT) THEN
+                'if the laser goes off the screen then
+                Weapon_projectiles.laser2RightShots(projectileIndex).isActive = _FALSE 'the laser no longer exists
+            ELSE 'otherwise
+                _PUTIMAGE (Weapon_projectiles.laser2RightShots(projectileIndex).x, Weapon_projectiles.laser2RightShots(projectileIndex).y), Assets_images.laser2Right, , (sourceRect.left, sourceRect.top)-(sourceRect.right, sourceRect.bottom) 'blit the laser to the screen
+            END IF
+        END IF
+        projectileIndex = projectileIndex + 1 'increment the count
+    LOOP
+
+    'The next part does the same thing as the above code.
+    'but for the left side of the laser
+    projectileIndex = 0
+    DO UNTIL projectileIndex > UBOUND(Weapon_projectiles.laser2LeftShots)
+        IF Weapon_projectiles.laser2LeftShots(projectileIndex).isActive THEN
+            Weapon_projectiles.laser2LeftShots(projectileIndex).y = Weapon_projectiles.laser2LeftShots(projectileIndex).y + Weapon_projectiles.laser2LeftShots(projectileIndex).velocityY
+            Weapon_projectiles.laser2LeftShots(projectileIndex).x = Weapon_projectiles.laser2LeftShots(projectileIndex).x + Weapon_projectiles.laser2LeftShots(projectileIndex).velocityX
+
+            sourceRect.left = 0
+            sourceRect.right = sourceRect.left + Weapon_LASER_2_WIDTH
+            sourceRect.top = 0
+            sourceRect.bottom = Weapon_LASER_2_HEIGHT
+
+            IF Weapon_projectiles.laser2LeftShots(projectileIndex).x < 0 _ORELSE Weapon_projectiles.laser2LeftShots(projectileIndex).x > (Graphics_SCREEN_WIDTH - Weapon_LASER_2_WIDTH) _ORELSE Weapon_projectiles.laser2LeftShots(projectileIndex).y < 0 _ORELSE Weapon_projectiles.laser2LeftShots(projectileIndex).y > (Graphics_SCREEN_HEIGHT - Weapon_LASER_2_HEIGHT) THEN
+                Weapon_projectiles.laser2LeftShots(projectileIndex).isActive = _FALSE
+            ELSE
+                _PUTIMAGE (Weapon_projectiles.laser2LeftShots(projectileIndex).x, Weapon_projectiles.laser2LeftShots(projectileIndex).y), Assets_images.laser2Left, , (sourceRect.left, sourceRect.top)-(sourceRect.right, sourceRect.bottom)
+            END IF
+        END IF
+        projectileIndex = projectileIndex + 1
+    LOOP
+
+    projectileIndex = 0
+    DO UNTIL projectileIndex > UBOUND(Weapon_projectiles.laser3Shots)
+        IF Weapon_projectiles.laser3Shots(projectileIndex).isActive THEN
+            Weapon_projectiles.laser3Shots(projectileIndex).y = Weapon_projectiles.laser3Shots(projectileIndex).y - Weapon_projectiles.laser3Shots(projectileIndex).velocityY
+            IF Weapon_projectiles.laser3Shots(projectileIndex).y < 0 THEN
+                Weapon_projectiles.laser3Shots(projectileIndex).isActive = _FALSE
+                Weapon_projectiles.laser3Shots(projectileIndex).y = 0
+                Weapon_projectiles.laser3Shots(projectileIndex).x = 0
+            ELSE
+                _PUTIMAGE (Weapon_projectiles.laser3Shots(projectileIndex).x, Weapon_projectiles.laser3Shots(projectileIndex).y), Assets_images.laser3
+            END IF
+        END IF
+        projectileIndex = projectileIndex + 1
+    LOOP
+
+    projectileIndex = 0 'reset the count variable
+    DO UNTIL projectileIndex > UBOUND(Weapon_projectiles.guidedMissiles) 'loop through all the guided missle indexes
+        IF Weapon_projectiles.guidedMissiles(projectileIndex).isActive THEN 'if the missil exists
+            IF NOT Weapon_projectiles.guidedMissiles(projectileIndex).hasTarget THEN
+                'and the target for it has not been set
+                FOR enemyIndex = 0 TO UBOUND(World_entities.enemies) 'loop through all the enemies
+                    IF World_entities.enemies(enemyIndex).isActive THEN 'if the first enemy encountered exists
+                        Weapon_projectiles.guidedMissiles(projectileIndex).targetIndex = enemyIndex
+                        'set the index of the target to the index of the enemy
+                        Weapon_projectiles.guidedMissiles(projectileIndex).hasTarget = _TRUE
+                        'the target has now been set
+                        EXIT FOR 'exit the loop
+                    END IF
+                NEXT
+            ELSE 'otherwise, the target has already been set for this missle
+                IF World_entities.enemies(Weapon_projectiles.guidedMissiles(projectileIndex).targetIndex).isActive THEN
+                    'if the target enemy still exists
+                    IF (World_entities.enemies(Weapon_projectiles.guidedMissiles(projectileIndex).targetIndex).x + (World_entities.enemies(Weapon_projectiles.guidedMissiles(projectileIndex).targetIndex).width / 2)) > Weapon_projectiles.guidedMissiles(projectileIndex).x THEN
+                        'check if the missile has gone past the enemy
+                        Weapon_projectiles.guidedMissiles(projectileIndex).velocityX = Weapon_projectiles.guidedMissiles(projectileIndex).velocityX + 0.05
+                        'compensate if it has
+                        IF Weapon_projectiles.guidedMissiles(projectileIndex).velocityX > __Weapon_MAX_MISSILE_VELOCITY THEN Weapon_projectiles.guidedMissiles(projectileIndex).velocityX = __Weapon_MAX_MISSILE_VELOCITY
+                        'make sure that the missiles velocity doesn't go past the maximum
+                    ELSEIF (World_entities.enemies(Weapon_projectiles.guidedMissiles(projectileIndex).targetIndex).x + (World_entities.enemies(Weapon_projectiles.guidedMissiles(projectileIndex).targetIndex).width / 2)) < Weapon_projectiles.guidedMissiles(projectileIndex).x THEN
+                        'check if the missile has gone past the enemy
+                        Weapon_projectiles.guidedMissiles(projectileIndex).velocityX = Weapon_projectiles.guidedMissiles(projectileIndex).velocityX - 0.05
+                        'compensate if it has
+                        IF ABS(Weapon_projectiles.guidedMissiles(projectileIndex).velocityX) > __Weapon_MAX_MISSILE_VELOCITY THEN Weapon_projectiles.guidedMissiles(projectileIndex).velocityX = __Weapon_MAX_MISSILE_VELOCITY - __Weapon_MAX_MISSILE_VELOCITY - __Weapon_MAX_MISSILE_VELOCITY
+                        'make sure that the missiles velocity doesn't go past the maximum
+                    END IF
+                    IF (World_entities.enemies(Weapon_projectiles.guidedMissiles(projectileIndex).targetIndex).y + (World_entities.enemies(Weapon_projectiles.guidedMissiles(projectileIndex).targetIndex).height / 2)) > Weapon_projectiles.guidedMissiles(projectileIndex).y THEN
+                        'check if the missile has gone past the enemy
+                        Weapon_projectiles.guidedMissiles(projectileIndex).velocityY = Weapon_projectiles.guidedMissiles(projectileIndex).velocityY + 0.05
+                        'compensate if it has
+                        IF Weapon_projectiles.guidedMissiles(projectileIndex).velocityY > __Weapon_MAX_MISSILE_VELOCITY THEN Weapon_projectiles.guidedMissiles(projectileIndex).velocityY = __Weapon_MAX_MISSILE_VELOCITY
+                        'make sure that the missiles velocity doesn't go past the maximum
+                    ELSEIF (World_entities.enemies(Weapon_projectiles.guidedMissiles(projectileIndex).targetIndex).y + (World_entities.enemies(Weapon_projectiles.guidedMissiles(projectileIndex).targetIndex).height / 2)) < Weapon_projectiles.guidedMissiles(projectileIndex).y THEN
+                        'check if the missile has gone past the enemy
+                        Weapon_projectiles.guidedMissiles(projectileIndex).velocityY = Weapon_projectiles.guidedMissiles(projectileIndex).velocityY - 0.05
+                        'compensate if it has
+                        IF ABS(Weapon_projectiles.guidedMissiles(projectileIndex).velocityY) > __Weapon_MAX_MISSILE_VELOCITY THEN Weapon_projectiles.guidedMissiles(projectileIndex).velocityY = __Weapon_MAX_MISSILE_VELOCITY - __Weapon_MAX_MISSILE_VELOCITY - __Weapon_MAX_MISSILE_VELOCITY
+                        'make sure that the missiles velocity doesn't go past the maximum
+                    END IF
+                ELSE
+                    Weapon_projectiles.guidedMissiles(projectileIndex).hasTarget = _FALSE
+                    'if the enemy does not exist, the target has no longer been set
+                END IF
+            END IF
+
+            Weapon_projectiles.guidedMissiles(projectileIndex).x = Weapon_projectiles.guidedMissiles(projectileIndex).x + Weapon_projectiles.guidedMissiles(projectileIndex).velocityX
+            'increment the missile X by the velocity of the missile
+            Weapon_projectiles.guidedMissiles(projectileIndex).y = Weapon_projectiles.guidedMissiles(projectileIndex).y + Weapon_projectiles.guidedMissiles(projectileIndex).velocityY
+            'increment the missile X by the velocity of the missile
+            IF Weapon_projectiles.guidedMissiles(projectileIndex).x < 0 _ORELSE (Weapon_projectiles.guidedMissiles(projectileIndex).x + Weapon_MISSILE_SIZE) > Graphics_SCREEN_WIDTH _ORELSE Weapon_projectiles.guidedMissiles(projectileIndex).y < 0 _ORELSE (Weapon_projectiles.guidedMissiles(projectileIndex).y + Weapon_MISSILE_SIZE) > Graphics_SCREEN_HEIGHT THEN
+                'if the missile goes off the screen
+                Weapon_projectiles.guidedMissiles(projectileIndex).isActive = _FALSE 'the guided missile no longer exists
+                Weapon_projectiles.guidedMissiles(projectileIndex).hasTarget = _FALSE 'the guided missile has no target
+            ELSE 'otherwise
+                _PUTIMAGE (Weapon_projectiles.guidedMissiles(projectileIndex).x, Weapon_projectiles.guidedMissiles(projectileIndex).y), Assets_images.guidedMissile
+                'blit the missile to the screen
+            END IF
+        END IF
+        projectileIndex = projectileIndex + 1 'increment the count
+    LOOP
+END SUB
+
+SUB Weapon_FireBomb
+    DIM index AS LONG 'standard count variable
+    DIM explosionRect AS Math_Rect 'rect structure that defines the position of an enemy ship
+    DIM AS LONG screenMaxX, screenMaxY
+
+    ' Screen x & y max
+    screenMaxX = _WIDTH - 1
+    screenMaxY = _HEIGHT - 1
+
+    IF Player_state.bombCount = 0 THEN EXIT SUB 'if there aren't any missiles, exit the sub
+    Player_state.bombCount = Player_state.bombCount - 1 'otherwise, decrement the number of bombs the player has
+    FOR index = 0 TO 255 STEP 20
+        Game_UpdateBombFrame screenMaxX, screenMaxY, index, _TRUE
+    NEXT
+
+    _SNDSETPOS Audio_sounds.missile, 0 'set the missile wav buffer position to 0
+    _SNDPLAY Audio_sounds.missile 'play the missile wav
+    FOR index = 0 TO UBOUND(World_entities.enemies) 'loop through all the enemies
+        IF World_entities.enemies(index).isActive _ANDALSO NOT World_entities.enemies(index).isInvulnerable THEN
+            'if the enemy exists on screen, and is not invulnerable
+            'set the explosion rectangle coordinates
+            explosionRect.top = World_entities.enemies(index).y
+            explosionRect.bottom = explosionRect.top + World_entities.enemies(index).height
+            explosionRect.left = World_entities.enemies(index).x
+            explosionRect.right = explosionRect.left + World_entities.enemies(index).width
+
+            Effects_CreateExplosion explosionRect, World_entities.enemies(index).explosionType, _FALSE
+            'call the sub that creates large explosions and plays the explosion sound
+
+            World_entities.enemies(index).hasActiveFire = _FALSE 'erase any existing enemy fire
+            World_entities.enemies(index).hitCount = World_entities.enemies(index).hitCount + 30 'the missile does 30x the normal laser 1 damage, add this value to the number of times the enemy has been hit
+
+            IF World_entities.enemies(index).hitCount >= World_entities.enemies(index).hitsToDestroy THEN
+                'check to see if the enemy has been hit more times than it takes for it to die, if it has
+                'reset the enemy
+                World_entities.enemies(index).isActive = _FALSE 'the enemy no longer exists
+                World_entities.enemies(index).targetX = 0 'it has no x target
+                World_entities.enemies(index).targetY = 0 'it has no y target
+                World_entities.enemies(index).hitCount = 0 'it has never been hit
+                World_entities.enemies(index).velocityX = 0 'there is no velocity
+            END IF
+        END IF
+    NEXT
+
+    'The rest of the sub takes the red index, and increments it back to black, while mainting normal gameplay procedures
+
+    FOR index = 255 TO 0 STEP -5
+        Game_UpdateBombFrame screenMaxX, screenMaxY, index, _FALSE
+    NEXT
+
+    Player_state.isBombActive = _FALSE 'The ship is no longer firing a missle
+END SUB

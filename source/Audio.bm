@@ -1,0 +1,109 @@
+'-----------------------------------------------------------------------------------------------------------------------
+' Audio - Sound effect and MIDI playback
+' Copyright (c) 2026 Samuel Gomes
+' Copyright (c) 2000 Adam "Gollum" Lonnberg
+'-----------------------------------------------------------------------------------------------------------------------
+$INCLUDEONCE
+
+DIM SHARED __Audio_musicHandle AS LONG
+
+SUB Audio_Initialize
+    _MIDISOUNDBANK "./dat/sfx/mus/gzdoom.sf2"
+
+    ' Load the sound effects.
+    Audio_sounds.powerUp = _SNDOPEN("./dat/sfx/snd/powerup.wav")
+    _ASSERT Audio_sounds.powerUp > 0
+
+    Audio_sounds.energize = _SNDOPEN("./dat/sfx/snd/energize.wav")
+    _ASSERT Audio_sounds.energize > 0
+
+    Audio_sounds.alarm = _SNDOPEN("./dat/sfx/snd/alarm.wav")
+    _ASSERT Audio_sounds.alarm > 0
+
+    Audio_sounds.laser1 = _SNDOPEN("./dat/sfx/snd/laser.wav")
+    _ASSERT Audio_sounds.laser1 > 0
+
+    Audio_sounds.explosion = _SNDOPEN("./dat/sfx/snd/explosion.wav")
+    _ASSERT Audio_sounds.explosion > 0
+
+    Audio_sounds.missile = _SNDOPEN("./dat/sfx/snd/missile.wav")
+    _ASSERT Audio_sounds.missile > 0
+
+    Audio_sounds.noHit = _SNDOPEN("./dat/sfx/snd/nohit.wav")
+    _ASSERT Audio_sounds.noHit > 0
+
+    Audio_sounds.enemyFire = _SNDOPEN("./dat/sfx/snd/enemyfire.wav")
+    _ASSERT Audio_sounds.enemyFire > 0
+
+    Audio_sounds.laser2 = _SNDOPEN("./dat/sfx/snd/laser2.wav")
+    _ASSERT Audio_sounds.laser2 > 0
+
+    Audio_sounds.pulseCannon = _SNDOPEN("./dat/sfx/snd/pulse.wav")
+    _ASSERT Audio_sounds.pulseCannon > 0
+
+    Audio_sounds.playerDies = _SNDOPEN("./dat/sfx/snd/playerdies.wav")
+    _ASSERT Audio_sounds.playerDies > 0
+
+    Audio_sounds.invulnerability = _SNDOPEN("./dat/sfx/snd/invulnerability.wav")
+    _ASSERT Audio_sounds.invulnerability > 0
+
+    Audio_sounds.invulnerabilityEnd = _SNDOPEN("./dat/sfx/snd/invpowerdown.wav")
+    _ASSERT Audio_sounds.invulnerabilityEnd > 0
+
+    Audio_sounds.extraLife = _SNDOPEN("./dat/sfx/snd/extralife.wav")
+    _ASSERT Audio_sounds.extraLife > 0
+END SUB
+
+SUB Audio_PlayMusic (fileName AS STRING)
+    IF Config_profile.midiEnabled THEN
+        ' Unload if there is anything previously loaded
+        IF __Audio_musicHandle > 0 THEN
+            _SNDSTOP __Audio_musicHandle
+            _SNDCLOSE __Audio_musicHandle
+            __Audio_musicHandle = 0
+        END IF
+
+        ' Check if the file exists
+        IF _FILEEXISTS(fileName) THEN
+            __Audio_musicHandle = _SNDOPEN(fileName)
+            _ASSERT __Audio_musicHandle > 0
+
+            ' Loop the MIDI file
+            IF __Audio_musicHandle > 0 THEN
+                _SNDLOOP __Audio_musicHandle
+            END IF
+        END IF
+    END IF
+END SUB
+
+SUB Audio_PauseMusic (isPaused AS _BYTE)
+    IF Config_profile.midiEnabled THEN
+        IF isPaused THEN
+            _SNDPAUSE __Audio_musicHandle
+        ELSE
+            _SNDLOOP __Audio_musicHandle
+        END IF
+    END IF
+END SUB
+
+SUB Audio_UnloadEffects
+    __Audio_CloseSound Audio_sounds.explosion
+    __Audio_CloseSound Audio_sounds.energize
+    __Audio_CloseSound Audio_sounds.alarm
+    __Audio_CloseSound Audio_sounds.enemyFire
+    __Audio_CloseSound Audio_sounds.noHit
+    __Audio_CloseSound Audio_sounds.laser2
+    __Audio_CloseSound Audio_sounds.laser1
+    __Audio_CloseSound Audio_sounds.pulseCannon
+    __Audio_CloseSound Audio_sounds.playerDies
+    __Audio_CloseSound Audio_sounds.powerUp
+    __Audio_CloseSound Audio_sounds.missile
+    __Audio_CloseSound Audio_sounds.invulnerability
+    __Audio_CloseSound Audio_sounds.invulnerabilityEnd
+    __Audio_CloseSound Audio_sounds.extraLife
+END SUB
+
+SUB __Audio_CloseSound (soundHandle AS LONG)
+    _SNDCLOSE soundHandle
+    soundHandle = 0
+END SUB

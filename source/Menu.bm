@@ -1,0 +1,212 @@
+'-----------------------------------------------------------------------------------------------------------------------
+' Menu - Game screens and name entry
+' Copyright (c) 2026 Samuel Gomes
+' Copyright (c) 2000 Adam "Gollum" Lonnberg
+'-----------------------------------------------------------------------------------------------------------------------
+$INCLUDEONCE
+
+DIM SHARED __Menu_playerName AS STRING
+DIM SHARED __Menu_nameBuffer AS STRING
+DIM SHARED __Menu_newHighScoreIndex AS _UNSIGNED _BYTE
+DIM SHARED __Menu_enterPressed AS _BYTE
+DIM SHARED __Menu_isEnteringName AS _BYTE
+
+SUB Menu_Initialize
+    __Menu_newHighScoreIndex = 255
+END SUB
+
+FUNCTION Menu_IsEnteringName AS _BYTE
+    Menu_IsEnteringName = __Menu_isEnteringName
+END FUNCTION
+
+SUB Menu_HandleNameKey (keyCode AS LONG)
+    IF keyCode = _ASC_SPACE _ORELSE __Menu_IsAlphanumericKey(keyCode) THEN
+        __Menu_nameBuffer = CHR$(keyCode)
+    ELSEIF keyCode = _KEY_ENTER _ANDALSO LEN(_TRIM$(__Menu_playerName)) > 0 THEN
+        __Menu_enterPressed = _TRUE
+    ELSEIF keyCode = _KEY_BACKSPACE THEN
+        IF LEN(__Menu_playerName) > 0 THEN __Menu_playerName = LEFT$(__Menu_playerName, LEN(__Menu_playerName) - 1)
+    END IF
+END SUB
+
+FUNCTION __Menu_IsAlphanumericKey (keyCode AS LONG) AS _BYTE
+    __Menu_IsAlphanumericKey = (keyCode >= ASC("0") _ANDALSO keyCode <= ASC("9")) _ORELSE (keyCode >= ASC("A") _ANDALSO keyCode <= ASC("Z")) _ORELSE (keyCode >= ASC("a") _ANDALSO keyCode <= ASC("z"))
+END FUNCTION
+
+SUB Menu_ShowTitle
+    STATIC colorDirection AS _BYTE
+    DIM AS _UNSIGNED LONG scoreIndex, textColor
+
+    IF colorDirection = 0 THEN colorDirection = 5 ' kickstart the palette animation
+
+    _PUTIMAGE (200, 42), Assets_images.title 'blit the entire title screen bitmap to the backbuffer
+
+    ' See the comment on ddsTitle = LoadImage(..., 257)
+    ' Again here index 8 is from trial-and-error. However, it was easy to find because those pixels are at top (beginning)
+    textColor = _PALETTECOLOR(8, Assets_images.title)
+    _PALETTECOLOR 8, _RGB32(_RED(textColor), _GREEN(textColor), _BLUE(textColor) + colorDirection), Assets_images.title
+
+    IF _BLUE(textColor) > 245 THEN colorDirection = -5
+    IF _BLUE(textColor) < 5 THEN colorDirection = 5
+
+    Graphics_DrawCenteredText STRING$(9, 205) + " HIGH SCORES " + STRING$(9, 205), 250, PeachPuff 'Display the high scores message
+
+    FOR scoreIndex = 0 TO Config_HIGH_SCORE_COUNT - 1 'loop through the 10 high scores
+        IF scoreIndex = __Menu_newHighScoreIndex THEN
+            Graphics_DrawCenteredText RIGHT$(" " + STR$(scoreIndex + 1), 2) + ". " + LEFT$(Config_profile.highScores(scoreIndex).text + SPACE$(Config_HIGH_SCORE_NAME_LENGTH), Config_HIGH_SCORE_NAME_LENGTH) + "  " + RIGHT$(SPACE$(10) + STR$(Config_profile.highScores(scoreIndex).score), 11), 265 + scoreIndex * 16, Yellow
+        ELSE
+            Graphics_DrawCenteredText RIGHT$(" " + STR$(scoreIndex + 1), 2) + ". " + LEFT$(Config_profile.highScores(scoreIndex).text + SPACE$(Config_HIGH_SCORE_NAME_LENGTH), Config_HIGH_SCORE_NAME_LENGTH) + "  " + RIGHT$(SPACE$(10) + STR$(Config_profile.highScores(scoreIndex).score), 11), 265 + scoreIndex * 16, RoyalBlue
+        END IF
+    NEXT
+
+    IF Config_profile.midiEnabled THEN 'if midi is enabled
+        Graphics_DrawCenteredText "Press M to toggle music. Music: Enabled", 435, ForestGreen 'display this message
+    ELSE 'otherwise
+        Graphics_DrawCenteredText "Press M to toggle music. Music: Disabled", 435, DarkGreen 'display this message
+    END IF
+
+    IF Config_profile.joystickEnabled THEN 'if the joystick is enabled display this message
+        Graphics_DrawCenteredText "Press J to toggle joystick. Joystick: Enabled", 450, ForestGreen 'display this message
+    ELSE 'otherwise
+        Graphics_DrawCenteredText "Press J to toggle joystick. Joystick: Disabled", 450, DarkGreen 'display this message
+    END IF
+END SUB
+
+SUB Menu_CheckHighScore
+    STATIC rankIndex AS LONG 'standard count variable
+    DIM index AS LONG 'another counting variable
+    DIM scoreIndex AS LONG 'a second counter variable
+
+    IF NOT __Menu_isEnteringName THEN 'if the player isn't entering a name then
+        Input_Clear
+        __Menu_enterPressed = _FALSE 'the enter key hasn't been pressed
+        rankIndex = 0 'reset the count
+        DO WHILE Player_state.score < Config_profile.highScores(rankIndex).score 'loop until we reach the end of the high scores
+            rankIndex = rankIndex + 1 'increment the counter
+            IF rankIndex >= Config_HIGH_SCORE_COUNT THEN 'if we reach the end of the high scores
+                Player_state.score = 0 'reset the players score
+                Audio_PlayMusic "./dat/sfx/mus/title.mid" 'play the title midi
+                __Menu_newHighScoreIndex = 255 'set the new high score to no new high score
+                EXIT SUB 'get out of here
+            END IF
+        LOOP
+        Config_profile.highScores(Config_HIGH_SCORE_COUNT - 1).score = Player_state.score 'if the player does have a high score, assign it to the last place
+        __Menu_isEnteringName = _TRUE 'we are now getting keyboard input
+        __Menu_playerName = _STR_EMPTY 'clear the string
+        Audio_PlayMusic "./dat/sfx/mus/inbtween.mid" 'play the inbetween levels & title screen midi
+    END IF
+
+    IF __Menu_isEnteringName _ANDALSO NOT __Menu_enterPressed THEN 'as long as we are getting input, and the player hasn't pressed enter
+        IF LEN(__Menu_playerName) < Config_HIGH_SCORE_NAME_LENGTH _ANDALSO LEN(__Menu_nameBuffer) > 0 THEN 'if we haven't reached the limit of characters for the name, and the buffer isn't empty then
+            __Menu_playerName = __Menu_playerName + __Menu_nameBuffer 'if the buffer contains a letter or a space, add it to the buffer
+        END IF
+        Graphics_DrawCenteredText "NEW HIGH SCORE:" + STR$(Config_profile.highScores(Config_HIGH_SCORE_COUNT - 1).score), 200, White 'Display the new high score message
+        Graphics_DrawCenteredText "Enter your name: " + __Menu_playerName + CHR$(179), 220, Yellow 'Give the player a cursor, and display the buffer
+    ELSEIF __Menu_isEnteringName _ANDALSO __Menu_enterPressed THEN 'If we are getting input, and the player presses then enter key then
+        Config_profile.highScores(Config_HIGH_SCORE_COUNT - 1).text = __Menu_playerName 'assign the new high score name the string contained in the buffer
+        FOR index = 0 TO 9 'loop through the high scores and re-arrange them
+            FOR scoreIndex = 0 TO 8 'so that the highest scores are on top, and the lowest
+                IF Config_profile.highScores(scoreIndex + 1).score > Config_profile.highScores(scoreIndex).score THEN 'are on the bottom
+                    SWAP Config_profile.highScores(scoreIndex), Config_profile.highScores(scoreIndex + 1)
+                END IF
+            NEXT
+        NEXT
+
+        FOR index = 0 TO Config_HIGH_SCORE_COUNT - 1 'loop through all the high scores
+            IF Config_profile.highScores(index).score = Player_state.score THEN __Menu_newHighScoreIndex = index 'find the new high score from the list and store it's index
+        NEXT
+
+        Player_state.score = 0 'reset the score
+        Config_Save
+        __Menu_isEnteringName = _FALSE 'we are no longer getting input
+        Audio_PlayMusic "./dat/sfx/mus/title.mid" 'Start the title midi again
+    END IF
+
+    __Menu_nameBuffer = _STR_EMPTY 'clear the buffer
+    __Menu_enterPressed = _FALSE 'clear the enter toggle
+END SUB
+
+SUB Menu_ShowIntro
+    DIM dialogLines(0 TO 25) AS STRING 'store 25 strings
+    DIM lineIndex AS LONG 'count variable
+    DIM yPosition AS LONG 'y position for the string location
+    DIM splashImage AS LONG 'direct draw surface to hold the background bitmap
+
+    'These lines store the text to be displayed
+    dialogLines(0) = "As you may know, the unknown alien species has been attacking the Earth for an"
+    dialogLines(1) = "untold number of years. You have been assigned to the only ship that humankind"
+    dialogLines(2) = "has been able to build capable of our defense. Reasoning with the aliens"
+    dialogLines(3) = "has met with silence on their part, and their assault has not stopped."
+    dialogLines(4) = "Now is the time for all inhabitants of the Earth to put their trust in you."
+    dialogLines(5) = "You must not let us down."
+    dialogLines(6) = _STR_EMPTY
+    dialogLines(7) = "You will receive the opportunity of grabbing a power-up for every twenty-five"
+    dialogLines(8) = "alien ships you destroy. We don't have the time to fit your ship with them now,"
+    dialogLines(9) = "as our outer perimeter space probes have detected a large armada of alien"
+    dialogLines(10) = "warcraft on a course for our solar system. The weapons have been manufactured"
+    dialogLines(11) = "to automatically retrofit to your ship. However, the weapons themselves are"
+    dialogLines(12) = "very sensitive pieces of equipment, and cannot withstand any direct hits that"
+    dialogLines(13) = "your craft may encounter. A direct hit will result in the last upgrade made to"
+    dialogLines(14) = "the ship to fail. With that in mind, it is imperative that you avoid getting"
+    dialogLines(15) = "hit, as the enemy forces are large, and every upgrade you get will make this"
+    dialogLines(16) = "difficult mission more attainable."
+    dialogLines(17) = _STR_EMPTY
+    dialogLines(18) = "We will warp you to the first entry point of the alien galaxy, and you will"
+    dialogLines(19) = "journey on a course that leads you through each part of their system,"
+    dialogLines(20) = "destroying as much of their weaponry and resources as possible along the way."
+    dialogLines(21) = "At the end of each stage, we have set up warp-jumps that will transport you to"
+    dialogLines(22) = "the next critical sector. Go now, soldier, and fight so that we may avert the"
+    dialogLines(23) = "annihilation of the human race."
+    dialogLines(24) = _STR_EMPTY
+    dialogLines(25) = "(Press ENTER to continue)"
+
+    CLS 'fill the backbuffer with black
+    yPosition = 50 'initialize the Y coordinate of the text to 50
+
+    splashImage = Graphics_LoadImage("./dat/gfx/nebulae4.gif", _FALSE, _STR_EMPTY, -1) 'create a surface
+    _ASSERT splashImage < -1
+
+    _PUTIMAGE , splashImage 'blit the surface to the screen
+
+    _FREEIMAGE splashImage 'release all resources for the background bitmap
+
+    DO UNTIL lineIndex > UBOUND(dialogLines) 'loop through all string arrays
+        Graphics_DrawCenteredText dialogLines(lineIndex), yPosition, DarkGray
+        'draw the text to the screen
+        yPosition = yPosition + 15 'increment the Y position of the text
+        lineIndex = lineIndex + 1 'increment the count
+    LOOP
+
+    Graphics_FadeScreen _TRUE, Graphics_FADE_FPS, 100 'fade the screen in
+
+    Input_Clear
+
+    DO
+        SLEEP 'don't hog the processor
+    LOOP UNTIL _KEYHIT = _KEY_ENTER 'if the enter key is pressed, exit the loop
+
+    Input_Clear
+
+    Graphics_FadeScreen _FALSE, Graphics_FADE_FPS, 100 'fade the screen out
+END SUB
+
+SUB Menu_ShowCredits
+    DIM creditsImage AS LONG 'holds the end credit direct draw surface
+
+    CLS 'fill the back buffer with black
+
+    creditsImage = Graphics_LoadImage("./dat/gfx/endcredits.gif", _FALSE, _STR_EMPTY, -1) 'create the end credits direct draw surface
+    _ASSERT creditsImage < -1
+
+    _PUTIMAGE (0, 100), creditsImage 'blt the end credits to the back buffer
+
+    _FREEIMAGE creditsImage 'release our direct draw surface
+
+    Graphics_DrawText "Samuel Gomes - QB64-PE source port", 32, 290, Yellow ' shameless plug XD
+
+    Graphics_FadeScreen _TRUE, Graphics_FADE_FPS, 100 'Fade the screen in
+    SLEEP 2 ' Wait for 2 seconds
+
+    Graphics_FadeScreen _FALSE, Graphics_FADE_FPS, 100 'Fade the screen out
+    SLEEP 1 ' Wait for a second
+END SUB

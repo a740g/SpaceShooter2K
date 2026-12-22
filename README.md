@@ -28,20 +28,18 @@ The original [Visual Basic 6](https://winworldpc.com/product/microsoft-visual-ba
     ```
 
 2. Open a terminal and navigate to the repository directory.
-3. Initialize the submodules:
+3. Compile and run the game with GNU Make and QB64-PE:
 
     ```sh
-    git submodule update --init --recursive
+    make run
     ```
 
-4. Open the `SpaceShooter2k.bas` file in the QB64-PE IDE.
-5. Press `F5` to compile and run the game.
+    Alternatively, open `SpaceShooter2k.bas` in the QB64-PE IDE and press `F5`.
 
 ## NOTES
 
-- Requires the latest version of [QB64-PE](https://github.com/QB64-Phoenix-Edition/QB64pe/releases)
-- Submodules are not automatically cloned by default. The `git submodule update --init --recursive` command is required.
-- The source port still contains some bugs and rough edges, which are documented in the [TODO](https://github.com/a740g/SpaceShooter2K/blob/master/SpaceShooter2k.bas#L8) section of the source code.
+- Requires [QB64-PE 4.8.1 or newer](https://github.com/QB64-Phoenix-Edition/QB64pe/releases/latest).
+- Outstanding gameplay improvements and the source refactor checklist are documented in [TODO.md](TODO.md).
 - Joystick/game controller support is still a work in progress and will be added over time.
 
 ## ASSETS

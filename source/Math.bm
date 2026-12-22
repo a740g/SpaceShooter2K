@@ -1,0 +1,15 @@
+'-----------------------------------------------------------------------------------------------------------------------
+' Math - Random integer generation
+' Copyright (c) 2026 Samuel Gomes
+' Copyright (c) 2000 Adam "Gollum" Lonnberg
+'-----------------------------------------------------------------------------------------------------------------------
+$INCLUDEONCE
+
+' Returns a random integer between minimum and maximum (inclusive).
+FUNCTION Math_GetRandomBetween (minimum AS LONG, maximum AS LONG) AS LONG
+    Math_GetRandomBetween = INT(RND * (maximum - minimum + 1)) + minimum
+END FUNCTION
+
+FUNCTION Math_CheckRectIntersection (firstRect AS Math_Rect, secondRect AS Math_Rect) AS _BYTE
+    Math_CheckRectIntersection = firstRect.left <= secondRect.right _ANDALSO secondRect.left <= firstRect.right _ANDALSO firstRect.top <= secondRect.bottom _ANDALSO secondRect.top <= firstRect.bottom
+END FUNCTION

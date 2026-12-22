@@ -1,0 +1,126 @@
+'-----------------------------------------------------------------------------------------------------------------------
+' Input - Keyboard handling and control flow
+' Copyright (c) 2026 Samuel Gomes
+' Copyright (c) 2000 Adam "Gollum" Lonnberg
+'-----------------------------------------------------------------------------------------------------------------------
+$INCLUDEONCE
+
+FUNCTION Input_Poll AS _BYTE
+    DIM remainingInvulnerabilityTime AS _INTEGER64
+
+    IF Game_isStarted _ANDALSO NOT Menu_IsEnteringName THEN 'if the game has started and we aren't getting input for high scores from the regular form key press events
+
+        'Keyboard
+        IF _KEYDOWN(_KEY_UP) THEN 'if the up arrow is down
+            Player_state.velocityY = Player_state.velocityY - Player_ACCELERATION 'the constant displacement is subtracted from the ships Y velocity
+        END IF
+        IF _KEYDOWN(_KEY_DOWN) THEN 'if the down arrow is pressed down
+            Player_state.velocityY = Player_state.velocityY + Player_ACCELERATION 'the constant displacement is added to the ships Y velocity
+        END IF
+        IF _KEYDOWN(_KEY_LEFT) THEN 'if the left arrow is pressed down
+            Player_state.velocityX = Player_state.velocityX - Player_ACCELERATION 'the constant displacement is subtracted from the ships X velocity
+        END IF
+        IF _KEYDOWN(_KEY_RIGHT) THEN 'if the right arrow is down
+            Player_state.velocityX = Player_state.velocityX + Player_ACCELERATION 'the constant displacement is added to the ships X velocity
+        END IF
+        IF _KEYDOWN(_ASC_SPACE) THEN 'if the space bar is down
+            Weapon_Fire 'call the sub to fire the weapon
+        END IF
+        IF Player_state.bombCount > 0 _ANDALSO NOT Player_state.isBombActive _ANDALSO _KEYDOWN(_KEY_RCTRL) THEN
+            Player_state.isBombActive = _TRUE 'if the control key is pressed
+            Weapon_FireBomb 'fire the missile
+        END IF
+        IF Player_state.bombCount > 0 _ANDALSO NOT Player_state.isBombActive _ANDALSO _KEYDOWN(_KEY_LCTRL) THEN
+            Player_state.isBombActive = _TRUE 'if the control key is pressed
+            Weapon_FireBomb 'fire the missile
+        END IF
+
+        DIM isEscapePressed AS _BYTE: isEscapePressed = _KEYDOWN(_KEY_ESC)
+
+        IF isEscapePressed _ORELSE _KEYDOWN(_KEY_BACKSPACE) THEN 'if the backspace key is pressed
+            IF Player_state.isInvulnerable THEN 'if the ship is invulnerable
+                _SNDSTOP Audio_sounds.invulnerability 'stop playing the invulnerability sound
+                remainingInvulnerabilityTime = Player_state.invulnerableUntil - Time_GetMilliseconds 'capture the current time so the player doesn't lose the amount of time he has left to be invulnerable
+            END IF
+            IF Player_state.isAlarmActive THEN _SNDSTOP Audio_sounds.alarm 'if the low shield alarm is playing, stop that
+            ' pause music
+            Audio_PauseMusic _TRUE
+
+            IF isEscapePressed THEN
+                Graphics_DrawCenteredText "(Press Y to exit or N to resume)", 200, OrangeRed 'display the pause text
+            ELSE
+                Graphics_DrawCenteredText "(Paused - Press ENTER to resume)", 200, OrangeRed 'display the pause text
+            END IF
+
+            _DISPLAY 'flip the surfaces to show the back buffer
+
+            'Check the keyboard for keypresses
+            DO
+                SLEEP ' don't hog the CPU
+
+                IF isEscapePressed THEN
+                    IF _KEYDOWN(ASC("n")) _ORELSE _KEYDOWN(ASC("N")) THEN
+                        EXIT DO
+                    ELSEIF _KEYDOWN(ASC("y")) _ORELSE _KEYDOWN(ASC("Y")) THEN
+                        Input_Poll = _TRUE
+                        EXIT DO
+                    END IF
+                ELSE
+                    IF _KEYDOWN(_KEY_ENTER) THEN
+                        EXIT DO
+                    END IF
+                END IF
+            LOOP
+
+            ' Resume music
+            Audio_PauseMusic _FALSE
+
+            IF Player_state.isInvulnerable THEN 'if the ship was invulnerable
+                _SNDLOOP Audio_sounds.invulnerability 'start the invulenrability wave again
+                Player_state.invulnerableUntil = remainingInvulnerabilityTime + Time_GetMilliseconds 'the amount of time the player had left is restored
+            END IF
+            IF Player_state.isAlarmActive THEN 'if the low shield alarm was playing
+                _SNDLOOP Audio_sounds.alarm 'start it again
+            END IF
+        END IF
+    ELSE 'The game has not started yet
+        DIM keyCode AS LONG: keyCode = _KEYHIT
+
+        IF Menu_IsEnteringName THEN
+            Menu_HandleNameKey keyCode
+        ELSEIF keyCode = _KEY_ENTER THEN
+            Game_Start
+        ELSEIF keyCode = _KEY_ESC THEN
+            Game_Exit
+        ELSEIF keyCode = ASC("f") _ORELSE keyCode = ASC("F") THEN 'if the F key is pressed
+            IF Config_profile.showFrameRate THEN 'if the frame rate display is toggled
+                Config_profile.showFrameRate = _FALSE 'turn it off
+            ELSE 'otherwise
+                Config_profile.showFrameRate = _TRUE 'turn it on
+            END IF
+        ELSEIF keyCode = ASC("j") _ORELSE keyCode = ASC("J") THEN 'if the J key is pressed
+            IF Config_profile.joystickEnabled THEN 'if the joystick is enabled
+                Config_profile.joystickEnabled = _FALSE 'turn it off
+            ELSE 'otherwise
+                Config_profile.joystickEnabled = _TRUE 'turn it on
+            END IF
+        ELSEIF (keyCode = ASC("m") _ORELSE keyCode = ASC("M")) _ANDALSO NOT Game_isStarted THEN
+            'if the M key is pressed, and the game has not started
+            IF Config_profile.midiEnabled THEN 'if midi is enabled
+                Audio_PlayMusic _STR_EMPTY 'stop playing any midi
+                Config_profile.midiEnabled = _FALSE 'toggle it off
+            ELSE 'otherwise
+                Config_profile.midiEnabled = _TRUE 'turn the midi on
+                Audio_PlayMusic "./dat/sfx/mus/title.mid" 'play the title midi
+            END IF
+        ELSEIF keyCode = ASC("x") _ORELSE keyCode = ASC("X") THEN
+            Game_ToggleFrameRateLimit
+        END IF
+    END IF
+END FUNCTION
+
+SUB Input_Clear
+    WHILE _MOUSEINPUT
+    WEND
+    _KEYCLEAR
+END SUB

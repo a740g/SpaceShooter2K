@@ -1,0 +1,60 @@
+'-----------------------------------------------------------------------------------------------------------------------
+' Graphics - Image loading and screen fading
+' Copyright (c) 2026 Samuel Gomes
+' Copyright (c) 2000 Adam "Gollum" Lonnberg
+'-----------------------------------------------------------------------------------------------------------------------
+$INCLUDEONCE
+
+' Fades the current destination image to or from black.
+SUB Graphics_FadeScreen (fadeIn AS _BYTE, framesPerSecond AS _UNSIGNED INTEGER, stopPercent AS _BYTE)
+    DIM sourceImage AS LONG: sourceImage = _COPYIMAGE(_DEST)
+    DIM maxX AS LONG: maxX = _WIDTH(sourceImage) - 1
+    DIM maxY AS LONG: maxY = _HEIGHT(sourceImage) - 1
+    DIM frame AS LONG
+
+    FOR frame = 0 TO 255
+        IF stopPercent < (frame * 100) \ 255 THEN EXIT FOR
+
+        _PUTIMAGE , sourceImage, _DISPLAY
+
+        IF fadeIn THEN
+            LINE (0, 0)-(maxX, maxY), _RGBA32(0, 0, 0, 255 - frame), BF
+        ELSE
+            LINE (0, 0)-(maxX, maxY), _RGBA32(0, 0, 0, frame), BF
+        END IF
+
+        _DISPLAY
+        IF framesPerSecond > 0 THEN _LIMIT framesPerSecond
+    NEXT frame
+
+    _FREEIMAGE sourceImage
+END SUB
+
+' Loads an indexed or 32-bit image and applies an optional transparency color key.
+FUNCTION Graphics_LoadImage (fileName AS STRING, isIndexed AS _BYTE, options AS STRING, transparentColor AS _INTEGER64) AS LONG
+    DIM imageHandle AS LONG
+
+    IF isIndexed THEN
+        imageHandle = _LOADIMAGE(fileName, 256, options)
+    ELSE
+        imageHandle = _LOADIMAGE(fileName, 32, options)
+    END IF
+
+    IF imageHandle < -1 _ANDALSO transparentColor >= 0 THEN _CLEARCOLOR transparentColor, imageHandle
+
+    Graphics_LoadImage = imageHandle
+END FUNCTION
+
+SUB Graphics_DrawCenteredText (text AS STRING, y AS LONG, textColor AS _UNSIGNED LONG)
+    $CHECKING:OFF
+    COLOR textColor
+    _PRINTSTRING ((Graphics_SCREEN_WIDTH \ 2) - (_UPRINTWIDTH(text) \ 2), y), text
+    $CHECKING:ON
+END SUB
+
+SUB Graphics_DrawText (text AS STRING, x AS LONG, y AS LONG, textColor AS _UNSIGNED LONG)
+    $CHECKING:OFF
+    COLOR textColor 'Set the color of the text to the color passed to the sub
+    _PRINTSTRING (x, y), text 'Draw the text on to the screen, in the coordinates specified
+    $CHECKING:ON
+END SUB

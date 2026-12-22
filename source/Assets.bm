@@ -1,0 +1,104 @@
+'-----------------------------------------------------------------------------------------------------------------------
+' Assets - Load and release game image resources
+' Copyright (c) 2026 Samuel Gomes
+' Copyright (c) 2000 Adam "Gollum" Lonnberg
+'-----------------------------------------------------------------------------------------------------------------------
+$INCLUDEONCE
+
+SUB Assets_Load
+    DIM splashImage AS LONG ' dim a direct draw surface
+
+    splashImage = Graphics_LoadImage("./dat/gfx/splash.gif", _FALSE, _STR_EMPTY, -1) 'create the splash screen surface
+    _ASSERT splashImage < -1
+
+    _PUTIMAGE , splashImage ' blit the splash screen to the back buffer
+    Graphics_DrawText _OS$, 0, _HEIGHT - _UFONTHEIGHT, White ' overlay the OS string on the bottom left side
+
+    _FREEIMAGE splashImage ' release the splash screen, since we don't need it anymore
+
+    Graphics_FadeScreen _TRUE, Graphics_FADE_FPS, 100 ' flip the front buffer so the splash screen bitmap on the backbuffer is displayed
+    Audio_PlayMusic "./dat/sfx/mus/title.mid" ' Start playing the title song
+
+    Assets_images.title = Graphics_LoadImage("./dat/gfx/title.gif", _TRUE, "ADAPTIVE", -1) ' Load the title screen bitmap in 8bpp mode for palette tricks
+    _ASSERT Assets_images.title < -1
+    ' Due to the way the internal QB64-PE 256 color conversion works, the first pixel color is stored at index 0
+    ' How do I know this? Well, I wrote it! :)
+    _CLEARCOLOR 0, Assets_images.title
+
+    Assets_images.ship = Graphics_LoadImage("./dat/gfx/ship.gif", _FALSE, _STR_EMPTY, Assets_TRANSPARENT_COLOR) 'Load the ship bitmap and make it into a direct draw surface
+    _ASSERT Assets_images.ship < -1
+
+    Assets_images.powerUp = Graphics_LoadImage("./dat/gfx/powerups.gif", _FALSE, _STR_EMPTY, Assets_TRANSPARENT_COLOR) 'Load the shield indicator bitmap and put in a direct draw surface
+    _ASSERT Assets_images.powerUp < -1
+
+    Assets_images.explosions(0) = Graphics_LoadImage("./dat/gfx/explosion.gif", _FALSE, _STR_EMPTY, Assets_TRANSPARENT_COLOR) 'Load the first explosion bitmap
+    _ASSERT Assets_images.explosions(0) < -1
+
+    Assets_images.explosions(1) = Graphics_LoadImage("./dat/gfx/explosion2.gif", _FALSE, _STR_EMPTY, Assets_TRANSPARENT_COLOR) 'Load the second explosion bitmap
+    _ASSERT Assets_images.explosions(1) < -1
+
+    Assets_images.invulnerability = Graphics_LoadImage("./dat/gfx/invulnerable.gif", _FALSE, _STR_EMPTY, Assets_TRANSPARENT_COLOR) 'Load the invulnerable bitmap
+    _ASSERT Assets_images.invulnerability < -1
+
+    Assets_images.hit = Graphics_LoadImage("./dat/gfx/hit.gif", _FALSE, _STR_EMPTY, Assets_TRANSPARENT_COLOR)
+    _ASSERT Assets_images.hit < -1
+
+    Assets_images.laser1 = Graphics_LoadImage("./dat/gfx/laser.gif", _FALSE, _STR_EMPTY, Assets_TRANSPARENT_COLOR)
+    _ASSERT Assets_images.laser1 < -1
+
+    Assets_images.laser2Right = Graphics_LoadImage("./dat/gfx/laser2.gif", _FALSE, _STR_EMPTY, Assets_TRANSPARENT_COLOR)
+    _ASSERT Assets_images.laser2Right < -1
+
+    Assets_images.laser2Left = Graphics_LoadImage("./dat/gfx/laser2.gif", _FALSE, _STR_EMPTY, Assets_TRANSPARENT_COLOR)
+    _ASSERT Assets_images.laser2Left < -1
+
+    Assets_images.laser3 = Graphics_LoadImage("./dat/gfx/laser3.gif", _FALSE, _STR_EMPTY, Assets_TRANSPARENT_COLOR)
+    _ASSERT Assets_images.laser3 < -1
+
+    Assets_images.enemyFire = Graphics_LoadImage("./dat/gfx/enemyfire1.gif", _FALSE, _STR_EMPTY, Assets_TRANSPARENT_COLOR)
+    _ASSERT Assets_images.enemyFire < -1
+
+    Assets_images.guidedMissile = Graphics_LoadImage("./dat/gfx/guidedmissile.gif", _FALSE, _STR_EMPTY, Assets_TRANSPARENT_COLOR)
+    _ASSERT Assets_images.guidedMissile < -1
+
+    Assets_images.bomb = Graphics_LoadImage("./dat/gfx/displaybomb.gif", _FALSE, _STR_EMPTY, Assets_TRANSPARENT_COLOR)
+    _ASSERT Assets_images.bomb < -1
+
+    Assets_images.obstacles(40) = Graphics_LoadImage("./dat/gfx/deadplate.gif", _FALSE, _STR_EMPTY, -1)
+    _ASSERT Assets_images.obstacles(40) < -1
+
+END SUB
+
+SUB Assets_Unload
+    DIM index AS LONG
+
+    __Assets_FreeImage Assets_images.hit
+    __Assets_FreeImage Assets_images.laser1
+    __Assets_FreeImage Assets_images.laser2Right
+    __Assets_FreeImage Assets_images.laser2Left
+    __Assets_FreeImage Assets_images.laser3
+    __Assets_FreeImage Assets_images.enemyFire
+    __Assets_FreeImage Assets_images.guidedMissile
+    __Assets_FreeImage Assets_images.title
+    __Assets_FreeImage Assets_images.powerUp
+    __Assets_FreeImage Assets_images.ship
+    __Assets_FreeImage Assets_images.explosions(0)
+    __Assets_FreeImage Assets_images.explosions(1)
+    __Assets_FreeImage Assets_images.bomb
+    __Assets_FreeImage Assets_images.invulnerability
+
+    FOR index = 0 TO UBOUND(Assets_images.backgrounds)
+        __Assets_FreeImage Assets_images.backgrounds(index)
+    NEXT
+    FOR index = 0 TO UBOUND(Assets_images.enemies)
+        __Assets_FreeImage Assets_images.enemies(index)
+    NEXT
+    FOR index = 0 TO UBOUND(Assets_images.obstacles)
+        __Assets_FreeImage Assets_images.obstacles(index)
+    NEXT
+END SUB
+
+SUB __Assets_FreeImage (imageHandle AS LONG)
+    IF imageHandle < -1 THEN _FREEIMAGE imageHandle
+    imageHandle = 0
+END SUB

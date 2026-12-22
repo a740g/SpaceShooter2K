@@ -1,0 +1,39 @@
+'-----------------------------------------------------------------------------------------------------------------------
+' Player - Public player state and update API
+' Copyright (c) 2026 Samuel Gomes
+' Copyright (c) 2000 Adam "Gollum" Lonnberg
+'-----------------------------------------------------------------------------------------------------------------------
+$INCLUDEONCE
+
+CONST Player_SHIP_WIDTH = 35 'Width of the players ship
+CONST Player_SHIP_HEIGHT = 60 'Height of the players ship
+CONST Player_MAX_X_VELOCITY = 3 ' Maximum horizontal velocity
+CONST Player_ACCELERATION = 0.7 'Rate at which the velocity changes
+CONST Player_MAX_SHIELDS = 100 ' Maximum shield value
+CONST Player_MAX_BOMBS& = 4& ' Maximum number of bombs
+CONST Player_STARTING_LIVES = 3 ' Number lives we start with
+
+TYPE Player
+    weaponLevel AS _UNSIGNED _BYTE 'Determines how many levels of power-ups the player has
+    isInvulnerable AS _BYTE 'Determines whether or not the player is invulnerable
+    invulnerableUntil AS _INTEGER64 'Used to keep track of the amount of time the player has left when invulnerable
+    x AS SINGLE 'X of the ship
+    y AS SINGLE 'Y of the ship
+    velocityX AS SINGLE 'X velocity of the ship
+    velocityY AS SINGLE 'Y velocity of the ship
+    bombCount AS LONG 'the number of super bombs the player has
+    isAlarmActive AS _BYTE 'Determines if the alarm sound is being played so it can be turned off temporarily when the game is paused
+    isBombActive AS _BYTE 'Toggles whether the ship is currently firing a missile
+    lives AS _UNSIGNED _BYTE
+    shields AS LONG
+    score AS LONG
+END TYPE
+
+DIM SHARED Player_state AS Player
+
+DECLARE SUB Player_Initialize
+DECLARE SUB Player_UpdateExtraLife
+DECLARE SUB Player_UpdateShip
+DECLARE SUB Player_UpdateInvulnerability
+DECLARE SUB Player_UpdateShields
+DECLARE SUB Player_UpdateBombs
