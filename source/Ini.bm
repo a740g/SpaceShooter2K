@@ -29,10 +29,12 @@ TYPE __Ini_FileState
     result AS LONG
 END TYPE
 
-DIM SHARED __Ini_State AS __Ini_FileState
+DIM __Ini_State AS __Ini_FileState
 
 ''' @brief Writes the pending INI contents to disk and updates the cached file text.
 SUB __Ini_Commit ()
+    SHARED __Ini_State AS __Ini_FileState
+
     IF LEN(__Ini_State.currentFileName) = 0 THEN __Ini_State.result = __INI_NO_FILE_OPEN: EXIT SUB
 
     _WRITEFILE __Ini_State.currentFileName, __Ini_State.updatedFileText
@@ -43,6 +45,8 @@ END SUB
 ''' @param sectionName Section name, optionally enclosed in brackets.
 ''' @return The matching section text, or an empty string if it is unavailable.
 FUNCTION __Ini_GetSectionData (sectionName AS STRING) AS STRING
+    SHARED __Ini_State AS __Ini_FileState
+
     IF LEN(__Ini_State.currentFileName) = 0 THEN __Ini_State.result = __INI_NO_FILE_OPEN: EXIT FUNCTION
     IF LEN(_TRIM$(__Ini_State.fileText)) = 0 THEN __Ini_State.result = __INI_EMPTY_FILE: EXIT FUNCTION
 
@@ -116,6 +120,8 @@ END FUNCTION
 ''' @param sectionName Section name to format.
 ''' @return The bracketed section name, or an empty string if the name is invalid.
 FUNCTION __Ini_FormatSection (sectionName AS STRING) AS STRING
+    SHARED __Ini_State AS __Ini_FileState
+
     DIM formattedSection AS STRING
 
     formattedSection = _TRIM$(sectionName)
@@ -138,6 +144,8 @@ END FUNCTION
 ''' @param keyName Name of the setting to read.
 ''' @return The setting value as a string, or an empty string if the value is empty or unavailable.
 FUNCTION Ini_ReadSetting (fileName AS STRING, sectionName AS STRING, keyName AS STRING) AS STRING
+    SHARED __Ini_State AS __Ini_FileState
+
     __Ini_LoadFile fileName
     IF __Ini_State.result THEN EXIT FUNCTION
 
@@ -231,6 +239,8 @@ END FUNCTION
 ''' @brief Finds the section that contains the currently located key.
 ''' @return The bracketed section name, [] for the global section, or an empty string if unresolved.
 FUNCTION __Ini_GetCurrentSection () AS STRING
+    SHARED __Ini_State AS __Ini_FileState
+
     DIM globalPosition AS _UNSIGNED LONG, index AS _UNSIGNED LONG
     DIM closingBracket AS _UNSIGNED LONG
 
@@ -266,6 +276,8 @@ END FUNCTION
 ''' @param keyName Name of the setting to write.
 ''' @param settingValue Value to store as text.
 SUB Ini_WriteSetting (fileName AS STRING, sectionName AS STRING, keyName AS STRING, settingValue AS STRING)
+    SHARED __Ini_State AS __Ini_FileState
+
     DIM currentValue AS STRING, formattedSection AS STRING, requestedKey AS STRING, formattedValue AS STRING
 
     __Ini_State.result = __INI_SUCCESS
@@ -411,6 +423,8 @@ END SUB
 ''' @brief Loads an INI file into the cache and detects its line endings.
 ''' @param fileName INI file path. An empty string selects the currently cached file.
 SUB __Ini_LoadFile (fileName AS STRING)
+    SHARED __Ini_State AS __Ini_FileState
+
     __Ini_State.result = __INI_SUCCESS
 
     IF LEN(fileName) _ANDALSO __Ini_State.currentFileName <> fileName THEN __Ini_State.currentFileName = _STR_EMPTY

@@ -15,7 +15,7 @@ TYPE Level_ProgressState
     enemiesDestroyed AS LONG
 END TYPE
 
-DIM SHARED Level_Progress AS Level_ProgressState
+DIM Level_Progress AS Level_ProgressState
 
 ''' @brief Loads level data and images, presents the level transition and resets the player position and transient gameplay state.
 ''' @param levelNumber One-based level number to load.

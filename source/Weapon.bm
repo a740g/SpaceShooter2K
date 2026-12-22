@@ -25,6 +25,8 @@ CONST __WEAPON_MAX_MISSILE_VELOCITY! = 3.1! 'The maximum rate a missile can go
 
 ''' @brief Initializes laser projectile dimensions and clears the laser pools.
 SUB Weapon_Initialize ()
+    SHARED Weapon_Projectiles AS Weapon_ProjectilePool
+
     DIM index AS LONG
 
     FOR index = 0 TO UBOUND(Weapon_Projectiles.laser1Shots)
@@ -54,6 +56,10 @@ END SUB
 
 ''' @brief Spawns projectiles for the player's current weapon level when the firing interval allows.
 SUB Weapon_Fire ()
+    SHARED Audio_Sounds AS Audio_SoundHandles
+    SHARED Player_State AS Player
+    SHARED Weapon_Projectiles AS Weapon_ProjectilePool
+
     STATIC laser1Counter AS _UNSIGNED _BYTE 'variable to hold the number of times this sub has been called to determine if it is time to let another laser be created
     STATIC guidedMissileCounter AS _UNSIGNED _BYTE 'variable to hold the number of times this sub has been called to determine if it is time to let another guided missile be created
     STATIC laser2Counter AS _UNSIGNED _BYTE 'variable to hold the number of times this sub has been called to determine if it is time to let another level2 laser (left side) be created
@@ -174,6 +180,10 @@ END SUB
 
 ''' @brief Moves and renders active projectiles, including the guided missile targeting logic.
 SUB Weapon_Update ()
+    SHARED Assets_Images AS Assets_ImageHandles
+    SHARED Weapon_Projectiles AS Weapon_ProjectilePool
+    SHARED World_State AS World_StateData
+
     DIM projectileIndex AS LONG 'count variable
     DIM enemyIndex AS LONG 'another count variable
     DIM sourceRect AS Math_Rect 'source rectuangle
@@ -264,8 +274,8 @@ SUB Weapon_Update ()
         IF Weapon_Projectiles.guidedMissiles(projectileIndex).isActive THEN 'if the missil exists
             IF NOT Weapon_Projectiles.guidedMissiles(projectileIndex).hasTarget THEN
                 'and the target for it has not been set
-                FOR enemyIndex = 0 TO UBOUND(World_Entities.enemies) 'loop through all the enemies
-                    IF World_Entities.enemies(enemyIndex).isActive THEN 'if the first enemy encountered exists
+                FOR enemyIndex = 0 TO UBOUND(World_State.enemies) 'loop through all the enemies
+                    IF World_State.enemies(enemyIndex).isActive THEN 'if the first enemy encountered exists
                         Weapon_Projectiles.guidedMissiles(projectileIndex).targetIndex = enemyIndex
                         'set the index of the target to the index of the enemy
                         Weapon_Projectiles.guidedMissiles(projectileIndex).hasTarget = _TRUE
@@ -274,28 +284,28 @@ SUB Weapon_Update ()
                     END IF
                 NEXT
             ELSE 'otherwise, the target has already been set for this missle
-                IF World_Entities.enemies(Weapon_Projectiles.guidedMissiles(projectileIndex).targetIndex).isActive THEN
+                IF World_State.enemies(Weapon_Projectiles.guidedMissiles(projectileIndex).targetIndex).isActive THEN
                     'if the target enemy still exists
-                    IF (World_Entities.enemies(Weapon_Projectiles.guidedMissiles(projectileIndex).targetIndex).x + (World_Entities.enemies(Weapon_Projectiles.guidedMissiles(projectileIndex).targetIndex).pixelWidth / 2)) > Weapon_Projectiles.guidedMissiles(projectileIndex).x THEN
+                    IF (World_State.enemies(Weapon_Projectiles.guidedMissiles(projectileIndex).targetIndex).x + (World_State.enemies(Weapon_Projectiles.guidedMissiles(projectileIndex).targetIndex).pixelWidth / 2)) > Weapon_Projectiles.guidedMissiles(projectileIndex).x THEN
                         'check if the missile has gone past the enemy
                         Weapon_Projectiles.guidedMissiles(projectileIndex).velocityX = Weapon_Projectiles.guidedMissiles(projectileIndex).velocityX + 0.05
                         'compensate if it has
                         IF Weapon_Projectiles.guidedMissiles(projectileIndex).velocityX > __WEAPON_MAX_MISSILE_VELOCITY THEN Weapon_Projectiles.guidedMissiles(projectileIndex).velocityX = __WEAPON_MAX_MISSILE_VELOCITY
                         'make sure that the missiles velocity doesn't go past the maximum
-                    ELSEIF (World_Entities.enemies(Weapon_Projectiles.guidedMissiles(projectileIndex).targetIndex).x + (World_Entities.enemies(Weapon_Projectiles.guidedMissiles(projectileIndex).targetIndex).pixelWidth / 2)) < Weapon_Projectiles.guidedMissiles(projectileIndex).x THEN
+                    ELSEIF (World_State.enemies(Weapon_Projectiles.guidedMissiles(projectileIndex).targetIndex).x + (World_State.enemies(Weapon_Projectiles.guidedMissiles(projectileIndex).targetIndex).pixelWidth / 2)) < Weapon_Projectiles.guidedMissiles(projectileIndex).x THEN
                         'check if the missile has gone past the enemy
                         Weapon_Projectiles.guidedMissiles(projectileIndex).velocityX = Weapon_Projectiles.guidedMissiles(projectileIndex).velocityX - 0.05
                         'compensate if it has
                         IF ABS(Weapon_Projectiles.guidedMissiles(projectileIndex).velocityX) > __WEAPON_MAX_MISSILE_VELOCITY THEN Weapon_Projectiles.guidedMissiles(projectileIndex).velocityX = __WEAPON_MAX_MISSILE_VELOCITY - __WEAPON_MAX_MISSILE_VELOCITY - __WEAPON_MAX_MISSILE_VELOCITY
                         'make sure that the missiles velocity doesn't go past the maximum
                     END IF
-                    IF (World_Entities.enemies(Weapon_Projectiles.guidedMissiles(projectileIndex).targetIndex).y + (World_Entities.enemies(Weapon_Projectiles.guidedMissiles(projectileIndex).targetIndex).pixelHeight / 2)) > Weapon_Projectiles.guidedMissiles(projectileIndex).y THEN
+                    IF (World_State.enemies(Weapon_Projectiles.guidedMissiles(projectileIndex).targetIndex).y + (World_State.enemies(Weapon_Projectiles.guidedMissiles(projectileIndex).targetIndex).pixelHeight / 2)) > Weapon_Projectiles.guidedMissiles(projectileIndex).y THEN
                         'check if the missile has gone past the enemy
                         Weapon_Projectiles.guidedMissiles(projectileIndex).velocityY = Weapon_Projectiles.guidedMissiles(projectileIndex).velocityY + 0.05
                         'compensate if it has
                         IF Weapon_Projectiles.guidedMissiles(projectileIndex).velocityY > __WEAPON_MAX_MISSILE_VELOCITY THEN Weapon_Projectiles.guidedMissiles(projectileIndex).velocityY = __WEAPON_MAX_MISSILE_VELOCITY
                         'make sure that the missiles velocity doesn't go past the maximum
-                    ELSEIF (World_Entities.enemies(Weapon_Projectiles.guidedMissiles(projectileIndex).targetIndex).y + (World_Entities.enemies(Weapon_Projectiles.guidedMissiles(projectileIndex).targetIndex).pixelHeight / 2)) < Weapon_Projectiles.guidedMissiles(projectileIndex).y THEN
+                    ELSEIF (World_State.enemies(Weapon_Projectiles.guidedMissiles(projectileIndex).targetIndex).y + (World_State.enemies(Weapon_Projectiles.guidedMissiles(projectileIndex).targetIndex).pixelHeight / 2)) < Weapon_Projectiles.guidedMissiles(projectileIndex).y THEN
                         'check if the missile has gone past the enemy
                         Weapon_Projectiles.guidedMissiles(projectileIndex).velocityY = Weapon_Projectiles.guidedMissiles(projectileIndex).velocityY - 0.05
                         'compensate if it has
@@ -327,6 +337,10 @@ END SUB
 
 ''' @brief Consumes a bomb when available, runs the flash animation and damages active enemies.
 SUB Weapon_FireBomb ()
+    SHARED Audio_Sounds AS Audio_SoundHandles
+    SHARED Player_State AS Player
+    SHARED World_State AS World_StateData
+
     DIM index AS LONG 'standard count variable
     DIM explosionRect AS Math_Rect 'rect structure that defines the position of an enemy ship
     DIM AS LONG screenMaxX, screenMaxY
@@ -343,29 +357,29 @@ SUB Weapon_FireBomb ()
 
     _SNDSETPOS Audio_Sounds.missile, 0 'set the missile wav buffer position to 0
     _SNDPLAY Audio_Sounds.missile 'play the missile wav
-    FOR index = 0 TO UBOUND(World_Entities.enemies) 'loop through all the enemies
-        IF World_Entities.enemies(index).isActive _ANDALSO NOT World_Entities.enemies(index).isInvulnerable THEN
+    FOR index = 0 TO UBOUND(World_State.enemies) 'loop through all the enemies
+        IF World_State.enemies(index).isActive _ANDALSO NOT World_State.enemies(index).isInvulnerable THEN
             'if the enemy exists on screen, and is not invulnerable
             'set the explosion rectangle coordinates
-            explosionRect.t = World_Entities.enemies(index).y
-            explosionRect.b = explosionRect.t + World_Entities.enemies(index).pixelHeight
-            explosionRect.l = World_Entities.enemies(index).x
-            explosionRect.r = explosionRect.l + World_Entities.enemies(index).pixelWidth
+            explosionRect.t = World_State.enemies(index).y
+            explosionRect.b = explosionRect.t + World_State.enemies(index).pixelHeight
+            explosionRect.l = World_State.enemies(index).x
+            explosionRect.r = explosionRect.l + World_State.enemies(index).pixelWidth
 
-            Effects_CreateExplosion explosionRect, World_Entities.enemies(index).explosionType, _FALSE
+            Effects_CreateExplosion explosionRect, World_State.enemies(index).explosionType, _FALSE
             'call the sub that creates large explosions and plays the explosion sound
 
-            World_Entities.enemies(index).hasActiveFire = _FALSE 'erase any existing enemy fire
-            World_Entities.enemies(index).hitCount = World_Entities.enemies(index).hitCount + 30 'the missile does 30x the normal laser 1 damage, add this value to the number of times the enemy has been hit
+            World_State.enemies(index).hasActiveFire = _FALSE 'erase any existing enemy fire
+            World_State.enemies(index).hitCount = World_State.enemies(index).hitCount + 30 'the missile does 30x the normal laser 1 damage, add this value to the number of times the enemy has been hit
 
-            IF World_Entities.enemies(index).hitCount >= World_Entities.enemies(index).hitsToDestroy THEN
+            IF World_State.enemies(index).hitCount >= World_State.enemies(index).hitsToDestroy THEN
                 'check to see if the enemy has been hit more times than it takes for it to die, if it has
                 'reset the enemy
-                World_Entities.enemies(index).isActive = _FALSE 'the enemy no longer exists
-                World_Entities.enemies(index).targetX = 0 'it has no x target
-                World_Entities.enemies(index).targetY = 0 'it has no y target
-                World_Entities.enemies(index).hitCount = 0 'it has never been hit
-                World_Entities.enemies(index).velocityX = 0 'there is no velocity
+                World_State.enemies(index).isActive = _FALSE 'the enemy no longer exists
+                World_State.enemies(index).targetX = 0 'it has no x target
+                World_State.enemies(index).targetY = 0 'it has no y target
+                World_State.enemies(index).hitCount = 0 'it has never been hit
+                World_State.enemies(index).velocityX = 0 'there is no velocity
             END IF
         END IF
     NEXT

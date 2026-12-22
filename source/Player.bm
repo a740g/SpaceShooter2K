@@ -26,15 +26,21 @@ CONST __PLAYER_MAX_Y_VELOCITY! = 3! 'Maximum Y velocity of the ship
 CONST __PLAYER_FRICTION! = 0.18! 'The amount of friction applied in the universe
 CONST __PLAYER_EXTRA_LIFE_SCORE& = 250000& 'If the player exceeds this value he gets an extra life
 
-DIM SHARED __Player_NextExtraLifeScore AS LONG
+DIM __Player_NextExtraLifeScore AS LONG
 
 ''' @brief Initializes the score threshold for the next extra life.
 SUB Player_Initialize ()
+    SHARED __Player_NextExtraLifeScore AS LONG
+
     __Player_NextExtraLifeScore = __PLAYER_EXTRA_LIFE_SCORE
 END SUB
 
 ''' @brief Awards an extra life when the score passes its threshold and displays the notification.
 SUB Player_UpdateExtraLife ()
+    SHARED __Player_NextExtraLifeScore AS LONG
+    SHARED Audio_Sounds AS Audio_SoundHandles
+    SHARED Player_State AS Player
+
     STATIC showExtraLifeMessage AS _BYTE 'Flag that is set if an extra life message needs to be displayed
     STATIC extraLifeMessageUntil AS _INTEGER64 'Variable used to hold the targeted time
 
@@ -56,6 +62,9 @@ END SUB
 
 ''' @brief Updates ship animation, velocity and position, constrains the ship to the display and draws it.
 SUB Player_UpdateShip ()
+    SHARED Assets_Images AS Assets_ImageHandles
+    SHARED Player_State AS Player
+
     DIM sourceRect AS Math_Rect 'source rectangle
     DIM frameColumn AS LONG
     DIM frameRow AS LONG
@@ -129,6 +138,10 @@ END SUB
 
 ''' @brief Updates the player's invulnerability effect, expiration warning and associated sound.
 SUB Player_UpdateInvulnerability ()
+    SHARED Assets_Images AS Assets_ImageHandles
+    SHARED Audio_Sounds AS Audio_SoundHandles
+    SHARED Player_State AS Player
+
     STATIC invulnerabilityFrame AS LONG 'Keep track of what animation frame the animation is on
     STATIC isWarningActive AS _BYTE 'Flag that is set if it is time to warn the player that the invulnerability is running out
     STATIC warningCount AS LONG 'Keep track of how many times the player has been warned
@@ -189,6 +202,13 @@ END SUB
 
 ''' @brief Updates the shield display and handles ship destruction, life loss and game-over transitions.
 SUB Player_UpdateShields ()
+    SHARED Audio_Sounds AS Audio_SoundHandles
+    SHARED Game_IsStarted AS _BYTE
+    SHARED Level_Progress AS Level_ProgressState
+    SHARED Player_State AS Player
+    SHARED Weapon_Projectiles AS Weapon_ProjectilePool
+    SHARED World_State AS World_StateData
+
     DIM startTime AS _INTEGER64 'variable to store the current tick count
     DIM index AS LONG 'standard loop variable
     DIM sourceRect AS Math_Rect
@@ -218,16 +238,16 @@ SUB Player_UpdateShields ()
 
         Effects_CreateExplosion sourceRect, 0, _TRUE 'create an explosion where the player was
         startTime = Time_GetMilliseconds 'get the current tick count
-        FOR index = 0 TO UBOUND(World_Entities.enemies) 'loop through all the enemies and
-            World_Entities.enemies(index).isActive = _FALSE 'the enemies no longer exist
-            World_Entities.enemies(index).hasActiveFire = _FALSE 'the enemies' weapons no longer exist
+        FOR index = 0 TO UBOUND(World_State.enemies) 'loop through all the enemies and
+            World_State.enemies(index).isActive = _FALSE 'the enemies no longer exist
+            World_State.enemies(index).hasActiveFire = _FALSE 'the enemies' weapons no longer exist
         NEXT
         FOR index = 0 TO UBOUND(Weapon_Projectiles.guidedMissiles) 'loop through all the players guided missiles
             Weapon_Projectiles.guidedMissiles(index).isActive = _FALSE 'they no longer exist
         NEXT
-        FOR index = 0 TO UBOUND(World_Entities.obstacles) 'make all the obstacles non-existent
-            World_Entities.obstacles(index).isActive = _FALSE 'the obstacle doesn't exist
-            World_Entities.obstacles(index).hasActiveFire = _FALSE 'the obstacle hasn't fired
+        FOR index = 0 TO UBOUND(World_State.obstacles) 'make all the obstacles non-existent
+            World_State.obstacles(index).isActive = _FALSE 'the obstacle doesn't exist
+            World_State.obstacles(index).hasActiveFire = _FALSE 'the obstacle hasn't fired
         NEXT
         Effects_ClearPowerUps
         Player_State.lives = Player_State.lives - 1 'the player loses a life
@@ -280,7 +300,7 @@ SUB Player_UpdateShields ()
             Level_Progress.currentSection = LEVEL_START_SECTION 'start at the beginning
             Level_Progress.currentLevel = 1 'level 1 starts over
             Player_State.lives = PLAYER_STARTING_LIVES 'the player has 3 lives left
-            World_Background.isActive = _FALSE 'there is no background picture
+            World_State.background.isActive = _FALSE 'there is no background picture
             Menu_CheckHighScore 'call the sub to see if the player got a high score
             Game_IsStarted = _FALSE 'the game hasn't been started
         END IF
@@ -289,6 +309,9 @@ END SUB
 
 ''' @brief Animates and draws the player's remaining bomb icons in the heads-up display.
 SUB Player_UpdateBombs ()
+    SHARED Assets_Images AS Assets_ImageHandles
+    SHARED Player_State AS Player
+
     STATIC bombFrame AS LONG 'Keeps track of which animation frame the bombs are one
     STATIC bombFrameCount AS LONG 'The number of game frames that elapse before advancing the animation frame
     DIM xOffset AS LONG 'Offset for the X coordinate

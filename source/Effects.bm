@@ -41,12 +41,14 @@ TYPE __Effects_AnimationPool
     explosions(0 TO 80) AS __Effects_Explosion
 END TYPE
 
-DIM SHARED __Effects_Animations AS __Effects_AnimationPool
-DIM SHARED __Effects_EnemiesSincePowerUp AS LONG
+DIM __Effects_Animations AS __Effects_AnimationPool
 
 ''' @brief Optionally spawns a power-up, then moves and draws the active power-ups.
 ''' @param spawnPowerUp _TRUE to attempt to spawn a new power-up before the update.
 SUB Effects_UpdatePowerUps (spawnPowerUp AS _BYTE)
+    SHARED Assets_Images AS Assets_ImageHandles
+    SHARED Effects_PowerUps() AS Effects_PowerUp
+
     STATIC frameDelayCount AS _UNSIGNED _BYTE 'counter to advance the animation frames
     STATIC animationFrame AS _UNSIGNED _BYTE 'holds which animation frame we are on
     DIM randomNumber AS LONG 'variable to hold a random number
@@ -106,13 +108,17 @@ END SUB
 ''' @param explosionType Index of the explosion sprite to display.
 ''' @param skipScoreCredit _TRUE to skip kill credit and power-up progress.
 SUB Effects_CreateExplosion (bounds AS Math_Rect, explosionType AS _UNSIGNED _BYTE, skipScoreCredit AS _BYTE)
+    SHARED __Effects_Animations AS __Effects_AnimationPool
+    SHARED Level_Progress AS Level_ProgressState
+
+    STATIC enemiesSincePowerUp AS LONG
     DIM explosionIndex AS LONG 'Standard count variable
 
     IF NOT skipScoreCredit THEN 'If the NoCredit flag is not set
-        __Effects_EnemiesSincePowerUp = __Effects_EnemiesSincePowerUp + 1 'The number of enemies the player has killed that count toward a powerup being triggered is incremented
+        enemiesSincePowerUp = enemiesSincePowerUp + 1 'The number of enemies the player has killed that count toward a powerup being triggered is incremented
         Level_Progress.enemiesDestroyed = Level_Progress.enemiesDestroyed + 1 'The total number of enemies the player has killed is incremented
-        IF __Effects_EnemiesSincePowerUp = __EFFECTS_KILLS_PER_POWER_UP THEN 'If the number of enemies the player has killed exceeds 25, then
-            __Effects_EnemiesSincePowerUp = 0 'Reset the enemies killed power up trigger count to 0
+        IF enemiesSincePowerUp = __EFFECTS_KILLS_PER_POWER_UP THEN 'If the number of enemies the player has killed exceeds 25, then
+            enemiesSincePowerUp = 0 'Reset the enemies killed power up trigger count to 0
             Effects_UpdatePowerUps _TRUE 'Trigger a powerup
         END IF
     END IF
@@ -131,6 +137,9 @@ END SUB
 
 ''' @brief Advances and draws active explosions, deactivating completed animations.
 SUB Effects_UpdateExplosions ()
+    SHARED __Effects_Animations AS __Effects_AnimationPool
+    SHARED Assets_Images AS Assets_ImageHandles
+
     DIM explosionIndex AS LONG 'count variable
     DIM xOffset AS LONG 'X offset of the animation frame
     DIM yOffset AS LONG 'Y offset of the animation frame
@@ -157,6 +166,10 @@ END SUB
 ''' @param x Horizontal pixel position of a new hit.
 ''' @param y Vertical pixel position of a new hit.
 SUB Effects_UpdateHits (spawnHit AS _BYTE, x AS LONG, y AS LONG)
+    SHARED __Effects_Animations AS __Effects_AnimationPool
+    SHARED Assets_Images AS Assets_ImageHandles
+    SHARED Audio_Sounds AS Audio_SoundHandles
+
     DIM hitIndex AS LONG 'Count variable
 
     IF spawnHit THEN 'If this is a new hit
@@ -193,6 +206,8 @@ END SUB
 
 ''' @brief Marks all power-up slots inactive.
 SUB Effects_ClearPowerUps ()
+    SHARED Effects_PowerUps() AS Effects_PowerUp
+
     DIM index AS LONG
     FOR index = 0 TO UBOUND(Effects_PowerUps)
         Effects_PowerUps(index).isActive = _FALSE
@@ -201,6 +216,8 @@ END SUB
 
 ''' @brief Marks all explosion slots inactive.
 SUB Effects_ClearExplosions ()
+    SHARED __Effects_Animations AS __Effects_AnimationPool
+
     DIM index AS LONG
     FOR index = 0 TO UBOUND(__Effects_Animations.explosions)
         __Effects_Animations.explosions(index).isActive = _FALSE

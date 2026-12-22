@@ -11,10 +11,12 @@ $ASSERTS
 '$INCLUDE:'Audio.bi'
 '$INCLUDE:'Config.bi'
 
-DIM SHARED __Audio_MusicHandle AS LONG
+DIM __Audio_MusicHandle AS LONG
 
 ''' @brief Loads the MIDI sound bank and game sound effects.
 SUB Audio_Initialize ()
+    SHARED Audio_Sounds AS Audio_SoundHandles
+
     _MIDISOUNDBANK "./dat/sfx/mus/gzdoom.sf2"
 
     ' Load the sound effects.
@@ -64,6 +66,9 @@ END SUB
 ''' @brief Replaces the current MIDI track with looping playback when music is enabled.
 ''' @param fileName Path of the MIDI file. An empty string stops the current track.
 SUB Audio_PlayMusic (fileName AS STRING)
+    SHARED __Audio_MusicHandle AS LONG
+    SHARED Config_Profile AS Config_ProfileData
+
     IF Config_Profile.midiEnabled THEN
         ' Unload if there is anything previously loaded
         IF __Audio_MusicHandle > 0 THEN
@@ -88,6 +93,9 @@ END SUB
 ''' @brief Pauses or resumes MIDI playback when music is enabled.
 ''' @param isPaused _TRUE to pause or _FALSE to resume looping playback.
 SUB Audio_PauseMusic (isPaused AS _BYTE)
+    SHARED __Audio_MusicHandle AS LONG
+    SHARED Config_Profile AS Config_ProfileData
+
     IF Config_Profile.midiEnabled THEN
         IF isPaused THEN
             _SNDPAUSE __Audio_MusicHandle
@@ -99,6 +107,8 @@ END SUB
 
 ''' @brief Closes the game sound-effect handles and clears them.
 SUB Audio_UnloadEffects ()
+    SHARED Audio_Sounds AS Audio_SoundHandles
+
     __Audio_CloseSound Audio_Sounds.explosion
     __Audio_CloseSound Audio_Sounds.energize
     __Audio_CloseSound Audio_Sounds.alarm

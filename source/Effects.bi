@@ -22,7 +22,7 @@ TYPE Effects_PowerUp
     isActive AS _BYTE
 END TYPE
 
-DIM SHARED Effects_PowerUps(0 TO 3) AS Effects_PowerUp
+DIM Effects_PowerUps(0 TO 3) AS Effects_PowerUp
 
 ''' @brief Marks all power-up slots inactive.
 DECLARE SUB Effects_ClearPowerUps ()

@@ -30,7 +30,7 @@ TYPE Player
     score AS LONG
 END TYPE
 
-DIM SHARED Player_State AS Player
+DIM Player_State AS Player
 
 ''' @brief Initializes the score threshold for the next extra life.
 DECLARE SUB Player_Initialize ()

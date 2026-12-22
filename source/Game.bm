@@ -21,18 +21,27 @@ $INCLUDEONCE
 '$INCLUDE:'Weapon.bi'
 '$INCLUDE:'World.bi'
 
-CONST __GAME_APP_NAME$ = "Space Shooter 2000"
+CONST __GAME_APP_NAME = "Space Shooter 2000"
 CONST __GAME_FRAMES_PER_SECTION& = 20&
 
-DIM SHARED __Game_IsFrameRateUncapped AS _BYTE
-DIM SHARED __Game_ShouldEnd AS _BYTE
+TYPE __Game_StateData
+    isFrameRateUncapped AS _BYTE
+    shouldEnd AS _BYTE
+END TYPE
+
+DIM __Game_State AS __Game_StateData
 
 ''' @brief Initializes the game and runs the main input, gameplay and display loop.
 SUB Game_Run ()
+    SHARED __Game_State AS __Game_StateData
+    SHARED Config_Profile AS Config_ProfileData
+    SHARED Game_IsStarted AS _BYTE
+    SHARED Player_State AS Player
+
     __Game_Initialize
 
     DO
-        __Game_ShouldEnd = Input_Poll
+        __Game_State.shouldEnd = Input_Poll
         CLS
         World_UpdateBackground
         World_UpdateStars
@@ -62,12 +71,16 @@ SUB Game_Run ()
         __Game_LimitFrameRate
         _DISPLAY
 
-        IF Game_IsStarted _ANDALSO __Game_ShouldEnd THEN __Game_Reset
+        IF Game_IsStarted _ANDALSO __Game_State.shouldEnd THEN __Game_Reset
     LOOP
 END SUB
 
 ''' @brief Starts a new run, shows the introduction and loads the first level.
 SUB Game_Start ()
+    SHARED Game_IsStarted AS _BYTE
+    SHARED Level_Progress AS Level_ProgressState
+    SHARED Player_State AS Player
+
     Game_IsStarted = _TRUE
     Graphics_FadeScreen _FALSE, GRAPHICS_FADE_FPS, 100
     Menu_ShowIntro
@@ -89,7 +102,9 @@ END SUB
 
 ''' @brief Toggles the normal game frame-rate limit.
 SUB Game_ToggleFrameRateLimit ()
-    __Game_IsFrameRateUncapped = NOT __Game_IsFrameRateUncapped
+    SHARED __Game_State AS __Game_StateData
+
+    __Game_State.isFrameRateUncapped = NOT __Game_State.isFrameRateUncapped
 END SUB
 
 ''' @brief Updates gameplay and draws one frame of the bomb flash.
@@ -99,8 +114,11 @@ END SUB
 ''' @param whiteFlash _TRUE for a white flash or _FALSE for a red flash.
 ''' @note Preserves the bomb sequence's update order, including collision checks before scene rendering.
 SUB Game_UpdateBombFrame (screenMaxX AS LONG, screenMaxY AS LONG, opacity AS LONG, whiteFlash AS _BYTE)
+    SHARED __Game_State AS __Game_StateData
+    SHARED Player_State AS Player
+
     __Game_AdvanceLevelFrame
-    __Game_ShouldEnd = Input_Poll
+    __Game_State.shouldEnd = Input_Poll
     Collision_Check
     CLS
     World_UpdateBackground
@@ -128,6 +146,8 @@ END SUB
 
 ''' @brief Counts gameplay frames and advances the level section at the configured interval.
 SUB __Game_AdvanceLevelFrame ()
+    SHARED Level_Progress AS Level_ProgressState
+
     Level_Progress.frameCount = Level_Progress.frameCount + 1
     IF Level_Progress.frameCount >= __GAME_FRAMES_PER_SECTION THEN
         Level_Progress.currentSection = Level_Progress.currentSection - 1
@@ -138,6 +158,9 @@ END SUB
 
 ''' @brief Draws the current score, lives and level in the heads-up display.
 SUB __Game_DrawHud ()
+    SHARED Level_Progress AS Level_ProgressState
+    SHARED Player_State AS Player
+
     Graphics_DrawText "Score:" + STR$(Player_State.score), 30, 10, PaleGreen
     Graphics_DrawText "Lives:" + STR$(Player_State.lives), 175, 10, PaleGreen
     Graphics_DrawText "Level:" + STR$(Level_Progress.currentLevel), 560, 10, PaleGreen
@@ -145,7 +168,9 @@ END SUB
 
 ''' @brief Applies the game frame-rate limit or displays the uncapped-frame-rate indicator.
 SUB __Game_LimitFrameRate ()
-    IF __Game_IsFrameRateUncapped THEN
+    SHARED __Game_State AS __Game_StateData
+
+    IF __Game_State.isFrameRateUncapped THEN
         Graphics_DrawText "Uncapped FPS enabled", 30, 45, White
     ELSE
         _LIMIT GAME_UPDATES_PER_SECOND
@@ -183,18 +208,25 @@ END SUB
 
 ''' @brief Resets the active run and checks whether the player's score qualifies for the high-score table.
 SUB __Game_Reset ()
+    SHARED Audio_Sounds AS Audio_SoundHandles
+    SHARED Game_IsStarted AS _BYTE
+    SHARED Level_Progress AS Level_ProgressState
+    SHARED Player_State AS Player
+    SHARED Weapon_Projectiles AS Weapon_ProjectilePool
+    SHARED World_State AS World_StateData
+
     DIM index AS LONG 'variable for looping
 
-    FOR index = 0 TO UBOUND(World_Entities.enemies) 'loop through all the enemies and
-        World_Entities.enemies(index).isActive = _FALSE 'the enemies no longer exist
-        World_Entities.enemies(index).hasActiveFire = _FALSE 'the enemies' weapons no longer exist
+    FOR index = 0 TO UBOUND(World_State.enemies) 'loop through all the enemies and
+        World_State.enemies(index).isActive = _FALSE 'the enemies no longer exist
+        World_State.enemies(index).hasActiveFire = _FALSE 'the enemies' weapons no longer exist
     NEXT
     FOR index = 0 TO UBOUND(Weapon_Projectiles.guidedMissiles) 'loop through all the players guided missiles
         Weapon_Projectiles.guidedMissiles(index).isActive = _FALSE 'they no longer exist
     NEXT
-    FOR index = 0 TO UBOUND(World_Entities.obstacles) 'make all the obstacles non-existent
-        World_Entities.obstacles(index).isActive = _FALSE
-        World_Entities.obstacles(index).hasActiveFire = _FALSE
+    FOR index = 0 TO UBOUND(World_State.obstacles) 'make all the obstacles non-existent
+        World_State.obstacles(index).isActive = _FALSE
+        World_State.obstacles(index).hasActiveFire = _FALSE
     NEXT
     Effects_ClearExplosions
     Effects_ClearPowerUps
@@ -217,7 +249,7 @@ SUB __Game_Reset ()
     Level_Progress.currentSection = LEVEL_START_SECTION 'start at the beginning of the level
     Level_Progress.currentLevel = 1 'player is at level 1 again
     Player_State.lives = PLAYER_STARTING_LIVES 'the player has 3 lives left
-    World_Background.isActive = _FALSE 'there is no background picture
+    World_State.background.isActive = _FALSE 'there is no background picture
     Menu_CheckHighScore 'call the sub to see if the player got a high score
 END SUB
 

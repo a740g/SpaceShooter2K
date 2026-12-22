@@ -23,7 +23,7 @@ TYPE Audio_SoundHandles
     extraLife AS LONG
 END TYPE
 
-DIM SHARED Audio_Sounds AS Audio_SoundHandles
+DIM Audio_Sounds AS Audio_SoundHandles
 
 ''' @brief Loads the MIDI sound bank and game sound effects.
 DECLARE SUB Audio_Initialize ()

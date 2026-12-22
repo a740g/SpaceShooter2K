@@ -14,6 +14,8 @@ $ASSERTS
 
 ''' @brief Displays the splash screen and loads shared game sprite images.
 SUB Assets_Load ()
+    SHARED Assets_Images AS Assets_ImageHandles
+
     DIM splashImage AS LONG ' dim a direct draw surface
 
     splashImage = Graphics_LoadImage("./dat/gfx/splash.gif", _FALSE, _STR_EMPTY, -1) 'create the splash screen surface
@@ -80,6 +82,8 @@ END SUB
 
 ''' @brief Frees all loaded game images and resets their handles.
 SUB Assets_Unload ()
+    SHARED Assets_Images AS Assets_ImageHandles
+
     DIM index AS LONG
 
     __Assets_FreeImage Assets_Images.hit

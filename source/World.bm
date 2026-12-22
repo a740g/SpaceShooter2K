@@ -28,7 +28,7 @@ TYPE __World_Star
     isActive AS _BYTE
 END TYPE
 
-DIM SHARED __World_Stars(0 TO 49) AS __World_Star
+DIM __World_Stars(0 TO 49) AS __World_Star
 
 ''' @brief Initializes the star field, entity templates and background descriptions.
 SUB World_Initialize ()
@@ -40,6 +40,8 @@ END SUB
 
 ''' @brief Populates the initial star field.
 SUB __World_InitializeStars ()
+    SHARED __World_Stars() AS __World_Star
+
     DIM index AS LONG
 
     FOR index = 0 TO UBOUND(__World_Stars)
@@ -49,351 +51,359 @@ END SUB
 
 ''' @brief Initializes the enemy templates used for level spawning.
 SUB __World_InitializeEnemies ()
+    SHARED World_State AS World_StateData
+
     'Initialize all the descriptions of all entities in the game
 
     'This UDT describes the enemy
-    World_Entities.enemyTemplates(0).fileName = "enemy1.gif" 'Name of the file
-    World_Entities.enemyTemplates(0).pixelHeight = 50 'The bitmap is 30 pixels high
-    World_Entities.enemyTemplates(0).pixelWidth = 40 '80 pixels wide
-    World_Entities.enemyTemplates(0).lastFrame = 60 '61 frames of animation (Zero based)
-    World_Entities.enemyTemplates(0).hitsToDestroy = 1 'It takes one hit to destroy
-    World_Entities.enemyTemplates(0).explosionType = 0 'The enemy uses the first explosion type
-    World_Entities.enemyTemplates(0).score = 150 'Player gets 150 points for destroying it
-    World_Entities.enemyTemplates(0).speed = 3 'It moves 3 pixels every frame
-    World_Entities.enemyTemplates(0).chaseMode = __WORLD_CHASE_FAST 'This enemy chases the players' X coordinates, and does it fast
-    World_Entities.enemyTemplates(0).canFire = _TRUE 'This enemy fires a weapon
-    World_Entities.enemyTemplates(0).fireType = __WORLD_FIRE_STRAIGHT 'It doesn't aim towards the player
-    World_Entities.enemyTemplates(0).collisionDamage = 5 'It does 5 points of damage if the player collides with it
+    World_State.enemyTemplates(0).fileName = "enemy1.gif" 'Name of the file
+    World_State.enemyTemplates(0).pixelHeight = 50 'The bitmap is 30 pixels high
+    World_State.enemyTemplates(0).pixelWidth = 40 '80 pixels wide
+    World_State.enemyTemplates(0).lastFrame = 60 '61 frames of animation (Zero based)
+    World_State.enemyTemplates(0).hitsToDestroy = 1 'It takes one hit to destroy
+    World_State.enemyTemplates(0).explosionType = 0 'The enemy uses the first explosion type
+    World_State.enemyTemplates(0).score = 150 'Player gets 150 points for destroying it
+    World_State.enemyTemplates(0).speed = 3 'It moves 3 pixels every frame
+    World_State.enemyTemplates(0).chaseMode = __WORLD_CHASE_FAST 'This enemy chases the players' X coordinates, and does it fast
+    World_State.enemyTemplates(0).canFire = _TRUE 'This enemy fires a weapon
+    World_State.enemyTemplates(0).fireType = __WORLD_FIRE_STRAIGHT 'It doesn't aim towards the player
+    World_State.enemyTemplates(0).collisionDamage = 5 'It does 5 points of damage if the player collides with it
 
     'The rest of the entities are setup much the same way. Any differences from previous entities are noted.
 
-    World_Entities.enemyTemplates(1).fileName = "enemy2.gif"
-    World_Entities.enemyTemplates(1).pixelHeight = 64
-    World_Entities.enemyTemplates(1).pixelWidth = 64
-    World_Entities.enemyTemplates(1).lastFrame = 60
-    World_Entities.enemyTemplates(1).hitsToDestroy = 3
-    World_Entities.enemyTemplates(1).explosionType = 1 'This enemy displays the second explosion type
-    World_Entities.enemyTemplates(1).score = 250
-    World_Entities.enemyTemplates(1).speed = 1.5
-    World_Entities.enemyTemplates(1).chaseMode = __WORLD_CHASE_SLOW 'This enemy chases the players' X coordinates, but chases slowly
-    World_Entities.enemyTemplates(1).canFire = _TRUE
-    World_Entities.enemyTemplates(1).fireType = __WORLD_FIRE_STRAIGHT
-    World_Entities.enemyTemplates(1).collisionDamage = 10
+    World_State.enemyTemplates(1).fileName = "enemy2.gif"
+    World_State.enemyTemplates(1).pixelHeight = 64
+    World_State.enemyTemplates(1).pixelWidth = 64
+    World_State.enemyTemplates(1).lastFrame = 60
+    World_State.enemyTemplates(1).hitsToDestroy = 3
+    World_State.enemyTemplates(1).explosionType = 1 'This enemy displays the second explosion type
+    World_State.enemyTemplates(1).score = 250
+    World_State.enemyTemplates(1).speed = 1.5
+    World_State.enemyTemplates(1).chaseMode = __WORLD_CHASE_SLOW 'This enemy chases the players' X coordinates, but chases slowly
+    World_State.enemyTemplates(1).canFire = _TRUE
+    World_State.enemyTemplates(1).fireType = __WORLD_FIRE_STRAIGHT
+    World_State.enemyTemplates(1).collisionDamage = 10
 
-    World_Entities.enemyTemplates(2).fileName = "enemy3.gif"
-    World_Entities.enemyTemplates(2).pixelHeight = 64
-    World_Entities.enemyTemplates(2).pixelWidth = 64
-    World_Entities.enemyTemplates(2).lastFrame = 30
-    World_Entities.enemyTemplates(2).hitsToDestroy = 4
-    World_Entities.enemyTemplates(2).explosionType = 0
-    World_Entities.enemyTemplates(2).score = 350
-    World_Entities.enemyTemplates(2).speed = 2
-    World_Entities.enemyTemplates(2).chaseMode = __WORLD_CHASE_NONE 'This enemy does not chase the players' X coordinates. This value doesn't need to be set though, since its' value is 0. It can be set merely as a reminder of the enemies behavior.
-    World_Entities.enemyTemplates(2).fireType = __WORLD_FIRE_TARGETED 'This enemy does fire towards the player
-    World_Entities.enemyTemplates(2).canFire = _TRUE
-    World_Entities.enemyTemplates(2).collisionDamage = 5
+    World_State.enemyTemplates(2).fileName = "enemy3.gif"
+    World_State.enemyTemplates(2).pixelHeight = 64
+    World_State.enemyTemplates(2).pixelWidth = 64
+    World_State.enemyTemplates(2).lastFrame = 30
+    World_State.enemyTemplates(2).hitsToDestroy = 4
+    World_State.enemyTemplates(2).explosionType = 0
+    World_State.enemyTemplates(2).score = 350
+    World_State.enemyTemplates(2).speed = 2
+    World_State.enemyTemplates(2).chaseMode = __WORLD_CHASE_NONE 'This enemy does not chase the players' X coordinates. This value doesn't need to be set though, since its' value is 0. It can be set merely as a reminder of the enemies behavior.
+    World_State.enemyTemplates(2).fireType = __WORLD_FIRE_TARGETED 'This enemy does fire towards the player
+    World_State.enemyTemplates(2).canFire = _TRUE
+    World_State.enemyTemplates(2).collisionDamage = 5
 
-    World_Entities.enemyTemplates(3).fileName = "enemy4.gif"
-    World_Entities.enemyTemplates(3).pixelHeight = 90
-    World_Entities.enemyTemplates(3).pixelWidth = 38
-    World_Entities.enemyTemplates(3).lastFrame = 60
-    World_Entities.enemyTemplates(3).hitsToDestroy = 1
-    World_Entities.enemyTemplates(3).explosionType = 1
-    World_Entities.enemyTemplates(3).score = 300
-    World_Entities.enemyTemplates(3).speed = 4
-    World_Entities.enemyTemplates(3).canFire = _TRUE
-    World_Entities.enemyTemplates(3).fireType = __WORLD_FIRE_TARGETED
-    World_Entities.enemyTemplates(3).collisionDamage = 10
+    World_State.enemyTemplates(3).fileName = "enemy4.gif"
+    World_State.enemyTemplates(3).pixelHeight = 90
+    World_State.enemyTemplates(3).pixelWidth = 38
+    World_State.enemyTemplates(3).lastFrame = 60
+    World_State.enemyTemplates(3).hitsToDestroy = 1
+    World_State.enemyTemplates(3).explosionType = 1
+    World_State.enemyTemplates(3).score = 300
+    World_State.enemyTemplates(3).speed = 4
+    World_State.enemyTemplates(3).canFire = _TRUE
+    World_State.enemyTemplates(3).fireType = __WORLD_FIRE_TARGETED
+    World_State.enemyTemplates(3).collisionDamage = 10
 
-    World_Entities.enemyTemplates(4).fileName = "blocker.gif"
-    World_Entities.enemyTemplates(4).lastFrame = 120
-    World_Entities.enemyTemplates(4).pixelHeight = 31
-    World_Entities.enemyTemplates(4).pixelWidth = 31
-    World_Entities.enemyTemplates(4).speed = 1
-    World_Entities.enemyTemplates(4).score = 400
-    World_Entities.enemyTemplates(4).hitsToDestroy = 40
-    World_Entities.enemyTemplates(4).explosionType = 0
-    World_Entities.enemyTemplates(4).collisionDamage = 20
+    World_State.enemyTemplates(4).fileName = "blocker.gif"
+    World_State.enemyTemplates(4).lastFrame = 120
+    World_State.enemyTemplates(4).pixelHeight = 31
+    World_State.enemyTemplates(4).pixelWidth = 31
+    World_State.enemyTemplates(4).speed = 1
+    World_State.enemyTemplates(4).score = 400
+    World_State.enemyTemplates(4).hitsToDestroy = 40
+    World_State.enemyTemplates(4).explosionType = 0
+    World_State.enemyTemplates(4).collisionDamage = 20
 
-    World_Entities.enemyTemplates(5).fileName = "asteroid1.gif"
-    World_Entities.enemyTemplates(5).lastFrame = 28
-    World_Entities.enemyTemplates(5).pixelHeight = 75
-    World_Entities.enemyTemplates(5).pixelWidth = 75
-    World_Entities.enemyTemplates(5).speed = 1.75
-    World_Entities.enemyTemplates(5).score = 600
-    World_Entities.enemyTemplates(5).hitsToDestroy = 30
-    World_Entities.enemyTemplates(5).explosionType = 1
-    World_Entities.enemyTemplates(5).frameDelay = 1 'Used to slow the animation down
-    World_Entities.enemyTemplates(5).collisionDamage = 35
+    World_State.enemyTemplates(5).fileName = "asteroid1.gif"
+    World_State.enemyTemplates(5).lastFrame = 28
+    World_State.enemyTemplates(5).pixelHeight = 75
+    World_State.enemyTemplates(5).pixelWidth = 75
+    World_State.enemyTemplates(5).speed = 1.75
+    World_State.enemyTemplates(5).score = 600
+    World_State.enemyTemplates(5).hitsToDestroy = 30
+    World_State.enemyTemplates(5).explosionType = 1
+    World_State.enemyTemplates(5).frameDelay = 1 'Used to slow the animation down
+    World_State.enemyTemplates(5).collisionDamage = 35
 
-    World_Entities.enemyTemplates(6).fileName = "asteroid2.gif"
-    World_Entities.enemyTemplates(6).lastFrame = 28
-    World_Entities.enemyTemplates(6).pixelHeight = 70
-    World_Entities.enemyTemplates(6).pixelWidth = 75
-    World_Entities.enemyTemplates(6).speed = 2.5
-    World_Entities.enemyTemplates(6).frameDelay = 1
-    World_Entities.enemyTemplates(6).score = 600
-    World_Entities.enemyTemplates(6).hitsToDestroy = 30
-    World_Entities.enemyTemplates(6).explosionType = 0
-    World_Entities.enemyTemplates(6).collisionDamage = 35
+    World_State.enemyTemplates(6).fileName = "asteroid2.gif"
+    World_State.enemyTemplates(6).lastFrame = 28
+    World_State.enemyTemplates(6).pixelHeight = 70
+    World_State.enemyTemplates(6).pixelWidth = 75
+    World_State.enemyTemplates(6).speed = 2.5
+    World_State.enemyTemplates(6).frameDelay = 1
+    World_State.enemyTemplates(6).score = 600
+    World_State.enemyTemplates(6).hitsToDestroy = 30
+    World_State.enemyTemplates(6).explosionType = 0
+    World_State.enemyTemplates(6).collisionDamage = 35
 
-    World_Entities.enemyTemplates(7).fileName = "asteroid3.gif"
-    World_Entities.enemyTemplates(7).lastFrame = 28
-    World_Entities.enemyTemplates(7).pixelHeight = 65
-    World_Entities.enemyTemplates(7).pixelWidth = 75
-    World_Entities.enemyTemplates(7).speed = 2
-    World_Entities.enemyTemplates(7).frameDelay = 1
-    World_Entities.enemyTemplates(7).score = 600
-    World_Entities.enemyTemplates(7).hitsToDestroy = 30
-    World_Entities.enemyTemplates(7).explosionType = 1
-    World_Entities.enemyTemplates(7).collisionDamage = 35
+    World_State.enemyTemplates(7).fileName = "asteroid3.gif"
+    World_State.enemyTemplates(7).lastFrame = 28
+    World_State.enemyTemplates(7).pixelHeight = 65
+    World_State.enemyTemplates(7).pixelWidth = 75
+    World_State.enemyTemplates(7).speed = 2
+    World_State.enemyTemplates(7).frameDelay = 1
+    World_State.enemyTemplates(7).score = 600
+    World_State.enemyTemplates(7).hitsToDestroy = 30
+    World_State.enemyTemplates(7).explosionType = 1
+    World_State.enemyTemplates(7).collisionDamage = 35
 
-    World_Entities.enemyTemplates(8).fileName = "asteroid4.gif"
-    World_Entities.enemyTemplates(8).lastFrame = 28
-    World_Entities.enemyTemplates(8).pixelHeight = 65
-    World_Entities.enemyTemplates(8).pixelWidth = 75
-    World_Entities.enemyTemplates(8).speed = 3
-    World_Entities.enemyTemplates(8).score = 600
-    World_Entities.enemyTemplates(8).hitsToDestroy = 30
-    World_Entities.enemyTemplates(8).explosionType = 0
-    World_Entities.enemyTemplates(8).frameDelay = 1
-    World_Entities.enemyTemplates(8).collisionDamage = 35
+    World_State.enemyTemplates(8).fileName = "asteroid4.gif"
+    World_State.enemyTemplates(8).lastFrame = 28
+    World_State.enemyTemplates(8).pixelHeight = 65
+    World_State.enemyTemplates(8).pixelWidth = 75
+    World_State.enemyTemplates(8).speed = 3
+    World_State.enemyTemplates(8).score = 600
+    World_State.enemyTemplates(8).hitsToDestroy = 30
+    World_State.enemyTemplates(8).explosionType = 0
+    World_State.enemyTemplates(8).frameDelay = 1
+    World_State.enemyTemplates(8).collisionDamage = 35
 
-    World_Entities.enemyTemplates(9).fileName = "enemy5.gif"
-    World_Entities.enemyTemplates(9).lastFrame = 49
-    World_Entities.enemyTemplates(9).pixelHeight = 70
-    World_Entities.enemyTemplates(9).pixelWidth = 50
-    World_Entities.enemyTemplates(9).speed = 2.5
-    World_Entities.enemyTemplates(9).score = 600
-    World_Entities.enemyTemplates(9).hitsToDestroy = 4
-    World_Entities.enemyTemplates(9).explosionType = 0
-    World_Entities.enemyTemplates(9).frameDelay = 1
-    World_Entities.enemyTemplates(9).collisionDamage = 10
-    World_Entities.enemyTemplates(9).canFire = _TRUE
-    World_Entities.enemyTemplates(9).fireType = __WORLD_FIRE_TARGETED
+    World_State.enemyTemplates(9).fileName = "enemy5.gif"
+    World_State.enemyTemplates(9).lastFrame = 49
+    World_State.enemyTemplates(9).pixelHeight = 70
+    World_State.enemyTemplates(9).pixelWidth = 50
+    World_State.enemyTemplates(9).speed = 2.5
+    World_State.enemyTemplates(9).score = 600
+    World_State.enemyTemplates(9).hitsToDestroy = 4
+    World_State.enemyTemplates(9).explosionType = 0
+    World_State.enemyTemplates(9).frameDelay = 1
+    World_State.enemyTemplates(9).collisionDamage = 10
+    World_State.enemyTemplates(9).canFire = _TRUE
+    World_State.enemyTemplates(9).fireType = __WORLD_FIRE_TARGETED
 
-    World_Entities.enemyTemplates(10).fileName = "enemy6.gif"
-    World_Entities.enemyTemplates(10).lastFrame = 99
-    World_Entities.enemyTemplates(10).pixelHeight = 60
-    World_Entities.enemyTemplates(10).pixelWidth = 60
-    World_Entities.enemyTemplates(10).speed = 4.5
-    World_Entities.enemyTemplates(10).score = 800
-    World_Entities.enemyTemplates(10).hitsToDestroy = 1
-    World_Entities.enemyTemplates(10).explosionType = 1
-    World_Entities.enemyTemplates(10).collisionDamage = 5
-    World_Entities.enemyTemplates(10).canFire = _TRUE
-    World_Entities.enemyTemplates(10).fireType = __WORLD_FIRE_TARGETED
+    World_State.enemyTemplates(10).fileName = "enemy6.gif"
+    World_State.enemyTemplates(10).lastFrame = 99
+    World_State.enemyTemplates(10).pixelHeight = 60
+    World_State.enemyTemplates(10).pixelWidth = 60
+    World_State.enemyTemplates(10).speed = 4.5
+    World_State.enemyTemplates(10).score = 800
+    World_State.enemyTemplates(10).hitsToDestroy = 1
+    World_State.enemyTemplates(10).explosionType = 1
+    World_State.enemyTemplates(10).collisionDamage = 5
+    World_State.enemyTemplates(10).canFire = _TRUE
+    World_State.enemyTemplates(10).fireType = __WORLD_FIRE_TARGETED
 
-    World_Entities.enemyTemplates(11).fileName = "enemy7.gif"
-    World_Entities.enemyTemplates(11).lastFrame = 99
-    World_Entities.enemyTemplates(11).pixelHeight = 100
-    World_Entities.enemyTemplates(11).pixelWidth = 40
-    World_Entities.enemyTemplates(11).speed = 3.5
-    World_Entities.enemyTemplates(11).score = 1000
-    World_Entities.enemyTemplates(11).hitsToDestroy = 10
-    World_Entities.enemyTemplates(11).explosionType = 0
-    World_Entities.enemyTemplates(11).collisionDamage = 20
+    World_State.enemyTemplates(11).fileName = "enemy7.gif"
+    World_State.enemyTemplates(11).lastFrame = 99
+    World_State.enemyTemplates(11).pixelHeight = 100
+    World_State.enemyTemplates(11).pixelWidth = 40
+    World_State.enemyTemplates(11).speed = 3.5
+    World_State.enemyTemplates(11).score = 1000
+    World_State.enemyTemplates(11).hitsToDestroy = 10
+    World_State.enemyTemplates(11).explosionType = 0
+    World_State.enemyTemplates(11).collisionDamage = 20
 
-    World_Entities.enemyTemplates(12).fileName = "enemy8.gif"
-    World_Entities.enemyTemplates(12).lastFrame = 99
-    World_Entities.enemyTemplates(12).pixelHeight = 50
-    World_Entities.enemyTemplates(12).pixelWidth = 50
-    World_Entities.enemyTemplates(12).speed = 4
-    World_Entities.enemyTemplates(12).score = 500
-    World_Entities.enemyTemplates(12).hitsToDestroy = 1
-    World_Entities.enemyTemplates(12).explosionType = 1
-    World_Entities.enemyTemplates(12).collisionDamage = 20
+    World_State.enemyTemplates(12).fileName = "enemy8.gif"
+    World_State.enemyTemplates(12).lastFrame = 99
+    World_State.enemyTemplates(12).pixelHeight = 50
+    World_State.enemyTemplates(12).pixelWidth = 50
+    World_State.enemyTemplates(12).speed = 4
+    World_State.enemyTemplates(12).score = 500
+    World_State.enemyTemplates(12).hitsToDestroy = 1
+    World_State.enemyTemplates(12).explosionType = 1
+    World_State.enemyTemplates(12).collisionDamage = 20
 
-    World_Entities.enemyTemplates(13).fileName = "enemy9.gif"
-    World_Entities.enemyTemplates(13).lastFrame = 99
-    World_Entities.enemyTemplates(13).pixelHeight = 45
-    World_Entities.enemyTemplates(13).pixelWidth = 65
-    World_Entities.enemyTemplates(13).speed = 2
-    World_Entities.enemyTemplates(13).chaseMode = __WORLD_CHASE_SLOW
-    World_Entities.enemyTemplates(13).score = 1000
-    World_Entities.enemyTemplates(13).hitsToDestroy = 6
-    World_Entities.enemyTemplates(13).explosionType = 0
-    World_Entities.enemyTemplates(13).collisionDamage = 10
-    World_Entities.enemyTemplates(13).canFire = _TRUE
-    World_Entities.enemyTemplates(13).fireType = __WORLD_FIRE_TARGETED
+    World_State.enemyTemplates(13).fileName = "enemy9.gif"
+    World_State.enemyTemplates(13).lastFrame = 99
+    World_State.enemyTemplates(13).pixelHeight = 45
+    World_State.enemyTemplates(13).pixelWidth = 65
+    World_State.enemyTemplates(13).speed = 2
+    World_State.enemyTemplates(13).chaseMode = __WORLD_CHASE_SLOW
+    World_State.enemyTemplates(13).score = 1000
+    World_State.enemyTemplates(13).hitsToDestroy = 6
+    World_State.enemyTemplates(13).explosionType = 0
+    World_State.enemyTemplates(13).collisionDamage = 10
+    World_State.enemyTemplates(13).canFire = _TRUE
+    World_State.enemyTemplates(13).fireType = __WORLD_FIRE_TARGETED
 END SUB
 
 ''' @brief Initializes the obstacle templates and destroyed-sprite variants.
 SUB __World_InitializeObstacles ()
-    World_Entities.obstacleTemplates(0).fileName = "plate1.gif"
-    World_Entities.obstacleTemplates(0).pixelHeight = 80
-    World_Entities.obstacleTemplates(0).pixelWidth = 80
-    World_Entities.obstacleTemplates(0).isInvulnerable = _TRUE
-    World_Entities.obstacleTemplates(0).speed = 1
+    SHARED World_State AS World_StateData
 
-    World_Entities.obstacleTemplates(1).fileName = "movingplate.gif"
-    World_Entities.obstacleTemplates(1).pixelHeight = 40
-    World_Entities.obstacleTemplates(1).pixelWidth = 40
-    World_Entities.obstacleTemplates(1).hasDestroyedSprite = _TRUE
-    World_Entities.obstacleTemplates(1).destroyedSpriteIndex = 40
-    World_Entities.obstacleTemplates(1).canFire = _TRUE
-    World_Entities.obstacleTemplates(1).fireType = __WORLD_FIRE_STRAIGHT
-    World_Entities.obstacleTemplates(1).hitsToDestroy = 5
-    World_Entities.obstacleTemplates(1).explosionType = 0
-    World_Entities.obstacleTemplates(1).score = 600
-    World_Entities.obstacleTemplates(1).speed = 1
-    World_Entities.obstacleTemplates(1).lastFrame = 39
+    World_State.obstacleTemplates(0).fileName = "plate1.gif"
+    World_State.obstacleTemplates(0).pixelHeight = 80
+    World_State.obstacleTemplates(0).pixelWidth = 80
+    World_State.obstacleTemplates(0).isInvulnerable = _TRUE
+    World_State.obstacleTemplates(0).speed = 1
 
-    World_Entities.obstacleTemplates(2).fileName = "plate3.gif"
-    World_Entities.obstacleTemplates(2).pixelHeight = 40
-    World_Entities.obstacleTemplates(2).pixelWidth = 40
-    World_Entities.obstacleTemplates(2).collisionDamage = 100
-    World_Entities.obstacleTemplates(2).speed = 1
-    World_Entities.obstacleTemplates(2).hasDestroyedSprite = _TRUE
-    World_Entities.obstacleTemplates(2).destroyedSpriteIndex = 40
-    World_Entities.obstacleTemplates(2).hitsToDestroy = 3
-    World_Entities.obstacleTemplates(2).explosionType = 1
-    World_Entities.obstacleTemplates(2).score = 400
+    World_State.obstacleTemplates(1).fileName = "movingplate.gif"
+    World_State.obstacleTemplates(1).pixelHeight = 40
+    World_State.obstacleTemplates(1).pixelWidth = 40
+    World_State.obstacleTemplates(1).hasDestroyedSprite = _TRUE
+    World_State.obstacleTemplates(1).destroyedSpriteIndex = 40
+    World_State.obstacleTemplates(1).canFire = _TRUE
+    World_State.obstacleTemplates(1).fireType = __WORLD_FIRE_STRAIGHT
+    World_State.obstacleTemplates(1).hitsToDestroy = 5
+    World_State.obstacleTemplates(1).explosionType = 0
+    World_State.obstacleTemplates(1).score = 600
+    World_State.obstacleTemplates(1).speed = 1
+    World_State.obstacleTemplates(1).lastFrame = 39
 
-    World_Entities.obstacleTemplates(3).fileName = "plate4.gif"
-    World_Entities.obstacleTemplates(3).pixelHeight = 40
-    World_Entities.obstacleTemplates(3).pixelWidth = 40
-    World_Entities.obstacleTemplates(3).isInvulnerable = _TRUE
-    World_Entities.obstacleTemplates(3).speed = 1
+    World_State.obstacleTemplates(2).fileName = "plate3.gif"
+    World_State.obstacleTemplates(2).pixelHeight = 40
+    World_State.obstacleTemplates(2).pixelWidth = 40
+    World_State.obstacleTemplates(2).collisionDamage = 100
+    World_State.obstacleTemplates(2).speed = 1
+    World_State.obstacleTemplates(2).hasDestroyedSprite = _TRUE
+    World_State.obstacleTemplates(2).destroyedSpriteIndex = 40
+    World_State.obstacleTemplates(2).hitsToDestroy = 3
+    World_State.obstacleTemplates(2).explosionType = 1
+    World_State.obstacleTemplates(2).score = 400
 
-    World_Entities.obstacleTemplates(4).fileName = "plate5.gif"
-    World_Entities.obstacleTemplates(4).pixelHeight = 40
-    World_Entities.obstacleTemplates(4).pixelWidth = 40
-    World_Entities.obstacleTemplates(4).hasDestroyedSprite = _TRUE
-    World_Entities.obstacleTemplates(4).destroyedSpriteIndex = 40
-    World_Entities.obstacleTemplates(4).hitsToDestroy = 3
-    World_Entities.obstacleTemplates(4).explosionType = 0
-    World_Entities.obstacleTemplates(4).speed = 1
-    World_Entities.obstacleTemplates(4).score = 400
+    World_State.obstacleTemplates(3).fileName = "plate4.gif"
+    World_State.obstacleTemplates(3).pixelHeight = 40
+    World_State.obstacleTemplates(3).pixelWidth = 40
+    World_State.obstacleTemplates(3).isInvulnerable = _TRUE
+    World_State.obstacleTemplates(3).speed = 1
 
-    World_Entities.obstacleTemplates(5).fileName = "plate6.gif"
-    World_Entities.obstacleTemplates(5).pixelHeight = 40
-    World_Entities.obstacleTemplates(5).pixelWidth = 40
-    World_Entities.obstacleTemplates(5).isInvulnerable = _TRUE
-    World_Entities.obstacleTemplates(5).speed = 1
+    World_State.obstacleTemplates(4).fileName = "plate5.gif"
+    World_State.obstacleTemplates(4).pixelHeight = 40
+    World_State.obstacleTemplates(4).pixelWidth = 40
+    World_State.obstacleTemplates(4).hasDestroyedSprite = _TRUE
+    World_State.obstacleTemplates(4).destroyedSpriteIndex = 40
+    World_State.obstacleTemplates(4).hitsToDestroy = 3
+    World_State.obstacleTemplates(4).explosionType = 0
+    World_State.obstacleTemplates(4).speed = 1
+    World_State.obstacleTemplates(4).score = 400
 
-    World_Entities.obstacleTemplates(6).fileName = "plate7.gif"
-    World_Entities.obstacleTemplates(6).pixelHeight = 40
-    World_Entities.obstacleTemplates(6).pixelWidth = 40
-    World_Entities.obstacleTemplates(6).isInvulnerable = _TRUE
-    World_Entities.obstacleTemplates(6).speed = 1
+    World_State.obstacleTemplates(5).fileName = "plate6.gif"
+    World_State.obstacleTemplates(5).pixelHeight = 40
+    World_State.obstacleTemplates(5).pixelWidth = 40
+    World_State.obstacleTemplates(5).isInvulnerable = _TRUE
+    World_State.obstacleTemplates(5).speed = 1
 
-    World_Entities.obstacleTemplates(7).fileName = "plate8.gif"
-    World_Entities.obstacleTemplates(7).pixelHeight = 40
-    World_Entities.obstacleTemplates(7).pixelWidth = 40
-    World_Entities.obstacleTemplates(7).isInvulnerable = _TRUE
-    World_Entities.obstacleTemplates(7).speed = 1
+    World_State.obstacleTemplates(6).fileName = "plate7.gif"
+    World_State.obstacleTemplates(6).pixelHeight = 40
+    World_State.obstacleTemplates(6).pixelWidth = 40
+    World_State.obstacleTemplates(6).isInvulnerable = _TRUE
+    World_State.obstacleTemplates(6).speed = 1
 
-    World_Entities.obstacleTemplates(8).fileName = "plate9.gif"
-    World_Entities.obstacleTemplates(8).pixelHeight = 40
-    World_Entities.obstacleTemplates(8).pixelWidth = 40
-    World_Entities.obstacleTemplates(8).isInvulnerable = _TRUE
-    World_Entities.obstacleTemplates(8).speed = 1
+    World_State.obstacleTemplates(7).fileName = "plate8.gif"
+    World_State.obstacleTemplates(7).pixelHeight = 40
+    World_State.obstacleTemplates(7).pixelWidth = 40
+    World_State.obstacleTemplates(7).isInvulnerable = _TRUE
+    World_State.obstacleTemplates(7).speed = 1
 
-    World_Entities.obstacleTemplates(9).fileName = "plate10.gif"
-    World_Entities.obstacleTemplates(9).pixelHeight = 40
-    World_Entities.obstacleTemplates(9).pixelWidth = 40
-    World_Entities.obstacleTemplates(9).isInvulnerable = _TRUE
-    World_Entities.obstacleTemplates(9).speed = 1
+    World_State.obstacleTemplates(8).fileName = "plate9.gif"
+    World_State.obstacleTemplates(8).pixelHeight = 40
+    World_State.obstacleTemplates(8).pixelWidth = 40
+    World_State.obstacleTemplates(8).isInvulnerable = _TRUE
+    World_State.obstacleTemplates(8).speed = 1
 
-    World_Entities.obstacleTemplates(10).fileName = "plate11.gif"
-    World_Entities.obstacleTemplates(10).pixelHeight = 40
-    World_Entities.obstacleTemplates(10).pixelWidth = 40
-    World_Entities.obstacleTemplates(10).isInvulnerable = _TRUE
-    World_Entities.obstacleTemplates(10).speed = 1
+    World_State.obstacleTemplates(9).fileName = "plate10.gif"
+    World_State.obstacleTemplates(9).pixelHeight = 40
+    World_State.obstacleTemplates(9).pixelWidth = 40
+    World_State.obstacleTemplates(9).isInvulnerable = _TRUE
+    World_State.obstacleTemplates(9).speed = 1
 
-    World_Entities.obstacleTemplates(11).fileName = "plate12.gif"
-    World_Entities.obstacleTemplates(11).pixelHeight = 40
-    World_Entities.obstacleTemplates(11).pixelWidth = 40
-    World_Entities.obstacleTemplates(11).isInvulnerable = _TRUE
-    World_Entities.obstacleTemplates(11).speed = 1
+    World_State.obstacleTemplates(10).fileName = "plate11.gif"
+    World_State.obstacleTemplates(10).pixelHeight = 40
+    World_State.obstacleTemplates(10).pixelWidth = 40
+    World_State.obstacleTemplates(10).isInvulnerable = _TRUE
+    World_State.obstacleTemplates(10).speed = 1
 
-    World_Entities.obstacleTemplates(12).fileName = "plate13.gif"
-    World_Entities.obstacleTemplates(12).pixelHeight = 40
-    World_Entities.obstacleTemplates(12).pixelWidth = 40
-    World_Entities.obstacleTemplates(12).isInvulnerable = _TRUE
-    World_Entities.obstacleTemplates(12).speed = 1
+    World_State.obstacleTemplates(11).fileName = "plate12.gif"
+    World_State.obstacleTemplates(11).pixelHeight = 40
+    World_State.obstacleTemplates(11).pixelWidth = 40
+    World_State.obstacleTemplates(11).isInvulnerable = _TRUE
+    World_State.obstacleTemplates(11).speed = 1
 
-    World_Entities.obstacleTemplates(13).fileName = "plate2.gif"
-    World_Entities.obstacleTemplates(13).pixelHeight = 40
-    World_Entities.obstacleTemplates(13).pixelWidth = 40
-    World_Entities.obstacleTemplates(13).hasDestroyedSprite = _TRUE
-    World_Entities.obstacleTemplates(13).destroyedSpriteIndex = 40
-    World_Entities.obstacleTemplates(13).speed = 1
-    World_Entities.obstacleTemplates(13).hitsToDestroy = 3
-    World_Entities.obstacleTemplates(13).explosionType = 1
-    World_Entities.obstacleTemplates(13).score = 450
+    World_State.obstacleTemplates(12).fileName = "plate13.gif"
+    World_State.obstacleTemplates(12).pixelHeight = 40
+    World_State.obstacleTemplates(12).pixelWidth = 40
+    World_State.obstacleTemplates(12).isInvulnerable = _TRUE
+    World_State.obstacleTemplates(12).speed = 1
 
-    World_Entities.obstacleTemplates(14).fileName = "plate14.gif"
-    World_Entities.obstacleTemplates(14).pixelHeight = 40
-    World_Entities.obstacleTemplates(14).pixelWidth = 40
-    World_Entities.obstacleTemplates(14).hasDestroyedSprite = _TRUE
-    World_Entities.obstacleTemplates(14).destroyedSpriteIndex = 40
-    World_Entities.obstacleTemplates(14).speed = 1
-    World_Entities.obstacleTemplates(14).hitsToDestroy = 3
-    World_Entities.obstacleTemplates(14).explosionType = 0
-    World_Entities.obstacleTemplates(14).score = 350
+    World_State.obstacleTemplates(13).fileName = "plate2.gif"
+    World_State.obstacleTemplates(13).pixelHeight = 40
+    World_State.obstacleTemplates(13).pixelWidth = 40
+    World_State.obstacleTemplates(13).hasDestroyedSprite = _TRUE
+    World_State.obstacleTemplates(13).destroyedSpriteIndex = 40
+    World_State.obstacleTemplates(13).speed = 1
+    World_State.obstacleTemplates(13).hitsToDestroy = 3
+    World_State.obstacleTemplates(13).explosionType = 1
+    World_State.obstacleTemplates(13).score = 450
 
-    World_Entities.obstacleTemplates(15).fileName = "plate15.gif"
-    World_Entities.obstacleTemplates(15).pixelHeight = 40
-    World_Entities.obstacleTemplates(15).pixelWidth = 40
-    World_Entities.obstacleTemplates(15).hasDestroyedSprite = _TRUE
-    World_Entities.obstacleTemplates(15).destroyedSpriteIndex = 40
-    World_Entities.obstacleTemplates(15).speed = 1
-    World_Entities.obstacleTemplates(15).hitsToDestroy = 3
-    World_Entities.obstacleTemplates(15).explosionType = 1
-    World_Entities.obstacleTemplates(15).score = 450
+    World_State.obstacleTemplates(14).fileName = "plate14.gif"
+    World_State.obstacleTemplates(14).pixelHeight = 40
+    World_State.obstacleTemplates(14).pixelWidth = 40
+    World_State.obstacleTemplates(14).hasDestroyedSprite = _TRUE
+    World_State.obstacleTemplates(14).destroyedSpriteIndex = 40
+    World_State.obstacleTemplates(14).speed = 1
+    World_State.obstacleTemplates(14).hitsToDestroy = 3
+    World_State.obstacleTemplates(14).explosionType = 0
+    World_State.obstacleTemplates(14).score = 350
 
-    World_Entities.obstacleTemplates(40).fileName = "deadplate.gif"
-    World_Entities.obstacleTemplates(40).pixelHeight = 40
-    World_Entities.obstacleTemplates(40).pixelWidth = 40
-    World_Entities.obstacleTemplates(40).isInvulnerable = _TRUE
-    World_Entities.obstacleTemplates(40).speed = 1
-    World_Entities.obstacleTemplates(40).lastFrame = 23
-    World_Entities.obstacleTemplates(40).destroyedSpriteIndex = 40
+    World_State.obstacleTemplates(15).fileName = "plate15.gif"
+    World_State.obstacleTemplates(15).pixelHeight = 40
+    World_State.obstacleTemplates(15).pixelWidth = 40
+    World_State.obstacleTemplates(15).hasDestroyedSprite = _TRUE
+    World_State.obstacleTemplates(15).destroyedSpriteIndex = 40
+    World_State.obstacleTemplates(15).speed = 1
+    World_State.obstacleTemplates(15).hitsToDestroy = 3
+    World_State.obstacleTemplates(15).explosionType = 1
+    World_State.obstacleTemplates(15).score = 450
+
+    World_State.obstacleTemplates(40).fileName = "deadplate.gif"
+    World_State.obstacleTemplates(40).pixelHeight = 40
+    World_State.obstacleTemplates(40).pixelWidth = 40
+    World_State.obstacleTemplates(40).isInvulnerable = _TRUE
+    World_State.obstacleTemplates(40).speed = 1
+    World_State.obstacleTemplates(40).lastFrame = 23
+    World_State.obstacleTemplates(40).destroyedSpriteIndex = 40
 
     'Setup the data for all the background bitmaps
 END SUB
 
 ''' @brief Initializes the background image descriptions and dimensions.
 SUB __World_InitializeBackgrounds ()
-    World_Background.templates(0).fileName = "nebulae1.gif"
-    World_Background.templates(0).pixelWidth = 600
-    World_Background.templates(0).pixelHeight = 400
+    SHARED World_State AS World_StateData
 
-    World_Background.templates(1).fileName = "asteroid field.gif"
-    World_Background.templates(1).pixelWidth = 600
-    World_Background.templates(1).pixelHeight = 400
+    World_State.background.templates(0).fileName = "nebulae1.gif"
+    World_State.background.templates(0).pixelWidth = 600
+    World_State.background.templates(0).pixelHeight = 400
 
-    World_Background.templates(2).fileName = "red giant.gif"
-    World_Background.templates(2).pixelWidth = 600
-    World_Background.templates(2).pixelHeight = 400
+    World_State.background.templates(1).fileName = "asteroid field.gif"
+    World_State.background.templates(1).pixelWidth = 600
+    World_State.background.templates(1).pixelHeight = 400
 
-    World_Background.templates(3).fileName = "nebulae2.gif"
-    World_Background.templates(3).pixelWidth = 600
-    World_Background.templates(3).pixelHeight = 400
+    World_State.background.templates(2).fileName = "red giant.gif"
+    World_State.background.templates(2).pixelWidth = 600
+    World_State.background.templates(2).pixelHeight = 400
 
-    World_Background.templates(4).fileName = "cometary.gif"
-    World_Background.templates(4).pixelWidth = 600
-    World_Background.templates(4).pixelHeight = 460
+    World_State.background.templates(3).fileName = "nebulae2.gif"
+    World_State.background.templates(3).pixelWidth = 600
+    World_State.background.templates(3).pixelHeight = 400
 
-    World_Background.templates(5).fileName = "nebulae5.gif"
-    World_Background.templates(5).pixelWidth = 600
-    World_Background.templates(5).pixelHeight = 400
+    World_State.background.templates(4).fileName = "cometary.gif"
+    World_State.background.templates(4).pixelWidth = 600
+    World_State.background.templates(4).pixelHeight = 460
 
-    World_Background.templates(6).fileName = "nebulae3.gif"
-    World_Background.templates(6).pixelWidth = 600
-    World_Background.templates(6).pixelHeight = 400
+    World_State.background.templates(5).fileName = "nebulae5.gif"
+    World_State.background.templates(5).pixelWidth = 600
+    World_State.background.templates(5).pixelHeight = 400
 
-    World_Background.templates(7).fileName = "nebulae4.gif"
-    World_Background.templates(7).pixelWidth = 600
-    World_Background.templates(7).pixelHeight = 400
+    World_State.background.templates(6).fileName = "nebulae3.gif"
+    World_State.background.templates(6).pixelWidth = 600
+    World_State.background.templates(6).pixelHeight = 400
+
+    World_State.background.templates(7).fileName = "nebulae4.gif"
+    World_State.background.templates(7).pixelWidth = 600
+    World_State.background.templates(7).pixelHeight = 400
 END SUB
 
 ''' @brief Creates or recycles a star with a randomized position, color and speed.
 ''' @param starIndex Index of the star slot to initialize.
 ''' @param spawnAtTop _TRUE to spawn at the top of the screen or _FALSE for a random vertical position.
 SUB __World_CreateStar (starIndex AS LONG, spawnAtTop AS _BYTE)
+    SHARED __World_Stars() AS __World_Star
+
     __World_Stars(starIndex).isActive = _TRUE 'the star exists
     __World_Stars(starIndex).x = Math_GetRandomBetween(0, GRAPHICS_SCREEN_WIDTH - 1) 'set a random X coordinate
     __World_Stars(starIndex).y = _IIF(spawnAtTop, 0, Math_GetRandomBetween(0, GRAPHICS_SCREEN_HEIGHT - 1)) ' set a random Y coordinate
@@ -403,6 +413,8 @@ END SUB
 
 ''' @brief Moves and draws active stars and occasionally spawns replacement stars.
 SUB World_UpdateStars ()
+    SHARED __World_Stars() AS __World_Star
+
     DIM starIndex AS LONG 'count variable
 
     FOR starIndex = 0 TO UBOUND(__World_Stars) 'loop through all the stars
@@ -426,41 +438,47 @@ END SUB
 
 ''' @brief Scrolls and draws the active background image.
 SUB World_UpdateBackground ()
-    IF World_Background.isActive THEN 'If there is a background bitmap
-        World_Background.y = World_Background.y + 0.1 'increment the Y position of the bitmap
+    SHARED Assets_Images AS Assets_ImageHandles
+    SHARED World_State AS World_StateData
 
-        IF World_Background.y >= GRAPHICS_SCREEN_HEIGHT THEN 'if the bitmap has moved below the screen
-            World_Background.isActive = _FALSE 'the bitmap no longer exists, since it has left the screen
-        ELSEIF World_Background.y + World_Background.templates(World_Background.templateIndex).pixelHeight > 0 THEN ' Only render if onscreen
-            _PUTIMAGE (World_Background.x, World_Background.y), Assets_Images.backgrounds(World_Background.templateIndex) 'blit the background object to the backbuffer, using a source color key
+    IF World_State.background.isActive THEN 'If there is a background bitmap
+        World_State.background.y = World_State.background.y + 0.1 'increment the Y position of the bitmap
+
+        IF World_State.background.y >= GRAPHICS_SCREEN_HEIGHT THEN 'if the bitmap has moved below the screen
+            World_State.background.isActive = _FALSE 'the bitmap no longer exists, since it has left the screen
+        ELSEIF World_State.background.y + World_State.background.templates(World_State.background.templateIndex).pixelHeight > 0 THEN ' Only render if onscreen
+            _PUTIMAGE (World_State.background.x, World_State.background.y), Assets_Images.backgrounds(World_State.background.templateIndex) 'blit the background object to the backbuffer, using a source color key
         END IF
     END IF
 END SUB
 
 ''' @brief Updates and draws active obstacles and their hostile projectiles.
 SUB World_UpdateObstacles ()
+    SHARED Assets_Images AS Assets_ImageHandles
+    SHARED World_State AS World_StateData
+
     DIM obstacleIndex AS LONG 'count variable
     DIM xOffset AS LONG 'offset for the right of the rectangle
     DIM yOffset AS LONG 'offset for the bottom of the rectangle
 
-    FOR obstacleIndex = 0 TO UBOUND(World_Entities.obstacles) 'loop through all obstacles
-        IF World_Entities.obstacles(obstacleIndex).isActive THEN 'if this obstacle exists
-            World_Entities.obstacles(obstacleIndex).y = World_Entities.obstacles(obstacleIndex).y + World_Entities.obstacles(obstacleIndex).speed 'increment the obstacle by its' speed
+    FOR obstacleIndex = 0 TO UBOUND(World_State.obstacles) 'loop through all obstacles
+        IF World_State.obstacles(obstacleIndex).isActive THEN 'if this obstacle exists
+            World_State.obstacles(obstacleIndex).y = World_State.obstacles(obstacleIndex).y + World_State.obstacles(obstacleIndex).speed 'increment the obstacle by its' speed
 
-            IF World_Entities.obstacles(obstacleIndex).y >= GRAPHICS_SCREEN_HEIGHT THEN 'if the obstacle goes completely off the screen
-                World_Entities.obstacles(obstacleIndex).isActive = _FALSE 'the obstacle no longer exists
-            ELSEIF World_Entities.obstacles(obstacleIndex).y + World_Entities.obstacles(obstacleIndex).pixelHeight > 0 THEN ' Only render if onscreen
-                IF World_Entities.obstacles(obstacleIndex).lastFrame > 0 THEN 'if this obstacle has an animation
-                    World_Entities.obstacles(obstacleIndex).frame = World_Entities.obstacles(obstacleIndex).frame + 1 'increment the frame the animation is on
-                    IF World_Entities.obstacles(obstacleIndex).frame > World_Entities.obstacles(obstacleIndex).lastFrame THEN World_Entities.obstacles(obstacleIndex).frame = 0 'if the animation goes beyond the number of frames it has, reset it to the start
+            IF World_State.obstacles(obstacleIndex).y >= GRAPHICS_SCREEN_HEIGHT THEN 'if the obstacle goes completely off the screen
+                World_State.obstacles(obstacleIndex).isActive = _FALSE 'the obstacle no longer exists
+            ELSEIF World_State.obstacles(obstacleIndex).y + World_State.obstacles(obstacleIndex).pixelHeight > 0 THEN ' Only render if onscreen
+                IF World_State.obstacles(obstacleIndex).lastFrame > 0 THEN 'if this obstacle has an animation
+                    World_State.obstacles(obstacleIndex).frame = World_State.obstacles(obstacleIndex).frame + 1 'increment the frame the animation is on
+                    IF World_State.obstacles(obstacleIndex).frame > World_State.obstacles(obstacleIndex).lastFrame THEN World_State.obstacles(obstacleIndex).frame = 0 'if the animation goes beyond the number of frames it has, reset it to the start
                 ELSE
-                    World_Entities.obstacles(obstacleIndex).frame = 0 ' Else we always stick to the first frame
+                    World_State.obstacles(obstacleIndex).frame = 0 ' Else we always stick to the first frame
                 END IF
 
-                xOffset = (World_Entities.obstacles(obstacleIndex).frame MOD 4) * World_Entities.obstacles(obstacleIndex).pixelWidth 'Calculate the left of the rectangle
-                yOffset = (World_Entities.obstacles(obstacleIndex).frame \ 4) * World_Entities.obstacles(obstacleIndex).pixelHeight 'Calculate the top of the rectangle
+                xOffset = (World_State.obstacles(obstacleIndex).frame MOD 4) * World_State.obstacles(obstacleIndex).pixelWidth 'Calculate the left of the rectangle
+                yOffset = (World_State.obstacles(obstacleIndex).frame \ 4) * World_State.obstacles(obstacleIndex).pixelHeight 'Calculate the top of the rectangle
 
-                _PUTIMAGE (World_Entities.obstacles(obstacleIndex).x, World_Entities.obstacles(obstacleIndex).y), Assets_Images.obstacles(World_Entities.obstacles(obstacleIndex).spriteIndex), , (xOffset, yOffset)-(xOffset + World_Entities.obstacles(obstacleIndex).pixelWidth - 1, yOffset + World_Entities.obstacles(obstacleIndex).pixelHeight - 1) 'otherwise blit it with a color key
+                _PUTIMAGE (World_State.obstacles(obstacleIndex).x, World_State.obstacles(obstacleIndex).y), Assets_Images.obstacles(World_State.obstacles(obstacleIndex).spriteIndex), , (xOffset, yOffset)-(xOffset + World_State.obstacles(obstacleIndex).pixelWidth - 1, yOffset + World_State.obstacles(obstacleIndex).pixelHeight - 1) 'otherwise blit it with a color key
             END IF
         END IF
     NEXT
@@ -468,108 +486,113 @@ END SUB
 
 ''' @brief Updates enemies and hostile projectile movement and rendering.
 SUB World_UpdateEnemies ()
+    SHARED Assets_Images AS Assets_ImageHandles
+    SHARED Audio_Sounds AS Audio_SoundHandles
+    SHARED Player_State AS Player
+    SHARED World_State AS World_StateData
+
     DIM enemyIndex AS LONG 'count variable
     DIM chaseSpeed AS SINGLE 'chase speed of the enemy
     DIM xOffset AS LONG 'X offset of the animation frame
     DIM yOffset AS LONG 'Y offset of the animation frame
 
-    FOR enemyIndex = 0 TO UBOUND(World_Entities.enemies) 'loop through all the enemies
-        IF World_Entities.enemies(enemyIndex).isActive THEN 'if the enemy exists
-            World_Entities.enemies(enemyIndex).y = World_Entities.enemies(enemyIndex).y + World_Entities.enemies(enemyIndex).speed 'increment the enemies Y position by its' speed
+    FOR enemyIndex = 0 TO UBOUND(World_State.enemies) 'loop through all the enemies
+        IF World_State.enemies(enemyIndex).isActive THEN 'if the enemy exists
+            World_State.enemies(enemyIndex).y = World_State.enemies(enemyIndex).y + World_State.enemies(enemyIndex).speed 'increment the enemies Y position by its' speed
 
-            IF World_Entities.enemies(enemyIndex).y < GRAPHICS_SCREEN_HEIGHT THEN 'if the enemy is on the screen then
-                IF Player_State.y > World_Entities.enemies(enemyIndex).y THEN 'if the the enemyies Y coorindate is larger than the players ship
-                    IF World_Entities.enemies(enemyIndex).chaseMode > 0 THEN 'if the enemy has a chase value
-                        IF World_Entities.enemies(enemyIndex).chaseMode = __WORLD_CHASE_FAST THEN chaseSpeed = 0.2 'if the enemy is supposed to rapidly follow the players X coordinate, set it to a large increment
-                        IF World_Entities.enemies(enemyIndex).chaseMode = __WORLD_CHASE_SLOW THEN chaseSpeed = 0.05 'if the enemy is supposed to slowly follow the players X coordinate, set it to a smaller increment
+            IF World_State.enemies(enemyIndex).y < GRAPHICS_SCREEN_HEIGHT THEN 'if the enemy is on the screen then
+                IF Player_State.y > World_State.enemies(enemyIndex).y THEN 'if the the enemyies Y coorindate is larger than the players ship
+                    IF World_State.enemies(enemyIndex).chaseMode > 0 THEN 'if the enemy has a chase value
+                        IF World_State.enemies(enemyIndex).chaseMode = __WORLD_CHASE_FAST THEN chaseSpeed = 0.2 'if the enemy is supposed to rapidly follow the players X coordinate, set it to a large increment
+                        IF World_State.enemies(enemyIndex).chaseMode = __WORLD_CHASE_SLOW THEN chaseSpeed = 0.05 'if the enemy is supposed to slowly follow the players X coordinate, set it to a smaller increment
 
-                        IF (Player_State.x + (PLAYER_SHIP_WIDTH \ 2)) < (World_Entities.enemies(enemyIndex).x + (World_Entities.enemies(enemyIndex).pixelWidth \ 2)) THEN 'if the player is to the left of the enemy
-                            World_Entities.enemies(enemyIndex).velocityX = World_Entities.enemies(enemyIndex).velocityX - chaseSpeed 'make the enemy move to the left
+                        IF (Player_State.x + (PLAYER_SHIP_WIDTH \ 2)) < (World_State.enemies(enemyIndex).x + (World_State.enemies(enemyIndex).pixelWidth \ 2)) THEN 'if the player is to the left of the enemy
+                            World_State.enemies(enemyIndex).velocityX = World_State.enemies(enemyIndex).velocityX - chaseSpeed 'make the enemy move to the left
                             'if the enemies velocity is greater than the maximum velocity, reverse the direction of the enemy
-                            IF ABS(World_Entities.enemies(enemyIndex).velocityX) > PLAYER_MAX_X_VELOCITY THEN World_Entities.enemies(enemyIndex).velocityX = -PLAYER_MAX_X_VELOCITY
-                        ELSEIF (Player_State.x + (PLAYER_SHIP_WIDTH \ 2)) > (World_Entities.enemies(enemyIndex).x + (World_Entities.enemies(enemyIndex).pixelWidth \ 2)) THEN 'if the player is to the right of the enemy
-                            World_Entities.enemies(enemyIndex).velocityX = World_Entities.enemies(enemyIndex).velocityX + chaseSpeed 'make the enemy move to the right
+                            IF ABS(World_State.enemies(enemyIndex).velocityX) > PLAYER_MAX_X_VELOCITY THEN World_State.enemies(enemyIndex).velocityX = -PLAYER_MAX_X_VELOCITY
+                        ELSEIF (Player_State.x + (PLAYER_SHIP_WIDTH \ 2)) > (World_State.enemies(enemyIndex).x + (World_State.enemies(enemyIndex).pixelWidth \ 2)) THEN 'if the player is to the right of the enemy
+                            World_State.enemies(enemyIndex).velocityX = World_State.enemies(enemyIndex).velocityX + chaseSpeed 'make the enemy move to the right
                             'if the enemies velocity is greater than the maximum velocity, reverse the direction of the enemy
-                            IF ABS(World_Entities.enemies(enemyIndex).velocityX) > PLAYER_MAX_X_VELOCITY THEN World_Entities.enemies(enemyIndex).velocityX = PLAYER_MAX_X_VELOCITY
+                            IF ABS(World_State.enemies(enemyIndex).velocityX) > PLAYER_MAX_X_VELOCITY THEN World_State.enemies(enemyIndex).velocityX = PLAYER_MAX_X_VELOCITY
                         END IF
                     END IF
                 END IF
 
-                World_Entities.enemies(enemyIndex).x = World_Entities.enemies(enemyIndex).x + World_Entities.enemies(enemyIndex).velocityX 'increment the X position of the enemy by its' velocity
+                World_State.enemies(enemyIndex).x = World_State.enemies(enemyIndex).x + World_State.enemies(enemyIndex).velocityX 'increment the X position of the enemy by its' velocity
 
-                IF World_Entities.enemies(enemyIndex).frameDelay > 0 THEN
+                IF World_State.enemies(enemyIndex).frameDelay > 0 THEN
                     'if the frame delay count of this enemy is greater than zero,
                     'it means this enemy should have a delay in the number of frames
                     'that are displayed
-                    World_Entities.enemies(enemyIndex).frameDelayCount = World_Entities.enemies(enemyIndex).frameDelayCount + 1 'increment it by one
-                    IF World_Entities.enemies(enemyIndex).frameDelayCount > World_Entities.enemies(enemyIndex).frameDelay THEN 'if the delay count is larger than the frame delay
-                        World_Entities.enemies(enemyIndex).frameDelayCount = 0 'reset the count
-                        World_Entities.enemies(enemyIndex).frame = World_Entities.enemies(enemyIndex).frame + 1 'increment the animation frame by one
+                    World_State.enemies(enemyIndex).frameDelayCount = World_State.enemies(enemyIndex).frameDelayCount + 1 'increment it by one
+                    IF World_State.enemies(enemyIndex).frameDelayCount > World_State.enemies(enemyIndex).frameDelay THEN 'if the delay count is larger than the frame delay
+                        World_State.enemies(enemyIndex).frameDelayCount = 0 'reset the count
+                        World_State.enemies(enemyIndex).frame = World_State.enemies(enemyIndex).frame + 1 'increment the animation frame by one
                     END IF
                 ELSE 'otherwise,
-                    World_Entities.enemies(enemyIndex).frame = World_Entities.enemies(enemyIndex).frame + 1 'increment the frame displayed
+                    World_State.enemies(enemyIndex).frame = World_State.enemies(enemyIndex).frame + 1 'increment the frame displayed
                 END IF
 
                 ' If the frame number goes over the number of frames this enemy has, reset the animation frame to the beginning
-                IF World_Entities.enemies(enemyIndex).frame > World_Entities.enemies(enemyIndex).lastFrame THEN World_Entities.enemies(enemyIndex).frame = 0
+                IF World_State.enemies(enemyIndex).frame > World_State.enemies(enemyIndex).lastFrame THEN World_State.enemies(enemyIndex).frame = 0
 
-                xOffset = (World_Entities.enemies(enemyIndex).frame MOD 4) * World_Entities.enemies(enemyIndex).pixelWidth 'set the X offset of the animation frame
-                yOffset = (World_Entities.enemies(enemyIndex).frame \ 4) * World_Entities.enemies(enemyIndex).pixelHeight 'set the Y offset of the animation frame
+                xOffset = (World_State.enemies(enemyIndex).frame MOD 4) * World_State.enemies(enemyIndex).pixelWidth 'set the X offset of the animation frame
+                yOffset = (World_State.enemies(enemyIndex).frame \ 4) * World_State.enemies(enemyIndex).pixelHeight 'set the Y offset of the animation frame
 
-                IF World_Entities.enemies(enemyIndex).x + World_Entities.enemies(enemyIndex).pixelWidth > 0 _ANDALSO World_Entities.enemies(enemyIndex).x < GRAPHICS_SCREEN_WIDTH _ANDALSO World_Entities.enemies(enemyIndex).y + World_Entities.enemies(enemyIndex).pixelHeight > 0 THEN 'make sure that the enemy is within the bounds for blitting
+                IF World_State.enemies(enemyIndex).x + World_State.enemies(enemyIndex).pixelWidth > 0 _ANDALSO World_State.enemies(enemyIndex).x < GRAPHICS_SCREEN_WIDTH _ANDALSO World_State.enemies(enemyIndex).y + World_State.enemies(enemyIndex).pixelHeight > 0 THEN 'make sure that the enemy is within the bounds for blitting
                     ' Blit the enemy with a transparent key
-                    _PUTIMAGE (World_Entities.enemies(enemyIndex).x, World_Entities.enemies(enemyIndex).y), Assets_Images.enemies(World_Entities.enemies(enemyIndex).spriteIndex), , (xOffset, yOffset)-(xOffset + World_Entities.enemies(enemyIndex).pixelWidth - 1, yOffset + World_Entities.enemies(enemyIndex).pixelHeight - 1)
+                    _PUTIMAGE (World_State.enemies(enemyIndex).x, World_State.enemies(enemyIndex).y), Assets_Images.enemies(World_State.enemies(enemyIndex).spriteIndex), , (xOffset, yOffset)-(xOffset + World_State.enemies(enemyIndex).pixelWidth - 1, yOffset + World_State.enemies(enemyIndex).pixelHeight - 1)
                 END IF
             ELSE
-                World_Entities.enemies(enemyIndex).isActive = _FALSE 'otherwise, this enemy no longer exists
+                World_State.enemies(enemyIndex).isActive = _FALSE 'otherwise, this enemy no longer exists
             END IF
         END IF
 
-        IF NOT World_Entities.enemies(enemyIndex).hasActiveFire _ANDALSO World_Entities.enemies(enemyIndex).isActive _ANDALSO World_Entities.enemies(enemyIndex).canFire _ANDALSO World_Entities.enemies(enemyIndex).y > 0 _ANDALSO (World_Entities.enemies(enemyIndex).y + World_Entities.enemies(enemyIndex).pixelHeight) < GRAPHICS_SCREEN_HEIGHT _ANDALSO World_Entities.enemies(enemyIndex).x > 0 _ANDALSO (World_Entities.enemies(enemyIndex).x + World_Entities.enemies(enemyIndex).pixelWidth) < GRAPHICS_SCREEN_WIDTH THEN
+        IF NOT World_State.enemies(enemyIndex).hasActiveFire _ANDALSO World_State.enemies(enemyIndex).isActive _ANDALSO World_State.enemies(enemyIndex).canFire _ANDALSO World_State.enemies(enemyIndex).y > 0 _ANDALSO (World_State.enemies(enemyIndex).y + World_State.enemies(enemyIndex).pixelHeight) < GRAPHICS_SCREEN_HEIGHT _ANDALSO World_State.enemies(enemyIndex).x > 0 _ANDALSO (World_State.enemies(enemyIndex).x + World_State.enemies(enemyIndex).pixelWidth) < GRAPHICS_SCREEN_WIDTH THEN
             'This incredibly long line has a very important job. It makes sure that the enemy hasn't fired, that it exists, and that it is visible on the screen
             IF INT((1500 - 1) * RND + 1) < 20 THEN 'if the random number is less than 20, make the enemy fire
-                _SNDPLAYCOPY Audio_Sounds.enemyFire, , (2 * (World_Entities.enemies(enemyIndex).x + World_Entities.enemies(enemyIndex).pixelWidth / 2) - GRAPHICS_SCREEN_WIDTH + 1) / (GRAPHICS_SCREEN_WIDTH - 1) 'play the duplicate sound buffer
+                _SNDPLAYCOPY Audio_Sounds.enemyFire, , (2 * (World_State.enemies(enemyIndex).x + World_State.enemies(enemyIndex).pixelWidth / 2) - GRAPHICS_SCREEN_WIDTH + 1) / (GRAPHICS_SCREEN_WIDTH - 1) 'play the duplicate sound buffer
 
-                IF World_Entities.enemies(enemyIndex).x < Player_State.x THEN 'if the players X coordinate is less than the enemies
-                    World_Entities.enemies(enemyIndex).targetX = 3 'set the X fire direction to +3 pixels every frame
+                IF World_State.enemies(enemyIndex).x < Player_State.x THEN 'if the players X coordinate is less than the enemies
+                    World_State.enemies(enemyIndex).targetX = 3 'set the X fire direction to +3 pixels every frame
                 ELSE 'otherwise
-                    World_Entities.enemies(enemyIndex).targetX = -3 'set it to -3 pixels every frame
+                    World_State.enemies(enemyIndex).targetX = -3 'set it to -3 pixels every frame
                 END IF
 
-                IF World_Entities.enemies(enemyIndex).y < Player_State.y THEN 'if the enemy ship's Y coordinate is less than the ships then
-                    World_Entities.enemies(enemyIndex).targetY = 3 'set the enemy fire to move +3 pixels every frame
+                IF World_State.enemies(enemyIndex).y < Player_State.y THEN 'if the enemy ship's Y coordinate is less than the ships then
+                    World_State.enemies(enemyIndex).targetY = 3 'set the enemy fire to move +3 pixels every frame
                 ELSE 'otherwise
-                    World_Entities.enemies(enemyIndex).targetY = -3 'set the enemy fire to move -3 pixels every frame
+                    World_State.enemies(enemyIndex).targetY = -3 'set the enemy fire to move -3 pixels every frame
                 END IF
-                World_Entities.enemies(enemyIndex).fireX = World_Entities.enemies(enemyIndex).x + World_Entities.enemies(enemyIndex).pixelWidth \ 2 - WORLD_ENEMY_FIRE_WIDTH \ 2 'center the enemies X fire
-                World_Entities.enemies(enemyIndex).fireY = World_Entities.enemies(enemyIndex).y + World_Entities.enemies(enemyIndex).pixelHeight \ 2 - WORLD_ENEMY_FIRE_HEIGHT \ 2 'center the eneies Y fire
-                World_Entities.enemies(enemyIndex).hasActiveFire = _TRUE 'the enemy has fired
+                World_State.enemies(enemyIndex).fireX = World_State.enemies(enemyIndex).x + World_State.enemies(enemyIndex).pixelWidth \ 2 - WORLD_ENEMY_FIRE_WIDTH \ 2 'center the enemies X fire
+                World_State.enemies(enemyIndex).fireY = World_State.enemies(enemyIndex).y + World_State.enemies(enemyIndex).pixelHeight \ 2 - WORLD_ENEMY_FIRE_HEIGHT \ 2 'center the eneies Y fire
+                World_State.enemies(enemyIndex).hasActiveFire = _TRUE 'the enemy has fired
             END IF
-        ELSEIF World_Entities.enemies(enemyIndex).hasActiveFire THEN 'otherwise, if the enemy has fired
-            IF World_Entities.enemies(enemyIndex).fireType = __WORLD_FIRE_TARGETED THEN
+        ELSEIF World_State.enemies(enemyIndex).hasActiveFire THEN 'otherwise, if the enemy has fired
+            IF World_State.enemies(enemyIndex).fireType = __WORLD_FIRE_TARGETED THEN
                 'if the type of fire that the enemy uses aims in the general direction of the player then
-                World_Entities.enemies(enemyIndex).fireX = World_Entities.enemies(enemyIndex).fireX + World_Entities.enemies(enemyIndex).targetX
+                World_State.enemies(enemyIndex).fireX = World_State.enemies(enemyIndex).fireX + World_State.enemies(enemyIndex).targetX
                 'increment the enemy X fire in the direction specified
-                World_Entities.enemies(enemyIndex).fireY = World_Entities.enemies(enemyIndex).fireY + World_Entities.enemies(enemyIndex).targetY
+                World_State.enemies(enemyIndex).fireY = World_State.enemies(enemyIndex).fireY + World_State.enemies(enemyIndex).targetY
                 'increment the enemy Y fire in the direction specified
             ELSE 'otherwise
-                World_Entities.enemies(enemyIndex).fireY = World_Entities.enemies(enemyIndex).fireY + 5 'increment the Y fire only, by 5 pixels
+                World_State.enemies(enemyIndex).fireY = World_State.enemies(enemyIndex).fireY + 5 'increment the Y fire only, by 5 pixels
             END IF
 
-            IF World_Entities.enemies(enemyIndex).fireFrameCount >= __WORLD_ENEMY_FIRE_FRAMES THEN 'if we have reached the end of the number of frames to wait until it is time to change the fire animation frame then
-                World_Entities.enemies(enemyIndex).fireFrameCount = 0 'reset the counter
+            IF World_State.enemies(enemyIndex).fireFrameCount >= __WORLD_ENEMY_FIRE_FRAMES THEN 'if we have reached the end of the number of frames to wait until it is time to change the fire animation frame then
+                World_State.enemies(enemyIndex).fireFrameCount = 0 'reset the counter
 
-                World_Entities.enemies(enemyIndex).fireFrame = WORLD_ENEMY_FIRE_WIDTH - World_Entities.enemies(enemyIndex).fireFrame ' bounce between frames
+                World_State.enemies(enemyIndex).fireFrame = WORLD_ENEMY_FIRE_WIDTH - World_State.enemies(enemyIndex).fireFrame ' bounce between frames
             ELSE 'otherwise
-                World_Entities.enemies(enemyIndex).fireFrameCount = World_Entities.enemies(enemyIndex).fireFrameCount + 1
+                World_State.enemies(enemyIndex).fireFrameCount = World_State.enemies(enemyIndex).fireFrameCount + 1
                 'increment the wait time
             END IF
 
-            IF World_Entities.enemies(enemyIndex).fireX >= GRAPHICS_SCREEN_WIDTH _ORELSE World_Entities.enemies(enemyIndex).fireX + WORLD_ENEMY_FIRE_WIDTH <= 0 _ORELSE World_Entities.enemies(enemyIndex).fireY >= GRAPHICS_SCREEN_HEIGHT _ORELSE World_Entities.enemies(enemyIndex).fireY + WORLD_ENEMY_FIRE_HEIGHT <= 0 THEN
+            IF World_State.enemies(enemyIndex).fireX >= GRAPHICS_SCREEN_WIDTH _ORELSE World_State.enemies(enemyIndex).fireX + WORLD_ENEMY_FIRE_WIDTH <= 0 _ORELSE World_State.enemies(enemyIndex).fireY >= GRAPHICS_SCREEN_HEIGHT _ORELSE World_State.enemies(enemyIndex).fireY + WORLD_ENEMY_FIRE_HEIGHT <= 0 THEN
                 'if the enemy fire is off the visible screen
-                World_Entities.enemies(enemyIndex).hasActiveFire = _FALSE 'the enemy hasn't fired
+                World_State.enemies(enemyIndex).hasActiveFire = _FALSE 'the enemy hasn't fired
             ELSE 'otherwise
-                _PUTIMAGE (World_Entities.enemies(enemyIndex).fireX, World_Entities.enemies(enemyIndex).fireY), Assets_Images.enemyFire, , (World_Entities.enemies(enemyIndex).fireFrame, 0)-(World_Entities.enemies(enemyIndex).fireFrame + WORLD_ENEMY_FIRE_WIDTH - 1, WORLD_ENEMY_FIRE_HEIGHT - 1) 'blit the enemy fire
+                _PUTIMAGE (World_State.enemies(enemyIndex).fireX, World_State.enemies(enemyIndex).fireY), Assets_Images.enemyFire, , (World_State.enemies(enemyIndex).fireFrame, 0)-(World_State.enemies(enemyIndex).fireFrame + WORLD_ENEMY_FIRE_WIDTH - 1, WORLD_ENEMY_FIRE_HEIGHT - 1) 'blit the enemy fire
             END IF
         END IF
     NEXT
@@ -577,41 +600,41 @@ SUB World_UpdateEnemies ()
     'The rest of the sub does the exact same thing that the code above does when firing an enemy weapon,
     'except it does it for any of the obstacles that have the ability to fire
 
-    FOR enemyIndex = 0 TO UBOUND(World_Entities.obstacles)
-        IF World_Entities.obstacles(enemyIndex).isActive _ANDALSO World_Entities.obstacles(enemyIndex).canFire _ANDALSO NOT World_Entities.obstacles(enemyIndex).hasActiveFire THEN
+    FOR enemyIndex = 0 TO UBOUND(World_State.obstacles)
+        IF World_State.obstacles(enemyIndex).isActive _ANDALSO World_State.obstacles(enemyIndex).canFire _ANDALSO NOT World_State.obstacles(enemyIndex).hasActiveFire THEN
             IF INT((3000 - 1) * RND + 1) < 20 THEN
-                _SNDPLAYCOPY Audio_Sounds.enemyFire, , (2 * (World_Entities.obstacles(enemyIndex).x + World_Entities.obstacles(enemyIndex).pixelWidth / 2) - GRAPHICS_SCREEN_WIDTH + 1) / (GRAPHICS_SCREEN_WIDTH - 1) 'play the duplicate sound buffer
+                _SNDPLAYCOPY Audio_Sounds.enemyFire, , (2 * (World_State.obstacles(enemyIndex).x + World_State.obstacles(enemyIndex).pixelWidth / 2) - GRAPHICS_SCREEN_WIDTH + 1) / (GRAPHICS_SCREEN_WIDTH - 1) 'play the duplicate sound buffer
 
-                IF World_Entities.obstacles(enemyIndex).x < Player_State.x THEN
-                    World_Entities.obstacles(enemyIndex).targetX = 3
+                IF World_State.obstacles(enemyIndex).x < Player_State.x THEN
+                    World_State.obstacles(enemyIndex).targetX = 3
                 ELSE
-                    World_Entities.obstacles(enemyIndex).targetX = -3
+                    World_State.obstacles(enemyIndex).targetX = -3
                 END IF
-                IF World_Entities.obstacles(enemyIndex).y < Player_State.y THEN
-                    World_Entities.obstacles(enemyIndex).targetY = 3
+                IF World_State.obstacles(enemyIndex).y < Player_State.y THEN
+                    World_State.obstacles(enemyIndex).targetY = 3
                 ELSE
-                    World_Entities.obstacles(enemyIndex).targetY = -3
+                    World_State.obstacles(enemyIndex).targetY = -3
                 END IF
-                World_Entities.obstacles(enemyIndex).fireX = World_Entities.obstacles(enemyIndex).x + World_Entities.obstacles(enemyIndex).pixelWidth \ 2 - WORLD_ENEMY_FIRE_WIDTH \ 2
-                World_Entities.obstacles(enemyIndex).fireY = World_Entities.obstacles(enemyIndex).y + World_Entities.obstacles(enemyIndex).pixelHeight \ 2 - WORLD_ENEMY_FIRE_HEIGHT \ 2
-                World_Entities.obstacles(enemyIndex).hasActiveFire = _TRUE
+                World_State.obstacles(enemyIndex).fireX = World_State.obstacles(enemyIndex).x + World_State.obstacles(enemyIndex).pixelWidth \ 2 - WORLD_ENEMY_FIRE_WIDTH \ 2
+                World_State.obstacles(enemyIndex).fireY = World_State.obstacles(enemyIndex).y + World_State.obstacles(enemyIndex).pixelHeight \ 2 - WORLD_ENEMY_FIRE_HEIGHT \ 2
+                World_State.obstacles(enemyIndex).hasActiveFire = _TRUE
             END IF
-        ELSEIF World_Entities.obstacles(enemyIndex).hasActiveFire THEN
-            World_Entities.obstacles(enemyIndex).fireX = World_Entities.obstacles(enemyIndex).fireX + World_Entities.obstacles(enemyIndex).targetX
-            World_Entities.obstacles(enemyIndex).fireY = World_Entities.obstacles(enemyIndex).fireY + World_Entities.obstacles(enemyIndex).targetY
+        ELSEIF World_State.obstacles(enemyIndex).hasActiveFire THEN
+            World_State.obstacles(enemyIndex).fireX = World_State.obstacles(enemyIndex).fireX + World_State.obstacles(enemyIndex).targetX
+            World_State.obstacles(enemyIndex).fireY = World_State.obstacles(enemyIndex).fireY + World_State.obstacles(enemyIndex).targetY
 
-            IF World_Entities.obstacles(enemyIndex).fireFrameCount >= __WORLD_ENEMY_FIRE_FRAMES THEN
-                World_Entities.obstacles(enemyIndex).fireFrameCount = 0
+            IF World_State.obstacles(enemyIndex).fireFrameCount >= __WORLD_ENEMY_FIRE_FRAMES THEN
+                World_State.obstacles(enemyIndex).fireFrameCount = 0
 
-                World_Entities.obstacles(enemyIndex).fireFrame = WORLD_ENEMY_FIRE_WIDTH - World_Entities.obstacles(enemyIndex).fireFrame
+                World_State.obstacles(enemyIndex).fireFrame = WORLD_ENEMY_FIRE_WIDTH - World_State.obstacles(enemyIndex).fireFrame
             ELSE
-                World_Entities.obstacles(enemyIndex).fireFrameCount = World_Entities.obstacles(enemyIndex).fireFrameCount + 1
+                World_State.obstacles(enemyIndex).fireFrameCount = World_State.obstacles(enemyIndex).fireFrameCount + 1
             END IF
 
-            IF World_Entities.obstacles(enemyIndex).fireX >= GRAPHICS_SCREEN_WIDTH _ORELSE World_Entities.obstacles(enemyIndex).fireX + WORLD_ENEMY_FIRE_WIDTH <= 0 _ORELSE World_Entities.obstacles(enemyIndex).fireY >= GRAPHICS_SCREEN_HEIGHT _ORELSE World_Entities.obstacles(enemyIndex).fireY + WORLD_ENEMY_FIRE_HEIGHT <= 0 THEN
-                World_Entities.obstacles(enemyIndex).hasActiveFire = _FALSE
+            IF World_State.obstacles(enemyIndex).fireX >= GRAPHICS_SCREEN_WIDTH _ORELSE World_State.obstacles(enemyIndex).fireX + WORLD_ENEMY_FIRE_WIDTH <= 0 _ORELSE World_State.obstacles(enemyIndex).fireY >= GRAPHICS_SCREEN_HEIGHT _ORELSE World_State.obstacles(enemyIndex).fireY + WORLD_ENEMY_FIRE_HEIGHT <= 0 THEN
+                World_State.obstacles(enemyIndex).hasActiveFire = _FALSE
             ELSE
-                _PUTIMAGE (World_Entities.obstacles(enemyIndex).fireX, World_Entities.obstacles(enemyIndex).fireY), Assets_Images.enemyFire, , (World_Entities.obstacles(enemyIndex).fireFrame, 0)-(World_Entities.obstacles(enemyIndex).fireFrame + WORLD_ENEMY_FIRE_WIDTH - 1, WORLD_ENEMY_FIRE_HEIGHT - 1)
+                _PUTIMAGE (World_State.obstacles(enemyIndex).fireX, World_State.obstacles(enemyIndex).fireY), Assets_Images.enemyFire, , (World_State.obstacles(enemyIndex).fireFrame, 0)-(World_State.obstacles(enemyIndex).fireFrame + WORLD_ENEMY_FIRE_WIDTH - 1, WORLD_ENEMY_FIRE_HEIGHT - 1)
             END IF
         END IF
     NEXT

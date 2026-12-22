@@ -51,13 +51,6 @@ TYPE World_BackgroundTemplate
     pixelHeight AS LONG 'Height of the B.G. object
 END TYPE
 
-TYPE World_EntityPools
-    enemies(0 TO WORLD_MAX_ENEMY_INDEX) AS World_Entity
-    obstacles(0 TO WORLD_MAX_OBSTACLE_INDEX) AS World_Entity
-    enemyTemplates(0 TO 13) AS World_Entity
-    obstacleTemplates(0 TO 40) AS World_Entity
-END TYPE
-
 TYPE World_BackgroundState
     templates(0 TO 7) AS World_BackgroundTemplate
     isActive AS _BYTE
@@ -66,8 +59,15 @@ TYPE World_BackgroundState
     templateIndex AS LONG
 END TYPE
 
-DIM SHARED World_Entities AS World_EntityPools
-DIM SHARED World_Background AS World_BackgroundState
+TYPE World_StateData
+    enemies(0 TO WORLD_MAX_ENEMY_INDEX) AS World_Entity
+    obstacles(0 TO WORLD_MAX_OBSTACLE_INDEX) AS World_Entity
+    enemyTemplates(0 TO 13) AS World_Entity
+    obstacleTemplates(0 TO 40) AS World_Entity
+    background AS World_BackgroundState
+END TYPE
+
+DIM World_State AS World_StateData
 
 ''' @brief Initializes the star field, entity templates and background descriptions.
 DECLARE SUB World_Initialize ()

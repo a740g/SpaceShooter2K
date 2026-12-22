@@ -21,7 +21,7 @@ TYPE Config_ProfileData
     highScores(0 TO CONFIG_HIGH_SCORE_COUNT - 1) AS Config_HighScore
 END TYPE
 
-DIM SHARED Config_Profile AS Config_ProfileData
+DIM Config_Profile AS Config_ProfileData
 
 ''' @brief Loads game settings and high scores, using defaults if the configuration version is missing or incompatible.
 DECLARE SUB Config_Load ()

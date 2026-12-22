@@ -27,7 +27,7 @@ TYPE Assets_ImageHandles
     invulnerability AS LONG
 END TYPE
 
-DIM SHARED Assets_Images AS Assets_ImageHandles
+DIM Assets_Images AS Assets_ImageHandles
 
 ''' @brief Displays the splash screen and loads shared game sprite images.
 DECLARE SUB Assets_Load ()

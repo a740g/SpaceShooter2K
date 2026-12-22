@@ -6,6 +6,8 @@
 
 $INCLUDEONCE
 
+$ASSERTS
+
 '$INCLUDE:'Menu.bi'
 '$INCLUDE:'Assets.bi'
 '$INCLUDE:'Audio.bi'
@@ -14,32 +16,42 @@ $INCLUDEONCE
 '$INCLUDE:'Input.bi'
 '$INCLUDE:'Player.bi'
 
-DIM SHARED __Menu_PlayerName AS STRING
-DIM SHARED __Menu_NameBuffer AS STRING
-DIM SHARED __Menu_NewHighScoreIndex AS _UNSIGNED _BYTE
-DIM SHARED __Menu_EnterPressed AS _BYTE
-DIM SHARED __Menu_IsEnteringName AS _BYTE
+TYPE __Menu_StateData
+    playerName AS STRING
+    nameBuffer AS STRING
+    newHighScoreIndex AS _UNSIGNED _BYTE
+    enterPressed AS _BYTE
+    isEnteringName AS _BYTE
+END TYPE
+
+DIM __Menu_State AS __Menu_StateData
 
 ''' @brief Initializes the new-high-score indicator.
 SUB Menu_Initialize ()
-    __Menu_NewHighScoreIndex = 255
+    SHARED __Menu_State AS __Menu_StateData
+
+    __Menu_State.newHighScoreIndex = 255
 END SUB
 
 ''' @brief Reports whether high-score name entry is active.
 ''' @return _TRUE during name entry, otherwise _FALSE.
 FUNCTION Menu_IsEnteringName () AS _BYTE
-    Menu_IsEnteringName = __Menu_IsEnteringName
+    SHARED __Menu_State AS __Menu_StateData
+
+    Menu_IsEnteringName = __Menu_State.isEnteringName
 END FUNCTION
 
 ''' @brief Handles a name-entry key, including letters, digits, spaces, backspace and enter.
 ''' @param keyCode Key code reported by QB64-PE keyboard input.
 SUB Menu_HandleNameKey (keyCode AS LONG)
+    SHARED __Menu_State AS __Menu_StateData
+
     IF keyCode = _ASC_SPACE _ORELSE __Menu_IsAlphanumericKey(keyCode) THEN
-        __Menu_NameBuffer = CHR$(keyCode)
-    ELSEIF keyCode = _KEY_ENTER _ANDALSO LEN(_TRIM$(__Menu_PlayerName)) > 0 THEN
-        __Menu_EnterPressed = _TRUE
+        __Menu_State.nameBuffer = CHR$(keyCode)
+    ELSEIF keyCode = _KEY_ENTER _ANDALSO LEN(_TRIM$(__Menu_State.playerName)) > 0 THEN
+        __Menu_State.enterPressed = _TRUE
     ELSEIF keyCode = _KEY_BACKSPACE THEN
-        IF LEN(__Menu_PlayerName) > 0 THEN __Menu_PlayerName = LEFT$(__Menu_PlayerName, LEN(__Menu_PlayerName) - 1)
+        IF LEN(__Menu_State.playerName) > 0 THEN __Menu_State.playerName = LEFT$(__Menu_State.playerName, LEN(__Menu_State.playerName) - 1)
     END IF
 END SUB
 
@@ -52,6 +64,10 @@ END FUNCTION
 
 ''' @brief Draws the animated title screen, controls and high-score table.
 SUB Menu_ShowTitle ()
+    SHARED __Menu_State AS __Menu_StateData
+    SHARED Assets_Images AS Assets_ImageHandles
+    SHARED Config_Profile AS Config_ProfileData
+
     STATIC colorDirection AS _BYTE
     DIM AS _UNSIGNED LONG scoreIndex, textColor
 
@@ -70,7 +86,7 @@ SUB Menu_ShowTitle ()
     Graphics_DrawCenteredText STRING$(9, 205) + " HIGH SCORES " + STRING$(9, 205), 250, PeachPuff 'Display the high scores message
 
     FOR scoreIndex = 0 TO CONFIG_HIGH_SCORE_COUNT - 1 'loop through the 10 high scores
-        IF scoreIndex = __Menu_NewHighScoreIndex THEN
+        IF scoreIndex = __Menu_State.newHighScoreIndex THEN
             Graphics_DrawCenteredText RIGHT$(" " + STR$(scoreIndex + 1), 2) + ". " + LEFT$(Config_Profile.highScores(scoreIndex).text + SPACE$(CONFIG_HIGH_SCORE_NAME_LENGTH), CONFIG_HIGH_SCORE_NAME_LENGTH) + "  " + RIGHT$(SPACE$(10) + STR$(Config_Profile.highScores(scoreIndex).score), 11), 265 + scoreIndex * 16, Yellow
         ELSE
             Graphics_DrawCenteredText RIGHT$(" " + STR$(scoreIndex + 1), 2) + ". " + LEFT$(Config_Profile.highScores(scoreIndex).text + SPACE$(CONFIG_HIGH_SCORE_NAME_LENGTH), CONFIG_HIGH_SCORE_NAME_LENGTH) + "  " + RIGHT$(SPACE$(10) + STR$(Config_Profile.highScores(scoreIndex).score), 11), 265 + scoreIndex * 16, RoyalBlue
@@ -92,37 +108,41 @@ END SUB
 
 ''' @brief Checks score qualification, processes name entry and saves a newly completed high score.
 SUB Menu_CheckHighScore ()
+    SHARED __Menu_State AS __Menu_StateData
+    SHARED Config_Profile AS Config_ProfileData
+    SHARED Player_State AS Player
+
     STATIC rankIndex AS LONG 'standard count variable
     DIM index AS LONG 'another counting variable
     DIM scoreIndex AS LONG 'a second counter variable
 
-    IF NOT __Menu_IsEnteringName THEN 'if the player isn't entering a name then
+    IF NOT __Menu_State.isEnteringName THEN 'if the player isn't entering a name then
         Input_Clear
-        __Menu_EnterPressed = _FALSE 'the enter key hasn't been pressed
+        __Menu_State.enterPressed = _FALSE 'the enter key hasn't been pressed
         rankIndex = 0 'reset the count
         DO WHILE Player_State.score < Config_Profile.highScores(rankIndex).score 'loop until we reach the end of the high scores
             rankIndex = rankIndex + 1 'increment the counter
             IF rankIndex >= CONFIG_HIGH_SCORE_COUNT THEN 'if we reach the end of the high scores
                 Player_State.score = 0 'reset the players score
                 Audio_PlayMusic "./dat/sfx/mus/title.mid" 'play the title midi
-                __Menu_NewHighScoreIndex = 255 'set the new high score to no new high score
+                __Menu_State.newHighScoreIndex = 255 'set the new high score to no new high score
                 EXIT SUB 'get out of here
             END IF
         LOOP
         Config_Profile.highScores(CONFIG_HIGH_SCORE_COUNT - 1).score = Player_State.score 'if the player does have a high score, assign it to the last place
-        __Menu_IsEnteringName = _TRUE 'we are now getting keyboard input
-        __Menu_PlayerName = _STR_EMPTY 'clear the string
+        __Menu_State.isEnteringName = _TRUE 'we are now getting keyboard input
+        __Menu_State.playerName = _STR_EMPTY 'clear the string
         Audio_PlayMusic "./dat/sfx/mus/inbtween.mid" 'play the inbetween levels & title screen midi
     END IF
 
-    IF __Menu_IsEnteringName _ANDALSO NOT __Menu_EnterPressed THEN 'as long as we are getting input, and the player hasn't pressed enter
-        IF LEN(__Menu_PlayerName) < CONFIG_HIGH_SCORE_NAME_LENGTH _ANDALSO LEN(__Menu_NameBuffer) > 0 THEN 'if we haven't reached the limit of characters for the name, and the buffer isn't empty then
-            __Menu_PlayerName = __Menu_PlayerName + __Menu_NameBuffer 'if the buffer contains a letter or a space, add it to the buffer
+    IF __Menu_State.isEnteringName _ANDALSO NOT __Menu_State.enterPressed THEN 'as long as we are getting input, and the player hasn't pressed enter
+        IF LEN(__Menu_State.playerName) < CONFIG_HIGH_SCORE_NAME_LENGTH _ANDALSO LEN(__Menu_State.nameBuffer) > 0 THEN 'if we haven't reached the limit of characters for the name, and the buffer isn't empty then
+            __Menu_State.playerName = __Menu_State.playerName + __Menu_State.nameBuffer 'if the buffer contains a letter or a space, add it to the buffer
         END IF
         Graphics_DrawCenteredText "NEW HIGH SCORE:" + STR$(Config_Profile.highScores(CONFIG_HIGH_SCORE_COUNT - 1).score), 200, White 'Display the new high score message
-        Graphics_DrawCenteredText "Enter your name: " + __Menu_PlayerName + CHR$(179), 220, Yellow 'Give the player a cursor, and display the buffer
-    ELSEIF __Menu_IsEnteringName _ANDALSO __Menu_EnterPressed THEN 'If we are getting input, and the player presses then enter key then
-        Config_Profile.highScores(CONFIG_HIGH_SCORE_COUNT - 1).text = __Menu_PlayerName 'assign the new high score name the string contained in the buffer
+        Graphics_DrawCenteredText "Enter your name: " + __Menu_State.playerName + CHR$(179), 220, Yellow 'Give the player a cursor, and display the buffer
+    ELSEIF __Menu_State.isEnteringName _ANDALSO __Menu_State.enterPressed THEN 'If we are getting input, and the player presses then enter key then
+        Config_Profile.highScores(CONFIG_HIGH_SCORE_COUNT - 1).text = __Menu_State.playerName 'assign the new high score name the string contained in the buffer
         FOR index = 0 TO 9 'loop through the high scores and re-arrange them
             FOR scoreIndex = 0 TO 8 'so that the highest scores are on top, and the lowest
                 IF Config_Profile.highScores(scoreIndex + 1).score > Config_Profile.highScores(scoreIndex).score THEN 'are on the bottom
@@ -132,17 +152,17 @@ SUB Menu_CheckHighScore ()
         NEXT
 
         FOR index = 0 TO CONFIG_HIGH_SCORE_COUNT - 1 'loop through all the high scores
-            IF Config_Profile.highScores(index).score = Player_State.score THEN __Menu_NewHighScoreIndex = index 'find the new high score from the list and store it's index
+            IF Config_Profile.highScores(index).score = Player_State.score THEN __Menu_State.newHighScoreIndex = index 'find the new high score from the list and store it's index
         NEXT
 
         Player_State.score = 0 'reset the score
         Config_Save
-        __Menu_IsEnteringName = _FALSE 'we are no longer getting input
+        __Menu_State.isEnteringName = _FALSE 'we are no longer getting input
         Audio_PlayMusic "./dat/sfx/mus/title.mid" 'Start the title midi again
     END IF
 
-    __Menu_NameBuffer = _STR_EMPTY 'clear the buffer
-    __Menu_EnterPressed = _FALSE 'clear the enter toggle
+    __Menu_State.nameBuffer = _STR_EMPTY 'clear the buffer
+    __Menu_State.enterPressed = _FALSE 'clear the enter toggle
 END SUB
 
 ''' @brief Displays the opening story and waits for the player to press enter.

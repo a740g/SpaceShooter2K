@@ -8,7 +8,7 @@ $INCLUDEONCE
 
 CONST GAME_UPDATES_PER_SECOND& = 52&
 
-DIM SHARED Game_IsStarted AS _BYTE
+DIM Game_IsStarted AS _BYTE
 
 ''' @brief Initializes the game and runs the main input, gameplay and display loop.
 DECLARE SUB Game_Run ()

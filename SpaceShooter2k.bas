@@ -11,7 +11,6 @@ $END IF
 OPTION _EXPLICIT
 OPTION BASE 1
 '$STATIC
-$ASSERTS
 
 $VERSIONINFO:ProductName='Space Shooter 2000'
 $VERSIONINFO:CompanyName='Samuel Gomes'
@@ -27,7 +26,6 @@ $VERSIONINFO:PRODUCTVERSION#=2,2,0,0
 $EXEICON:'./SpaceShooter2k.ico'
 
 $RESIZE:SMOOTH
-$COLOR:32
 
 '$INCLUDE:'source/Assets.bm'
 '$INCLUDE:'source/Audio.bm'

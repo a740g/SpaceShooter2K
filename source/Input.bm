@@ -19,6 +19,11 @@ $INCLUDEONCE
 ''' @brief Polls keyboard input and handles player controls, menu commands and pause transitions.
 ''' @return _TRUE when the player confirms ending the active run, otherwise _FALSE.
 FUNCTION Input_Poll () AS _BYTE
+    SHARED Audio_Sounds AS Audio_SoundHandles
+    SHARED Config_Profile AS Config_ProfileData
+    SHARED Game_IsStarted AS _BYTE
+    SHARED Player_State AS Player
+
     DIM remainingInvulnerabilityTime AS _INTEGER64
 
     IF Game_IsStarted _ANDALSO NOT Menu_IsEnteringName THEN 'if the game has started and we aren't getting input for high scores from the regular form key press events

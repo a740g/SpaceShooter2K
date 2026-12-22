@@ -32,7 +32,7 @@ TYPE Weapon_ProjectilePool
     guidedMissiles(0 TO 2) AS Weapon_Projectile
 END TYPE
 
-DIM SHARED Weapon_Projectiles AS Weapon_ProjectilePool
+DIM Weapon_Projectiles AS Weapon_ProjectilePool
 
 ''' @brief Initializes laser projectile dimensions and clears the laser pools.
 DECLARE SUB Weapon_Initialize ()
