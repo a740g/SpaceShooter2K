@@ -1,6 +1,6 @@
 '-----------------------------------------------------------------------------------------------------------------------
 ' SPACE SHOOTER 2000!
-' Copyright (c) 2025 Samuel Gomes
+' Copyright (c) 2026 Samuel Gomes
 ' Copyright (c) 2000 Adam "Gollum" Lonnberg
 '-----------------------------------------------------------------------------------------------------------------------
 
@@ -19,10 +19,10 @@
 '   OTHER: Check any comment labeled with 'TODO'
 '-----------------------------------------------------------------------------------------------------------------------
 
-'-----------------------------------------------------------------------------------------------------------------------
-' METACOMMANDS
-'-----------------------------------------------------------------------------------------------------------------------
-$ASSERTS
+$IF VERSION < 4.8.1 THEN
+    $ERROR 'This requires the latest version of QB64-PE from https://github.com/QB64-Phoenix-Edition/QB64pe/releases/latest'
+$END IF
+
 $VERSIONINFO:ProductName='Space Shooter 2000'
 $VERSIONINFO:CompanyName='Samuel Gomes'
 $VERSIONINFO:LegalCopyright='Conversion / port copyright (c) 2025 Samuel Gomes'
@@ -35,24 +35,24 @@ $VERSIONINFO:FileDescription='Space Shooter 2000 executable'
 $VERSIONINFO:FILEVERSION#=2,1,6,0
 $VERSIONINFO:PRODUCTVERSION#=2,1,6,0
 $EXEICON:'./SpaceShooter2k.ico'
-'-----------------------------------------------------------------------------------------------------------------------
+$ASSERTS
 
-'-----------------------------------------------------------------------------------------------------------------------
-' HEADER FILES
-'-----------------------------------------------------------------------------------------------------------------------
-$LET TOOLBOX64_STRICT = TRUE
+_DEFINE A-Z AS LONG
+OPTION _EXPLICIT
+OPTION BASE 1
+'$STATIC
 
-'$INCLUDE:'include/Core/TimeOps.bi'
-'$INCLUDE:'include/Math/Math.bi'
-'$INCLUDE:'include/Core/String.bi'
-'$INCLUDE:'include/IO/InputManager.bi'
-'$INCLUDE:'include/Graphics/Graphics2D.bi'
-'$INCLUDE:'include/Config/Ini.bi'
-'-----------------------------------------------------------------------------------------------------------------------
+$RESIZE:SMOOTH
 
-'-----------------------------------------------------------------------------------------------------------------------
-' CONSTANTS
-'-----------------------------------------------------------------------------------------------------------------------
+$COLOR:32
+
+'$INCLUDE:'source/Time.bi'
+'$INCLUDE:'source/Math.bi'
+'$INCLUDE:'source/Asc.bi'
+'$INCLUDE:'source/Graphics.bi'
+'$INCLUDE:'source/Input.bi'
+'$INCLUDE:'source/Ini.bi'
+
 ' Game constants
 CONST APP_NAME = "Space Shooter 2000"
 
@@ -116,11 +116,7 @@ CONST CONFIG_HIGHSCORE_NAME_KEY = "Name"
 CONST CONFIG_HIGHSCORE_SCORE_KEY = "Score"
 CONST CONFIG_HIGHSCORE_COUNT = 10 ' Number of high scores
 CONST CONFIG_HIGHSCORE_TEXT_LEN = 14 ' The max length of the name in a high score
-'-----------------------------------------------------------------------------------------------------------------------
 
-'-----------------------------------------------------------------------------------------------------------------------
-' USER DEFINED TYPES
-'-----------------------------------------------------------------------------------------------------------------------
 TYPE typeRect
     left AS LONG
     top AS LONG
@@ -204,11 +200,7 @@ TYPE typeHighScore
     text AS STRING
     score AS LONG
 END TYPE
-'-----------------------------------------------------------------------------------------------------------------------
 
-'-----------------------------------------------------------------------------------------------------------------------
-' GLOBAL VARIABLES
-'-----------------------------------------------------------------------------------------------------------------------
 'Array to define the section information for each level.
 'Each section contains 125 slots. The value of each slot refers to the index of the object contained in that slot. -1 means no object is in this slot.
 DIM SHARED SectionInfo(0 TO 999, 0 TO 125) AS _UNSIGNED _BYTE 'There are 1000 sections to a level
@@ -304,70 +296,7 @@ DIM SHARED blnJoystickEnabled AS _BYTE 'Toggles joystick on or off
 DIM SHARED blnMIDIEnabled AS _BYTE 'Toggles Midi music on or off
 DIM SHARED boolMaxFrameRate AS _BYTE 'Removes all frame rate limits
 DIM SHARED boolUserEndGame AS _BYTE ' did the user end a running game?
-'-----------------------------------------------------------------------------------------------------------------------
 
-'-----------------------------------------------------------------------------------------------------------------------
-' PROGRAM ENTRY POINT - This is the entry point for the game. From here everything branches out to all the
-' subs that handle collisions, enemies, player, weapon fire, sounds, level updating, etc.
-'-----------------------------------------------------------------------------------------------------------------------
-InitializeStartup ' Do the startup routines
-
-DO 'The main loop of the game.
-    boolUserEndGame = GetInput 'call sub that checks for player input
-    CLS 'fill the back buffer with black
-    UpdateBackground 'Update the background bitmaps
-    UpdateStars 'Update the stars
-    IF boolStarted _ANDALSO NOT boolGettingInput THEN 'If the game has started, and we are not getting high score input from the player
-        FrameCount = FrameCount + 1 'Keep track of the frame increment
-        IF FrameCount >= 20 THEN 'When 20 frames elapsed
-            SectionCount = SectionCount - 1 'Reduce the section the player is on
-            UpdateLevels 'Update the section
-            FrameCount = 0 'Reset the frame count
-        END IF
-        UpdateObstacles 'Update the back layer of objects
-        UpdateEnemies 'Move and draw the enemies
-        UpdatePowerUps _FALSE 'Move and draw the power ups
-        UpdateHits _FALSE, 0, 0 'Update the small explosions
-        UpdateWeapons 'Move and draw the weapons
-        UpdateExplosions 'Update any large explosions
-        UpdateShip 'Move and draw the ship
-        IF Ship.Invulnerable THEN UpdateInvulnerability 'if the player is invulnerable, then update the invulnerability effect
-        CheckForCollisions 'Branch to collision checking subs
-        UpdateShields 'Branch to sub that paints shields
-        UpdateBombs
-        DrawString "Score:" + STR$(lngScore), 30, 10, BGRA_PALEGREEN
-        'Display the score
-        DrawString "Lives:" + STR$(byteLives), 175, 10, BGRA_PALEGREEN 'Display lives left.
-        DrawString "Level:" + STR$(byteLevel), 560, 10, BGRA_PALEGREEN 'Display the current level
-        CheckScore
-    ELSEIF NOT boolStarted _ANDALSO NOT boolGettingInput THEN 'If we haven't started, and we aren't getting high score input from the player
-        ShowTitle 'Show the title screen with high scores and directions
-    ELSEIF boolGettingInput THEN 'If we are getting input from the player, then
-        CheckHighScore 'call the high score subroutine
-    END IF
-
-    IF boolFrameRate THEN DrawString "FPS:" + STR$(Time_GetHertz), 30, 30, BGRA_WHITE 'display the frame rate
-
-    IF boolMaxFrameRate THEN
-        DrawString "Uncapped FPS enabled", 30, 45, BGRA_WHITE 'Let the player know there is no frame rate limitation
-    ELSE
-        _LIMIT UPDATES_PER_SECOND ' Make sure the game doesn't get out of control
-    END IF
-
-    _DISPLAY 'Flip the front buffer with the back
-
-    IF boolStarted _ANDALSO boolUserEndGame THEN 'If the game has started, and the player presses escape
-        'TODO: If IsFF = True Then ef(2).Unload                            'unload the laser force feedback effect
-        ResetGame 'call the sub to reset the game variables
-    END IF 'If the escape key is pressed, reset the game and go back to the title screen
-LOOP 'keep looping endlessly
-
-END 1 ' It should not come here
-'---------------------------------------------------------------------------------------------------------
-
-'---------------------------------------------------------------------------------------------------------
-' FUNCTIONS & SUBROUTINES
-'---------------------------------------------------------------------------------------------------------
 'This sub resets all the variables in the game that need to be reset when the game is started over.
 SUB ResetGame
     DIM intCount AS LONG 'variable for looping
@@ -416,11 +345,10 @@ END SUB
 
 'This sub initializes all necessary objects, classes, variables, and user-defined types
 SUB InitializeStartup
-    Math_SetRandomSeed TIMER ' Seed randomizer
+    RANDOMIZE TIMER ' Seed randomizer
 
     LoadConfig ' Call the sub to load the config & high scores
 
-    $RESIZE:SMOOTH
     SCREEN _NEWIMAGE(SCREEN_WIDTH, SCREEN_HEIGHT, 32) ' Initialize graphics
     _FULLSCREEN _SQUAREPIXELS , _SMOOTH ' Set to fullscreen. We can also go to windowed mode using Alt+Enter
     _PRINTMODE _KEEPBACKGROUND ' We want transparent text rendering
@@ -871,7 +799,7 @@ SUB CheckScore
     END IF
 
     IF blnExtraLifeDisplay _ANDALSO lngTargetTime > Time_GetTicks THEN 'As long as the target time is larger than the current time, and the extra life display flag is set
-        DrawStringCenter "EXTRA LIFE!", 250, BGRA_TOMATO 'Display the extra life message
+        DrawStringCenter "EXTRA LIFE!", 250, Tomato 'Display the extra life message
     ELSE
         blnExtraLifeDisplay = _FALSE 'Otherwise, if we have gone past the display duration, turn the display flag off
     END IF
@@ -895,26 +823,26 @@ SUB ShowTitle
     IF _BLUE(c) > 245 THEN colorDirection = -5
     IF _BLUE(c) < 5 THEN colorDirection = 5
 
-    DrawStringCenter STRING$(9, 205) + " HIGH SCORES " + STRING$(9, 205), 250, BGRA_PEACHPUFF 'Display the high scores message
+    DrawStringCenter STRING$(9, 205) + " HIGH SCORES " + STRING$(9, 205), 250, PeachPuff 'Display the high scores message
 
     FOR i = 0 TO CONFIG_HIGHSCORE_COUNT - 1 'loop through the 10 high scores
         IF i = byteNewHighScore THEN
-            DrawStringCenter RIGHT$(" " + STR$(i + 1), 2) + ". " + LEFT$(HighScore(i).text + SPACE$(CONFIG_HIGHSCORE_TEXT_LEN), CONFIG_HIGHSCORE_TEXT_LEN) + "  " + RIGHT$(SPACE$(10) + STR$(HighScore(i).score), 11), 265 + i * 16, BGRA_YELLOW
+            DrawStringCenter RIGHT$(" " + STR$(i + 1), 2) + ". " + LEFT$(HighScore(i).text + SPACE$(CONFIG_HIGHSCORE_TEXT_LEN), CONFIG_HIGHSCORE_TEXT_LEN) + "  " + RIGHT$(SPACE$(10) + STR$(HighScore(i).score), 11), 265 + i * 16, Yellow
         ELSE
-            DrawStringCenter RIGHT$(" " + STR$(i + 1), 2) + ". " + LEFT$(HighScore(i).text + SPACE$(CONFIG_HIGHSCORE_TEXT_LEN), CONFIG_HIGHSCORE_TEXT_LEN) + "  " + RIGHT$(SPACE$(10) + STR$(HighScore(i).score), 11), 265 + i * 16, BGRA_ROYALBLUE
+            DrawStringCenter RIGHT$(" " + STR$(i + 1), 2) + ". " + LEFT$(HighScore(i).text + SPACE$(CONFIG_HIGHSCORE_TEXT_LEN), CONFIG_HIGHSCORE_TEXT_LEN) + "  " + RIGHT$(SPACE$(10) + STR$(HighScore(i).score), 11), 265 + i * 16, RoyalBlue
         END IF
     NEXT
 
     IF blnMIDIEnabled THEN 'if midi is enabled
-        DrawStringCenter "Press M to toggle music. Music: Enabled", 435, BGRA_FORESTGREEN 'display this message
+        DrawStringCenter "Press M to toggle music. Music: Enabled", 435, ForestGreen 'display this message
     ELSE 'otherwise
-        DrawStringCenter "Press M to toggle music. Music: Disabled", 435, BGRA_DARKGREEN 'display this message
+        DrawStringCenter "Press M to toggle music. Music: Disabled", 435, DarkGreen 'display this message
     END IF
 
     IF blnJoystickEnabled THEN 'if the joystick is enabled display this message
-        DrawStringCenter "Press J to toggle joystick. Joystick: Enabled", 450, BGRA_FORESTGREEN 'display this message
+        DrawStringCenter "Press J to toggle joystick. Joystick: Enabled", 450, ForestGreen 'display this message
     ELSE 'otherwise
-        DrawStringCenter "Press J to toggle joystick. Joystick: Disabled", 450, BGRA_DARKGREEN 'display this message
+        DrawStringCenter "Press J to toggle joystick. Joystick: Disabled", 450, DarkGreen 'display this message
     END IF
 END SUB
 
@@ -927,7 +855,7 @@ SUB InitializeDD
     _ASSERT ddsSplash < -1
 
     _PUTIMAGE , ddsSplash ' blit the splash screen to the back buffer
-    DrawString _OS$, 0, _HEIGHT - _UFONTHEIGHT, BGRA_WHITE ' overlay the OS string on the bottom left side
+    DrawString _OS$, 0, _HEIGHT - _UFONTHEIGHT, White ' overlay the OS string on the bottom left side
 
     _FREEIMAGE ddsSplash ' release the splash screen, since we don't need it anymore
 
@@ -1111,77 +1039,77 @@ SUB EndGame
 
     'Release direct sound objects
     _SNDCLOSE dsExplosion 'set the explosion ds buffer to nothing
-    dsExplosion = NULL
+    dsExplosion = 0
     _SNDCLOSE dsEnergize 'set the ds enemrgize buffer to nothing
-    dsEnergize = NULL
+    dsEnergize = 0
     _SNDCLOSE dsAlarm 'set the alarm ds buffer to nothing
-    dsAlarm = NULL
+    dsAlarm = 0
     _SNDCLOSE dsEnemyFire 'set the enemy fire ds buffer to nothing
-    dsEnemyFire = NULL
+    dsEnemyFire = 0
     _SNDCLOSE dsNoHit 'set the no hit ds buffer to nothing
-    dsNoHit = NULL
+    dsNoHit = 0
     _SNDCLOSE dsLaser2 'set the level2 ds buffer to nothing
-    dsLaser2 = NULL
+    dsLaser2 = 0
     _SNDCLOSE dsLaser 'set the ds laser buffer to nothing
-    dsLaser = NULL
+    dsLaser = 0
     _SNDCLOSE dsPulseCannon
-    dsPulseCannon = NULL
+    dsPulseCannon = 0
     _SNDCLOSE dsPlayerDies
-    dsPlayerDies = NULL
+    dsPlayerDies = 0
     _SNDCLOSE dsPowerUp 'set the power up ds buffer to nothing
-    dsPowerUp = NULL
+    dsPowerUp = 0
     _SNDCLOSE dsMissile 'set the ds missile buffer to nothing
-    dsMissile = NULL
+    dsMissile = 0
     _SNDCLOSE dsInvulnerability 'set the ds invulnerable to nothing
-    dsInvulnerability = NULL
+    dsInvulnerability = 0
     _SNDCLOSE dsInvPowerDown 'set the power down sound to nothing
-    dsInvPowerDown = NULL
+    dsInvPowerDown = 0
     _SNDCLOSE dsExtraLife 'set the extra life sound to nothing
-    dsExtraLife = NULL
+    dsExtraLife = 0
 
     'Direct Draw
     IF ddsHit < -1 THEN _FREEIMAGE ddsHit 'set the hit direct draw surface to nothing
-    ddsHit = NULL
+    ddsHit = 0
     IF ddsLaser < -1 THEN _FREEIMAGE ddsLaser 'set the laser dds to nothing
-    ddsLaser = NULL
+    ddsLaser = 0
     IF ddsLaser2R < -1 THEN _FREEIMAGE ddsLaser2R 'laser2 right side dds to nothing
-    ddsLaser2R = NULL
+    ddsLaser2R = 0
     IF ddsLaser2L < -1 THEN _FREEIMAGE ddsLaser2L 'laser2 left side dds to nothing
-    ddsLaser2L = NULL
+    ddsLaser2L = 0
     IF ddsLaser3 < -1 THEN _FREEIMAGE ddsLaser3 'laser3 surface to nothing
-    ddsLaser3 = NULL
+    ddsLaser3 = 0
     IF ddsEnemyFire < -1 THEN _FREEIMAGE ddsEnemyFire 'enemy fire to nothing
-    ddsEnemyFire = NULL
+    ddsEnemyFire = 0
     IF ddsGuidedMissile < -1 THEN _FREEIMAGE ddsGuidedMissile 'guided missiles to nothing
-    ddsGuidedMissile = NULL
+    ddsGuidedMissile = 0
     IF ddsTitle < -1 THEN _FREEIMAGE ddsTitle 'title to nothing
-    ddsTitle = NULL
+    ddsTitle = 0
     IF ddsPowerUp < -1 THEN _FREEIMAGE ddsPowerUp 'power up to nothing
-    ddsPowerUp = NULL
+    ddsPowerUp = 0
     IF ddsShip < -1 THEN _FREEIMAGE ddsShip 'ship to nothing
-    ddsShip = NULL
+    ddsShip = 0
     IF ddsExplosion(0) < -1 THEN _FREEIMAGE ddsExplosion(0) 'explosion to nothing
-    ddsExplosion(0) = NULL
+    ddsExplosion(0) = 0
     IF ddsExplosion(1) < -1 THEN _FREEIMAGE ddsExplosion(1) 'explosion to nothing
-    ddsExplosion(1) = NULL
+    ddsExplosion(1) = 0
     IF ddsDisplayBomb < -1 THEN _FREEIMAGE ddsDisplayBomb 'set the bomb surface to nothing
-    ddsDisplayBomb = NULL
+    ddsDisplayBomb = 0
     IF ddsInvulnerable < -1 THEN _FREEIMAGE ddsInvulnerable 'invulnerable surface to nothing
-    ddsInvulnerable = NULL
+    ddsInvulnerable = 0
 
     'The following lines loop through the arrays
     'and set their surfaces to nothing
     FOR intCount = 0 TO UBOUND(ddsBackgroundObject)
         IF ddsBackgroundObject(intCount) < -1 THEN _FREEIMAGE ddsBackgroundObject(intCount)
-        ddsBackgroundObject(intCount) = NULL
+        ddsBackgroundObject(intCount) = 0
     NEXT
     FOR intCount = 0 TO UBOUND(ddsEnemyContainer)
         IF ddsEnemyContainer(intCount) < -1 THEN _FREEIMAGE ddsEnemyContainer(intCount)
-        ddsEnemyContainer(intCount) = NULL
+        ddsEnemyContainer(intCount) = 0
     NEXT
     FOR intCount = 0 TO UBOUND(ddsObstacle)
         IF ddsObstacle(intCount) < -1 THEN _FREEIMAGE ddsObstacle(intCount)
-        ddsObstacle(intCount) = NULL
+        ddsObstacle(intCount) = 0
     NEXT
 
     CLS 'restore the display
@@ -1220,11 +1148,11 @@ SUB CheckHighScore
     END IF
 
     IF boolGettingInput _ANDALSO NOT boolEnterPressed THEN 'as long as we are getting input, and the player hasn't pressed enter
-        IF LEN(strName) < CONFIG_HIGHSCORE_TEXT_LEN _ANDALSO LEN(strBuffer) > NULL THEN 'if we haven't reached the limit of characters for the name, and the buffer isn't empty then
+        IF LEN(strName) < CONFIG_HIGHSCORE_TEXT_LEN _ANDALSO LEN(strBuffer) > 0 THEN 'if we haven't reached the limit of characters for the name, and the buffer isn't empty then
             strName = strName + strBuffer 'if the buffer contains a letter or a space, add it to the buffer
         END IF
-        DrawStringCenter "NEW HIGH SCORE:" + STR$(HighScore(CONFIG_HIGHSCORE_COUNT - 1).score), 200, BGRA_WHITE 'Display the new high score message
-        DrawStringCenter "Enter your name: " + strName + CHR$(179), 220, BGRA_YELLOW 'Give the player a cursor, and display the buffer
+        DrawStringCenter "NEW HIGH SCORE:" + STR$(HighScore(CONFIG_HIGHSCORE_COUNT - 1).score), 200, White 'Display the new high score message
+        DrawStringCenter "Enter your name: " + strName + CHR$(179), 220, Yellow 'Give the player a cursor, and display the buffer
     ELSEIF boolGettingInput _ANDALSO boolEnterPressed THEN 'If we are getting input, and the player presses then enter key then
         HighScore(CONFIG_HIGHSCORE_COUNT - 1).text = strName 'assign the new high score name the string contained in the buffer
         FOR intCount = 0 TO 9 'loop through the high scores and re-arrange them
@@ -1392,18 +1320,18 @@ SUB ShowMapLocation (OutlineLocation AS _BYTE) ' Optional OutlineLocation As Boo
         IF intCount = (byteLevel - 1) THEN CurrentLevelRect = DestRect 'if the level is equal to the count we are on, store this rectangle for use
         YLocation(intCount) = DestRect.bottom - ((DestRect.bottom - DestRect.top) \ 2) 'calculate the line that will be drawn between the rectangles' Y position
         _PUTIMAGE (DestRect.left, DestRect.top)-(DestRect.right, DestRect.bottom), ddsBackgroundObject(intCount) 'blit the background to the screen
-        Graphics_DrawRectangle DestRect.left, DestRect.top, DestRect.right, DestRect.bottom, BGRA_DIMGRAY 'draw a box around the bitmap
+        LINE (DestRect.left, DestRect.top)-(DestRect.right, DestRect.bottom), DimGray, B 'draw a box around the bitmap
         YOffset = YOffset - 45 'decrement the Y offset
     NEXT
 
     IF byteLevel > 1 THEN 'if the level is larger than level 1
         FOR intCount = 1 TO (byteLevel - 1) 'loop until we reach the current level
-            Graphics_DrawLine XLocation(intCount - 1), YLocation(intCount - 1), XLocation(intCount), YLocation(intCount), BGRA_WHITE 'draw a line connecting the last level's index with this level's index
+            LINE (XLocation(intCount - 1), YLocation(intCount - 1))-(XLocation(intCount), YLocation(intCount)), White 'draw a line connecting the last level's index with this level's index
         NEXT
     END IF
 
     IF OutlineLocation THEN 'if the sub is called with the OutlineLocation flag set then
-        Graphics_DrawRectangle CurrentLevelRect.left, CurrentLevelRect.top, CurrentLevelRect.right, CurrentLevelRect.bottom, BGRA_ORANGERED 'draw the orange rectangle around the current level bitmap
+        LINE (CurrentLevelRect.left, CurrentLevelRect.top)-(CurrentLevelRect.right, CurrentLevelRect.bottom), OrangeRed, B 'draw the orange rectangle around the current level bitmap
     END IF
 END SUB
 
@@ -1454,7 +1382,7 @@ SUB StartIntro
     _FREEIMAGE ddsSplash 'release all resources for the background bitmap
 
     DO UNTIL lngCount > UBOUND(strDialog) 'loop through all string arrays
-        DrawStringCenter strDialog(lngCount), YPosition, BGRA_DARKGRAY
+        DrawStringCenter strDialog(lngCount), YPosition, DarkGray
         'draw the text to the screen
         YPosition = YPosition + 15 'increment the Y position of the text
         lngCount = lngCount + 1 'increment the count
@@ -1492,7 +1420,7 @@ SUB LoadLevel (level AS LONG)
 
     IF ddsBackgroundObject(byteLevel - 1) < -1 THEN
         _FREEIMAGE ddsBackgroundObject(byteLevel - 1) 'set the current background object to nothing
-        ddsBackgroundObject(byteLevel - 1) = NULL
+        ddsBackgroundObject(byteLevel - 1) = 0
     END IF
 
     FOR intCount = 0 TO UBOUND(ddsBackgroundObject) 'loop through all the background objects
@@ -1503,14 +1431,14 @@ SUB LoadLevel (level AS LONG)
     FOR intCount = 0 TO UBOUND(ddsEnemyContainer) 'Loop through all the enemy surfaces
         IF ddsEnemyContainer(intCount) < -1 THEN
             _FREEIMAGE ddsEnemyContainer(intCount) 'release them if they exist
-            ddsEnemyContainer(intCount) = NULL
+            ddsEnemyContainer(intCount) = 0
         END IF
     NEXT
 
     FOR intCount = 0 TO 30 'Loop through all the obstacle surfaces, except the last ten (which are static, not dynamic)
         IF ddsObstacle(intCount) < -1 THEN
             _FREEIMAGE ddsObstacle(intCount) 'release those also
-            ddsObstacle(intCount) = NULL
+            ddsObstacle(intCount) = 0
         END IF
     NEXT
 
@@ -1558,7 +1486,7 @@ SUB LoadLevel (level AS LONG)
     NEXT
 
     FOR intCount = 1 TO 500 'loop this 500 times
-        Graphics_DrawPixel Math_GetRandomBetween(0, SCREEN_WIDTH - 1), Math_GetRandomBetween(0, SCREEN_HEIGHT - 1), _RGB32(Math_GetRandomBetween(192, 255), Math_GetRandomBetween(192, 255), Math_GetRandomBetween(192, 255))
+        PSET (Math_GetRandomBetween(0, SCREEN_WIDTH - 1), Math_GetRandomBetween(0, SCREEN_HEIGHT - 1)), _RGB32(Math_GetRandomBetween(192, 255), Math_GetRandomBetween(192, 255), Math_GetRandomBetween(192, 255))
     NEXT
 
     intCount = 1 'set the count variable to 1
@@ -1595,17 +1523,17 @@ SUB LoadLevel (level AS LONG)
         END IF
         IF intCount > 20 THEN intCount = 0 'if the count is larger than 20, set it to 0
         IF byteLevel > 1 THEN 'if the player has passed level 1 then
-            DrawStringCenter strStats, 80, BGRA_FORESTGREEN 'display the statistics
-            DrawStringCenter strNumEnemiesKilled, 100, BGRA_FORESTGREEN 'display the number of enemies killed
-            DrawStringCenter strTotalNumEnemies, 120, BGRA_FORESTGREEN 'display the total number of enemies on the level
+            DrawStringCenter strStats, 80, ForestGreen 'display the statistics
+            DrawStringCenter strNumEnemiesKilled, 100, ForestGreen 'display the number of enemies killed
+            DrawStringCenter strTotalNumEnemies, 120, ForestGreen 'display the total number of enemies on the level
             IF lngNumEnemiesKilled > 0 THEN 'if any enemies have been killed then
-                DrawStringCenter strPercent, 140, BGRA_FORESTGREEN 'display the percentage of enemies killed
-                DrawStringCenter strBonus, 160, BGRA_FORESTGREEN 'display the bonus awarded
+                DrawStringCenter strPercent, 140, ForestGreen 'display the percentage of enemies killed
+                DrawStringCenter strBonus, 160, ForestGreen 'display the bonus awarded
             END IF
         END IF
-        DrawStringCenter "Next level:  Level" + STR$(byteLevel), 200, BGRA_LIGHTSTEELBLUE 'display the next level number
-        DrawStringCenter strLevelText, 220, BGRA_LIGHTSTEELBLUE 'display the level text
-        DrawStringCenter "(Press ENTER to continue)", 450, BGRA_LIGHTSTEELBLUE 'display the string with this message
+        DrawStringCenter "Next level:  Level" + STR$(byteLevel), 200, LightSteelBlue 'display the next level number
+        DrawStringCenter strLevelText, 220, LightSteelBlue 'display the level text
+        DrawStringCenter "(Press ENTER to continue)", 450, LightSteelBlue 'display the string with this message
 
         _DISPLAY 'flip the direct draw front buffer to display the info
 
@@ -1654,7 +1582,7 @@ SUB LoadLevel (level AS LONG)
     FOR intCount = 0 TO UBOUND(ddsBackgroundObject) 'loop through all the backgrounds and
         IF ddsBackgroundObject(intCount) < -1 THEN
             _FREEIMAGE ddsBackgroundObject(intCount) 'set all the backgrounds displayed in the level display screen to nothing to free up some memory
-            ddsBackgroundObject(intCount) = NULL
+            ddsBackgroundObject(intCount) = 0
         END IF
     NEXT
 
@@ -1729,14 +1657,14 @@ SUB UpdateLevels
             CLS 'fill the back buffer with black
 
             'The next lines all display the winning text
-            DrawStringCenter "YOU WIN!", 150, BGRA_DARKGOLDENROD
-            DrawStringCenter "After emerging victorious through 8 different alien galaxies, the enemy has", 165, BGRA_DARKGOLDENROD
-            DrawStringCenter "been driven to the point of near-extinction. Congratulations on a victory", 180, BGRA_DARKGOLDENROD
-            DrawStringCenter "well deserved! You return to Earth, triumphant.", 195, BGRA_DARKGOLDENROD
-            DrawStringCenter "As the peoples of the Earth revel in celebration,", 210, BGRA_DARKGOLDENROD
-            DrawStringCenter "and the world rejoices from relief of the threat of annihalation, you can't", 225, BGRA_DARKGOLDENROD
-            DrawStringCenter "help but ponder... were all of the aliens really destroyed?", 240, BGRA_DARKGOLDENROD
-            DrawStringCenter "THE END", 270, BGRA_DARKGOLDENROD
+            DrawStringCenter "YOU WIN!", 150, DarkGoldenRod
+            DrawStringCenter "After emerging victorious through 8 different alien galaxies, the enemy has", 165, DarkGoldenRod
+            DrawStringCenter "been driven to the point of near-extinction. Congratulations on a victory", 180, DarkGoldenRod
+            DrawStringCenter "well deserved! You return to Earth, triumphant.", 195, DarkGoldenRod
+            DrawStringCenter "As the peoples of the Earth revel in celebration,", 210, DarkGoldenRod
+            DrawStringCenter "and the world rejoices from relief of the threat of annihalation, you can't", 225, DarkGoldenRod
+            DrawStringCenter "help but ponder... were all of the aliens really destroyed?", 240, DarkGoldenRod
+            DrawStringCenter "THE END", 270, DarkGoldenRod
 
             Graphics_FadeScreen _TRUE, FADE_FPS, 100 'fade the screen in
             SLEEP 20 ' Display the winning message for 20 seconds
@@ -2647,7 +2575,7 @@ SUB UpdateStars
                 StarDesc(intCount).Y = 0 'set the stars Y position to 0
                 StarDesc(intCount).Exists = _FALSE 'the star no longer exists
             ELSEIF StarDesc(intCount).Y >= 0 THEN ' Only render if it is oncreen
-                Graphics_DrawPixel StarDesc(intCount).X, StarDesc(intCount).Y, StarDesc(intCount).Index 'blit the star to the screen
+                PSET (StarDesc(intCount).X, StarDesc(intCount).Y), StarDesc(intCount).Index 'blit the star to the screen
             END IF
         END IF
     NEXT
@@ -3090,7 +3018,7 @@ SUB UpdateInvulnerability
         blnInvWarning = timeLeft < 3000 'If there are only three seconds left, then toggle the warning flag to on
 
         IF blnInvWarning THEN 'If the player is being warned
-            DrawStringCenter LTRIM$(STR$(timeLeft \ 1000~&&)), SCREEN_HEIGHT - 16, BGRA_ORANGERED
+            DrawStringCenter LTRIM$(STR$(timeLeft \ 1000~&&)), SCREEN_HEIGHT - 16, OrangeRed
 
             intWarningCount = intWarningCount + 1 'Increment the warning count
 
@@ -3111,7 +3039,7 @@ SUB UpdateInvulnerability
                 _SNDSTOP dsInvulnerability 'If we are above 15 frames of animation, stop playing the invulnerability sound effect
             END IF
         ELSE 'Otherwise, the player is not in warning mode
-            DrawStringCenter LTRIM$(STR$(timeLeft \ 1000~&&)), SCREEN_HEIGHT - 16, BGRA_WHITE
+            DrawStringCenter LTRIM$(STR$(timeLeft \ 1000~&&)), SCREEN_HEIGHT - 16, White
 
             IF intInvFrameCount > 49 THEN intInvFrameCount = 0 'If the animation goes past the maximum number of frames, reset it
 
@@ -3136,11 +3064,11 @@ SUB UpdateShields
     DIM SrcRect AS typeRect
 
     IF intShields > 0 THEN 'if there is more than 0% shields left
-        Graphics_DrawRectangle 449, 6, 551, 28, BGRA_WHITE 'draw a box for the shield indicator and set the border to white
-        Graphics_DrawFilledRectangle 450, 7, 450 + intShields, 27, _RGB32(255 - (255 * intShields / SHIELD_MAX), 0, 255 * intShields / SHIELD_MAX) 'intShields is the right hand side of the rectangle, which will grow smaller as the player takes more damage
+        LINE (449, 6)-(551, 28), White, B 'draw a box for the shield indicator and set the border to white
+        LINE (450, 7)-(450 + intShields, 27), _RGB32(255 - (255 * intShields / SHIELD_MAX), 0, 255 * intShields / SHIELD_MAX), BF 'intShields is the right hand side of the rectangle, which will grow smaller as the player takes more damage
 
         'blt the indicator rectangle to the screen
-        DrawString "Shields:", 380, 10, BGRA_PALEGREEN 'display some text
+        DrawString "Shields:", 380, 10, PaleGreen 'display some text
         IF intShields < 25 THEN 'if the shields are less than 25% then
             _SNDLOOP dsAlarm 'play the alarm sound effect, and loop it
             Ship.AlarmActive = _TRUE 'set the alarm flag to on
@@ -3195,7 +3123,7 @@ SUB UpdateShields
                 UpdateStars 'this too
                 UpdateExplosions 'same here
                 UpdateWeapons 'as well as this
-                DrawString "Lives left:" + STR$(byteLives), 275, 200, BGRA_WHITE 'display a message letting the player know how many ships are left
+                DrawString "Lives left:" + STR$(byteLives), 275, 200, White 'display a message letting the player know how many ships are left
 
                 _LIMIT UPDATES_PER_SECOND ' Make sure the game doesn't get out of control
 
@@ -3212,7 +3140,7 @@ SUB UpdateShields
                 UpdateBackground
                 UpdateExplosions
                 UpdateWeapons
-                DrawStringCenter "G A M E    O V E R", 200, BGRA_WHITE 'display that the game is now over
+                DrawStringCenter "G A M E    O V E R", 200, White 'display that the game is now over
 
                 _LIMIT UPDATES_PER_SECOND ' Make sure the game doesn't get out of control
 
@@ -3299,15 +3227,15 @@ SUB FireMissile
         IF Ship.Invulnerable THEN UpdateInvulnerability 'If the player is invulnerable, update the invulenerability animation
         UpdateShields 'Update the shield indicator
         UpdateBombs 'Update the missile animation
-        DrawString "Score:" + STR$(lngScore), 30, 10, BGRA_PALEGREEN 'Display the score
-        DrawString "Lives:" + STR$(byteLives), 175, 10, BGRA_PALEGREEN 'Display lives left
-        DrawString "Level:" + STR$(byteLevel), 560, 10, BGRA_PALEGREEN 'Display the current level
+        DrawString "Score:" + STR$(lngScore), 30, 10, PaleGreen 'Display the score
+        DrawString "Lives:" + STR$(byteLives), 175, 10, PaleGreen 'Display lives left
+        DrawString "Level:" + STR$(byteLevel), 560, 10, PaleGreen 'Display the current level
 
 
-        Graphics_DrawFilledRectangle 0, 0, w, h, _RGBA(255, 255, 255, intCount) 'Set the palette to our new palette entry values
+        LINE (0, 0)-(w, h), _RGBA(255, 255, 255, intCount), BF 'Set the palette to our new palette entry values
 
         IF boolMaxFrameRate THEN
-            DrawString "Uncapped FPS enabled", 30, 45, BGRA_WHITE 'Let the player know there is no frame rate limitation
+            DrawString "Uncapped FPS enabled", 30, 45, White 'Let the player know there is no frame rate limitation
         ELSE
             _LIMIT UPDATES_PER_SECOND ' Make sure the game doesn't get out of control
         END IF
@@ -3368,14 +3296,14 @@ SUB FireMissile
         IF Ship.Invulnerable THEN UpdateInvulnerability
         UpdateShields
         UpdateBombs
-        DrawString "Score:" + STR$(lngScore), 30, 10, BGRA_PALEGREEN 'Display the score
-        DrawString "Lives:" + STR$(byteLives), 175, 10, BGRA_PALEGREEN 'Display lives left
-        DrawString "Level:" + STR$(byteLevel), 560, 10, BGRA_PALEGREEN 'Display the current level
+        DrawString "Score:" + STR$(lngScore), 30, 10, PaleGreen 'Display the score
+        DrawString "Lives:" + STR$(byteLives), 175, 10, PaleGreen 'Display lives left
+        DrawString "Level:" + STR$(byteLevel), 560, 10, PaleGreen 'Display the current level
 
-        Graphics_DrawFilledRectangle 0, 0, w, h, _RGBA(255, 0, 0, intCount)
+        LINE (0, 0)-(w, h), _RGBA(255, 0, 0, intCount), BF
 
         IF boolMaxFrameRate THEN
-            DrawString "Uncapped FPS enabled", 30, 45, BGRA_WHITE 'Let the player know there is no frame rate limitation
+            DrawString "Uncapped FPS enabled", 30, 45, White 'Let the player know there is no frame rate limitation
         ELSE
             _LIMIT UPDATES_PER_SECOND ' Make sure the game doesn't get out of control
         END IF
@@ -3402,7 +3330,7 @@ SUB DoCredits
 
     _FREEIMAGE ddsEndCredits 'release our direct draw surface
 
-    DrawString "Samuel Gomes - QB64-PE source port", 32, 290, BGRA_YELLOW ' shameless plug XD
+    DrawString "Samuel Gomes - QB64-PE source port", 32, 290, Yellow ' shameless plug XD
 
     Graphics_FadeScreen _TRUE, FADE_FPS, 100 'Fade the screen in
     SLEEP 2 ' Wait for 2 seconds
@@ -3410,7 +3338,6 @@ SUB DoCredits
     Graphics_FadeScreen _FALSE, FADE_FPS, 100 'Fade the screen out
     SLEEP 1 ' Wait for a second
 END SUB
-
 
 ' This subroutine gets input from the player using Direct Input. The boolean flag is so that the missile fire routine doesn't
 ' loop when a missile is fired. Returns _TRUE if the user wants to exit a running game.
@@ -3478,9 +3405,9 @@ FUNCTION GetInput%%
             PauseMIDI _TRUE
 
             IF isEscPressed THEN
-                DrawStringCenter "(Press Y to exit or N to resume)", 200, BGRA_ORANGERED 'display the pause text
+                DrawStringCenter "(Press Y to exit or N to resume)", 200, OrangeRed 'display the pause text
             ELSE
-                DrawStringCenter "(Paused - Press ENTER to resume)", 200, BGRA_ORANGERED 'display the pause text
+                DrawStringCenter "(Paused - Press ENTER to resume)", 200, OrangeRed 'display the pause text
             END IF
 
             _DISPLAY 'flip the surfaces to show the back buffer
@@ -3518,9 +3445,9 @@ FUNCTION GetInput%%
         DIM keyCode AS LONG: keyCode = _KEYHIT
 
         IF boolGettingInput THEN 'If the game is getting high score input then
-            IF keyCode = _ASC_SPACE _ORELSE (keyCode >= ASC_0 _ANDALSO keyCode <= ASC_LOWER_Z _ANDALSO String_IsAlphaNumeric(keyCode)) THEN 'if the keys are alpha keys then
+            IF keyCode = _ASC_SPACE _ORELSE (keyCode >= ASC_0 _ANDALSO keyCode <= ASC_LOWER_Z _ANDALSO Asc_IsAlphanumeric(keyCode)) THEN 'if the keys are alpha keys then
                 strBuffer = CHR$(keyCode) 'add this key to the buffer
-            ELSEIF keyCode = _KEY_ENTER _ANDALSO LEN(_TRIM$(strName)) > NULL THEN 'if enter has been pressed
+            ELSEIF keyCode = _KEY_ENTER _ANDALSO LEN(_TRIM$(strName)) > 0 THEN 'if enter has been pressed
                 boolEnterPressed = _TRUE 'toggle the enter pressed flag to on
             ELSEIF keyCode = _KEY_BACKSPACE THEN 'if backspace was pressed
                 IF LEN(strName) > 0 THEN strName = LEFT$(strName, LEN(strName) - 1) 'make the buffer is not empty, and delete any existing character
@@ -3576,7 +3503,6 @@ FUNCTION GetInput%%
     END IF
 END FUNCTION
 
-
 ' Loads and plays a MIDI file (loops it too)
 SUB PlayMIDIFile (fileName AS STRING)
     IF blnMIDIEnabled THEN
@@ -3600,7 +3526,6 @@ SUB PlayMIDIFile (fileName AS STRING)
     END IF
 END SUB
 
-
 ' Pauses / unpauses MIDI playback
 SUB PauseMIDI (pause AS _BYTE)
     IF blnMIDIEnabled THEN
@@ -3612,7 +3537,6 @@ SUB PauseMIDI (pause AS _BYTE)
     END IF
 END SUB
 
-
 ' Chear mouse and keyboard events
 ' TODO: Game controller?
 SUB ClearInput
@@ -3620,4 +3544,61 @@ SUB ClearInput
     WEND
     _KEYCLEAR
 END SUB
+
 '-----------------------------------------------------------------------------------------------------------------------
+' PROGRAM ENTRY POINT - This is the entry point for the game. From here everything branches out to all the
+' subs that handle collisions, enemies, player, weapon fire, sounds, level updating, etc.
+'-----------------------------------------------------------------------------------------------------------------------
+InitializeStartup ' Do the startup routines
+
+DO 'The main loop of the game.
+    boolUserEndGame = GetInput 'call sub that checks for player input
+    CLS 'fill the back buffer with black
+    UpdateBackground 'Update the background bitmaps
+    UpdateStars 'Update the stars
+    IF boolStarted _ANDALSO NOT boolGettingInput THEN 'If the game has started, and we are not getting high score input from the player
+        FrameCount = FrameCount + 1 'Keep track of the frame increment
+        IF FrameCount >= 20 THEN 'When 20 frames elapsed
+            SectionCount = SectionCount - 1 'Reduce the section the player is on
+            UpdateLevels 'Update the section
+            FrameCount = 0 'Reset the frame count
+        END IF
+        UpdateObstacles 'Update the back layer of objects
+        UpdateEnemies 'Move and draw the enemies
+        UpdatePowerUps _FALSE 'Move and draw the power ups
+        UpdateHits _FALSE, 0, 0 'Update the small explosions
+        UpdateWeapons 'Move and draw the weapons
+        UpdateExplosions 'Update any large explosions
+        UpdateShip 'Move and draw the ship
+        IF Ship.Invulnerable THEN UpdateInvulnerability 'if the player is invulnerable, then update the invulnerability effect
+        CheckForCollisions 'Branch to collision checking subs
+        UpdateShields 'Branch to sub that paints shields
+        UpdateBombs
+        DrawString "Score:" + STR$(lngScore), 30, 10, PaleGreen
+        'Display the score
+        DrawString "Lives:" + STR$(byteLives), 175, 10, PaleGreen 'Display lives left.
+        DrawString "Level:" + STR$(byteLevel), 560, 10, PaleGreen 'Display the current level
+        CheckScore
+    ELSEIF NOT boolStarted _ANDALSO NOT boolGettingInput THEN 'If we haven't started, and we aren't getting high score input from the player
+        ShowTitle 'Show the title screen with high scores and directions
+    ELSEIF boolGettingInput THEN 'If we are getting input from the player, then
+        CheckHighScore 'call the high score subroutine
+    END IF
+
+    IF boolFrameRate THEN DrawString "FPS:" + STR$(Time_MeasureHertz), 30, 30, White 'display the frame rate
+
+    IF boolMaxFrameRate THEN
+        DrawString "Uncapped FPS enabled", 30, 45, White 'Let the player know there is no frame rate limitation
+    ELSE
+        _LIMIT UPDATES_PER_SECOND ' Make sure the game doesn't get out of control
+    END IF
+
+    _DISPLAY 'Flip the front buffer with the back
+
+    IF boolStarted _ANDALSO boolUserEndGame THEN 'If the game has started, and the player presses escape
+        'TODO: If IsFF = True Then ef(2).Unload                            'unload the laser force feedback effect
+        ResetGame 'call the sub to reset the game variables
+    END IF 'If the escape key is pressed, reset the game and go back to the title screen
+LOOP 'keep looping endlessly
+
+END 1 ' It should not come here
