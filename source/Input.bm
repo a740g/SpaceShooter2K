@@ -31,6 +31,20 @@ CONST __INPUT_MOUSE_LEFT_BUTTON& = 1&
 CONST __INPUT_MOUSE_MIDDLE_BUTTON& = 2&
 CONST __INPUT_MOUSE_RIGHT_BUTTON& = 3&
 CONST __INPUT_MOUSE_PIXELS_PER_STEP! = 8!
+CONST __INPUT_KEY_FRAME_RATE_LOWER& = ASC("f")
+CONST __INPUT_KEY_FRAME_RATE_UPPER& = ASC("F")
+CONST __INPUT_KEY_CONTROLLER_LOWER& = ASC("j")
+CONST __INPUT_KEY_CONTROLLER_UPPER& = ASC("J")
+CONST __INPUT_KEY_MOUSE_LOWER& = ASC("c")
+CONST __INPUT_KEY_MOUSE_UPPER& = ASC("C")
+CONST __INPUT_KEY_MUSIC_LOWER& = ASC("m")
+CONST __INPUT_KEY_MUSIC_UPPER& = ASC("M")
+CONST __INPUT_KEY_UNCAPPED_LOWER& = ASC("x")
+CONST __INPUT_KEY_UNCAPPED_UPPER& = ASC("X")
+CONST __INPUT_KEY_CANCEL_EXIT_LOWER& = ASC("n")
+CONST __INPUT_KEY_CANCEL_EXIT_UPPER& = ASC("N")
+CONST __INPUT_KEY_CONFIRM_EXIT_LOWER& = ASC("y")
+CONST __INPUT_KEY_CONFIRM_EXIT_UPPER& = ASC("Y")
 
 TYPE __Input_Controls
     moveX AS SINGLE
@@ -85,15 +99,15 @@ FUNCTION Input_Poll () AS _BYTE
             Game_Start
         ELSEIF keyCode = _KEY_ESC _ORELSE controls.cancelPressed THEN
             Game_Exit
-        ELSEIF keyCode = ASC("f") _ORELSE keyCode = ASC("F") THEN
+        ELSEIF keyCode = __INPUT_KEY_FRAME_RATE_LOWER _ORELSE keyCode = __INPUT_KEY_FRAME_RATE_UPPER THEN
             Config_Profile.showFrameRate = NOT Config_Profile.showFrameRate
-        ELSEIF keyCode = ASC("j") _ORELSE keyCode = ASC("J") THEN
+        ELSEIF keyCode = __INPUT_KEY_CONTROLLER_LOWER _ORELSE keyCode = __INPUT_KEY_CONTROLLER_UPPER THEN
             Config_Profile.joystickEnabled = NOT Config_Profile.joystickEnabled
             Input_Clear
-        ELSEIF keyCode = ASC("c") _ORELSE keyCode = ASC("C") THEN
+        ELSEIF keyCode = __INPUT_KEY_MOUSE_LOWER _ORELSE keyCode = __INPUT_KEY_MOUSE_UPPER THEN
             Config_Profile.mouseEnabled = NOT Config_Profile.mouseEnabled
             Input_Clear
-        ELSEIF (keyCode = ASC("m") _ORELSE keyCode = ASC("M")) _ANDALSO NOT Game_IsStarted THEN
+        ELSEIF (keyCode = __INPUT_KEY_MUSIC_LOWER _ORELSE keyCode = __INPUT_KEY_MUSIC_UPPER) _ANDALSO NOT Game_IsStarted THEN
             IF Config_Profile.midiEnabled THEN
                 Audio_PlayMusic _STR_EMPTY
                 Config_Profile.midiEnabled = _FALSE
@@ -101,7 +115,7 @@ FUNCTION Input_Poll () AS _BYTE
                 Config_Profile.midiEnabled = _TRUE
                 Audio_PlayMusic "./dat/sfx/mus/title.mid"
             END IF
-        ELSEIF keyCode = ASC("x") _ORELSE keyCode = ASC("X") THEN
+        ELSEIF keyCode = __INPUT_KEY_UNCAPPED_LOWER _ORELSE keyCode = __INPUT_KEY_UNCAPPED_UPPER THEN
             Game_ToggleFrameRateLimit
         END IF
     END IF
@@ -363,9 +377,9 @@ FUNCTION __Input_Pause (confirmExit AS _BYTE) AS _BYTE
         __Input_ReadControls controls, _FALSE
 
         IF confirmExit THEN
-            IF _KEYDOWN(ASC("n")) _ORELSE _KEYDOWN(ASC("N")) _ORELSE controls.cancelPressed _ORELSE controls.bombRequested THEN
+            IF _KEYDOWN(__INPUT_KEY_CANCEL_EXIT_LOWER) _ORELSE _KEYDOWN(__INPUT_KEY_CANCEL_EXIT_UPPER) _ORELSE controls.cancelPressed _ORELSE controls.bombRequested THEN
                 EXIT DO
-            ELSEIF _KEYDOWN(ASC("y")) _ORELSE _KEYDOWN(ASC("Y")) _ORELSE controls.confirmPressed THEN
+            ELSEIF _KEYDOWN(__INPUT_KEY_CONFIRM_EXIT_LOWER) _ORELSE _KEYDOWN(__INPUT_KEY_CONFIRM_EXIT_UPPER) _ORELSE controls.confirmPressed THEN
                 shouldExit = _TRUE
                 EXIT DO
             END IF

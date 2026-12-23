@@ -11,7 +11,7 @@ $COLOR:32
 CONST GRAPHICS_SCREEN_WIDTH& = 640& ' width for the display mode
 CONST GRAPHICS_SCREEN_HEIGHT& = 480& ' height for the display mode
 CONST GRAPHICS_FADE_FPS~% = 120~% ' how fast do we want our screen fades
-CONST GRAPHICS_MAX_ALPHA& = 255&
+CONST GRAPHICS_MAX_ALPHA& = _UBYTE_MAX
 
 ''' @brief Presents a complete fade between the current destination image and black at the game fade rate.
 ''' @param fadeIn _TRUE to fade in or _FALSE to fade out.
@@ -22,7 +22,7 @@ DECLARE SUB Graphics_FadeScreen (fadeIn AS _BYTE)
 ''' @param isIndexed _TRUE for indexed color or _FALSE for 32-bit color.
 ''' @param options Additional QB64-PE image loading requirements.
 ''' @param transparentColor Transparency color key, or a negative value to leave transparency unchanged.
-''' @return A valid image handle below -1 on success, or _INVALID_IMAGE on failure.
+''' @return A valid image handle below _INVALID_IMAGE on success, or _INVALID_IMAGE on failure.
 DECLARE FUNCTION Graphics_LoadImage (fileName AS STRING, isIndexed AS _BYTE, options AS STRING, transparentColor AS _INTEGER64) AS LONG
 
 ''' @brief Draws text horizontally centered in the game's display area.

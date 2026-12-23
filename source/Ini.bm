@@ -55,18 +55,20 @@ FUNCTION __Ini_GetSectionData (sectionName AS STRING) AS STRING
     DIM formattedSection AS STRING, sectionStart AS _UNSIGNED LONG, sectionEnd AS _UNSIGNED LONG
     DIM index AS _UNSIGNED LONG, bracketPosition AS _UNSIGNED LONG, headerPosition AS _UNSIGNED LONG
     DIM inQuote AS _BYTE
+    DIM characterCode AS _UNSIGNED _BYTE
 
     formattedSection = __Ini_FormatSection(sectionName)
     IF __Ini_State.result THEN EXIT FUNCTION
 
     IF formattedSection = "[]" THEN
         'fetch the "global" section, if present
-        headerPosition = INSTR(__Ini_State.fileText, "[")
+        headerPosition = INSTR(__Ini_State.fileText, _CHR_LEFTSQUAREBRACKET)
         IF headerPosition = 0 THEN __Ini_GetSectionData = __Ini_State.fileText: EXIT FUNCTION
 
         FOR index = headerPosition - 1 TO 1 STEP -1
-            IF ASC(__Ini_State.fileText, index) = 10 THEN sectionStart = index + 1: EXIT FOR
-            IF ASC(__Ini_State.fileText, index) <> 32 THEN EXIT FOR
+            characterCode = ASC(__Ini_State.fileText, index)
+            IF characterCode = _ASC_LF THEN sectionStart = index + 1: EXIT FOR
+            IF characterCode <> _ASC_SPACE THEN EXIT FOR
         NEXT
 
         IF index = 0 THEN sectionStart = 1
@@ -80,8 +82,9 @@ FUNCTION __Ini_GetSectionData (sectionName AS STRING) AS STRING
             'make sure it's a valid section header
             sectionStart = 0
             FOR index = headerPosition - 1 TO 1 STEP -1
-                IF ASC(__Ini_State.fileText, index) = 10 THEN sectionStart = index + 1: EXIT FOR
-                IF ASC(__Ini_State.fileText, index) <> 32 THEN EXIT FOR
+                characterCode = ASC(__Ini_State.fileText, index)
+                IF characterCode = _ASC_LF THEN sectionStart = index + 1: EXIT FOR
+                IF characterCode <> _ASC_SPACE THEN EXIT FOR
             NEXT
 
             IF index = 0 THEN sectionStart = 1
@@ -91,19 +94,20 @@ FUNCTION __Ini_GetSectionData (sectionName AS STRING) AS STRING
                 '(either another [section] or the end of the file
                 bracketPosition = headerPosition
                 findNextBracket:
-                bracketPosition = INSTR(bracketPosition + 1, __Ini_State.fileText, "[")
+                bracketPosition = INSTR(bracketPosition + 1, __Ini_State.fileText, _CHR_LEFTSQUAREBRACKET)
 
                 IF bracketPosition > 0 THEN
                     'found a bracket; check if it's inside quotes
-                    inQuote = 0
+                    inQuote = _FALSE
                     FOR index = 1 TO bracketPosition - 1
-                        IF ASC(__Ini_State.fileText, index) = 34 THEN inQuote = NOT inQuote
+                        IF ASC(__Ini_State.fileText, index) = _ASC_QUOTE THEN inQuote = NOT inQuote
                     NEXT
                     IF inQuote THEN GOTO findNextBracket
 
                     FOR index = bracketPosition - 1 TO 1 STEP -1
-                        IF ASC(__Ini_State.fileText, index) = 10 THEN sectionEnd = index + 1 - LEN(__Ini_State.lineEnding): EXIT FOR
-                        IF ASC(__Ini_State.fileText, index) = 61 THEN GOTO findNextBracket 'bracket is inside a key's value
+                        characterCode = ASC(__Ini_State.fileText, index)
+                        IF characterCode = _ASC_LF THEN sectionEnd = index + 1 - LEN(__Ini_State.lineEnding): EXIT FOR
+                        IF characterCode = _ASC_EQUAL THEN GOTO findNextBracket 'bracket is inside a key's value
                         IF index <= sectionStart THEN EXIT FOR
                     NEXT
                     __Ini_GetSectionData = MID$(__Ini_State.fileText, sectionStart, sectionEnd - sectionStart)
@@ -127,10 +131,10 @@ FUNCTION __Ini_FormatSection (sectionName AS STRING) AS STRING
     formattedSection = _TRIM$(sectionName)
 
     'sections are in the format [section name] - add brackets if not passed
-    IF LEFT$(formattedSection, 1) <> "[" THEN formattedSection = "[" + formattedSection
-    IF RIGHT$(formattedSection, 1) <> "]" THEN formattedSection = formattedSection + "]"
+    IF LEN(formattedSection) = 0 _ORELSE ASC(formattedSection) <> _ASC_LEFTSQUAREBRACKET THEN formattedSection = _CHR_LEFTSQUAREBRACKET + formattedSection
+    IF ASC(formattedSection, LEN(formattedSection)) <> _ASC_RIGHTSQUAREBRACKET THEN formattedSection = formattedSection + _CHR_RIGHTSQUAREBRACKET
 
-    IF INSTR(MID$(formattedSection, 2, LEN(formattedSection) - 3), "[") OR INSTR(MID$(formattedSection, 2, LEN(formattedSection) - 3), "]") THEN
+    IF INSTR(MID$(formattedSection, 2, LEN(formattedSection) - 3), _CHR_LEFTSQUAREBRACKET) _ORELSE INSTR(MID$(formattedSection, 2, LEN(formattedSection) - 3), _CHR_RIGHTSQUAREBRACKET) THEN
         __Ini_State.result = __INI_INVALID_SECTION
         EXIT FUNCTION
     END IF
@@ -154,6 +158,7 @@ FUNCTION Ini_ReadSetting (fileName AS STRING, sectionName AS STRING, keyName AS 
     DIM equalsPosition AS _UNSIGNED LONG, readValue AS STRING, requestedKey AS STRING, formattedSection AS STRING
     DIM quotePosition AS _UNSIGNED LONG, commentPosition AS _UNSIGNED LONG
     DIM index AS LONG, lineEndPosition AS _UNSIGNED LONG
+    DIM characterCode AS _UNSIGNED _BYTE
 
     formattedSection = __Ini_FormatSection(sectionName)
     IF __Ini_State.result THEN EXIT FUNCTION
@@ -171,7 +176,8 @@ FUNCTION Ini_ReadSetting (fileName AS STRING, sectionName AS STRING, keyName AS 
     requestedKey = _TRIM$(keyName)
     IF LEN(requestedKey) = 0 THEN __Ini_State.result = __INI_INVALID_KEY: EXIT FUNCTION
 
-    IF LEFT$(requestedKey, 1) = ";" OR LEFT$(requestedKey, 1) = "'" OR INSTR(requestedKey, "[") > 0 OR INSTR(requestedKey, "]") > 0 OR INSTR(requestedKey, "=") > 0 THEN
+    characterCode = ASC(requestedKey)
+    IF characterCode = _ASC_SEMICOLON _ORELSE characterCode = _ASC_APOSTROPHE _ORELSE INSTR(requestedKey, _CHR_LEFTSQUAREBRACKET) > 0 _ORELSE INSTR(requestedKey, _CHR_RIGHTSQUAREBRACKET) > 0 _ORELSE INSTR(requestedKey, _CHR_EQUAL) > 0 THEN
         __Ini_State.result = __INI_INVALID_KEY
         EXIT FUNCTION
     END IF
@@ -181,8 +187,9 @@ FUNCTION Ini_ReadSetting (fileName AS STRING, sectionName AS STRING, keyName AS 
     IF __Ini_State.position > 0 THEN
         'identify if this occurrence is actually a key and not part of a key name/value
         FOR index = __Ini_State.position - 1 TO 1 STEP -1
-            IF ASC(__Ini_State.sectionText, index) = 10 THEN EXIT FOR
-            IF ASC(__Ini_State.sectionText, index) <> 10 AND ASC(__Ini_State.sectionText, index) <> 32 THEN
+            characterCode = ASC(__Ini_State.sectionText, index)
+            IF characterCode = _ASC_LF THEN EXIT FOR
+            IF characterCode <> _ASC_SPACE THEN
                 'not a key
                 GOTO findKey
             END IF
@@ -190,15 +197,16 @@ FUNCTION Ini_ReadSetting (fileName AS STRING, sectionName AS STRING, keyName AS 
 
         'check if there's nothing but an equal sign ahead
         FOR index = __Ini_State.position + LEN(requestedKey) TO LEN(__Ini_State.sectionText)
-            IF ASC(__Ini_State.sectionText, index) = ASC("=") THEN EXIT FOR
-            IF ASC(__Ini_State.sectionText, index) <> ASC("=") AND ASC(__Ini_State.sectionText, index) <> 32 THEN
+            characterCode = ASC(__Ini_State.sectionText, index)
+            IF characterCode = _ASC_EQUAL THEN EXIT FOR
+            IF characterCode <> _ASC_SPACE THEN
                 'not the key
                 GOTO findKey
             END IF
         NEXT
 
         'so far so good; check if there is an assignment
-        equalsPosition = INSTR(__Ini_State.position, __Ini_State.sectionText, "=")
+        equalsPosition = INSTR(__Ini_State.position, __Ini_State.sectionText, _CHR_EQUAL)
         lineEndPosition = INSTR(__Ini_State.position, __Ini_State.sectionText, __Ini_State.lineEnding)
 
         IF lineEndPosition > 0 THEN
@@ -211,15 +219,15 @@ FUNCTION Ini_ReadSetting (fileName AS STRING, sectionName AS STRING, keyName AS 
         readValue = _TRIM$(MID$(__Ini_State.sectionText, equalsPosition + 1, lineEndPosition - equalsPosition - 1))
 
         IF LEN(readValue) > 0 THEN
-            IF LEFT$(readValue, 1) = _CHR_QUOTE THEN
+            IF ASC(readValue) = _ASC_QUOTE THEN
                 readValue = MID$(readValue, 2)
                 quotePosition = INSTR(readValue, _CHR_QUOTE)
                 IF quotePosition > 0 THEN
                     readValue = LEFT$(readValue, quotePosition - 1)
                 END IF
             ELSE
-                commentPosition = INSTR(readValue, "#")
-                IF commentPosition = 0 THEN commentPosition = INSTR(readValue, ";")
+                commentPosition = INSTR(readValue, _CHR_HASH)
+                IF commentPosition = 0 THEN commentPosition = INSTR(readValue, _CHR_SEMICOLON)
                 IF commentPosition > 0 THEN
                     readValue = _TRIM$(LEFT$(readValue, commentPosition - 1))
                 END IF
@@ -243,12 +251,13 @@ FUNCTION __Ini_GetCurrentSection () AS STRING
 
     DIM globalPosition AS _UNSIGNED LONG, index AS _UNSIGNED LONG
     DIM closingBracket AS _UNSIGNED LONG
+    DIM characterCode AS _UNSIGNED _BYTE
 
     globalPosition = INSTR(__Ini_State.fileText, __Ini_State.sectionText) + __Ini_State.position - 1
 
     findSection:
     FOR index = globalPosition - 1 TO 1 STEP -1
-        IF ASC(__Ini_State.fileText, index) = ASC("[") THEN
+        IF ASC(__Ini_State.fileText, index) = _ASC_LEFTSQUAREBRACKET THEN
             globalPosition = index: EXIT FOR
         END IF
     NEXT
@@ -257,14 +266,15 @@ FUNCTION __Ini_GetCurrentSection () AS STRING
 
     'identify if this occurrence is actually a section header and not something else
     FOR index = globalPosition - 1 TO 1 STEP -1
-        IF ASC(__Ini_State.fileText, index) = 10 THEN EXIT FOR
-        IF ASC(__Ini_State.fileText, index) <> 10 AND ASC(__Ini_State.fileText, index) <> 32 THEN
+        characterCode = ASC(__Ini_State.fileText, index)
+        IF characterCode = _ASC_LF THEN EXIT FOR
+        IF characterCode <> _ASC_SPACE THEN
             'not a section header
             GOTO findSection
         END IF
     NEXT
 
-    closingBracket = INSTR(globalPosition, __Ini_State.fileText, "]")
+    closingBracket = INSTR(globalPosition, __Ini_State.fileText, _CHR_RIGHTSQUAREBRACKET)
     IF closingBracket > 0 THEN
         __Ini_GetCurrentSection = MID$(__Ini_State.fileText, globalPosition, closingBracket - globalPosition + 1)
     END IF
@@ -279,6 +289,7 @@ SUB Ini_WriteSetting (fileName AS STRING, sectionName AS STRING, keyName AS STRI
     SHARED __Ini_State AS __Ini_FileState
 
     DIM currentValue AS STRING, formattedSection AS STRING, requestedKey AS STRING, formattedValue AS STRING
+    DIM firstCharacterIndex AS LONG
 
     __Ini_State.result = __INI_SUCCESS
 
@@ -312,7 +323,7 @@ SUB Ini_WriteSetting (fileName AS STRING, sectionName AS STRING, keyName AS STRI
             __Ini_State.updatedFileText = formattedSection + __Ini_State.lineEnding
         END IF
 
-        __Ini_State.updatedFileText = __Ini_State.updatedFileText + requestedKey + "=" + formattedValue
+        __Ini_State.updatedFileText = __Ini_State.updatedFileText + requestedKey + _CHR_EQUAL + formattedValue
 
         __Ini_State.result = __INI_SUCCESS
         __Ini_Commit
@@ -333,7 +344,7 @@ SUB Ini_WriteSetting (fileName AS STRING, sectionName AS STRING, keyName AS STRI
 
             'create new file contents
             __Ini_State.updatedFileText = LEFT$(__Ini_State.fileText, __Ini_State.position - 1)
-            __Ini_State.updatedFileText = __Ini_State.updatedFileText + requestedKey + "=" + formattedValue
+            __Ini_State.updatedFileText = __Ini_State.updatedFileText + requestedKey + _CHR_EQUAL + formattedValue
 
             IF nextLine > 0 THEN
                 __Ini_State.updatedFileText = __Ini_State.updatedFileText + MID$(__Ini_State.fileText, nextLine)
@@ -348,6 +359,7 @@ SUB Ini_WriteSetting (fileName AS STRING, sectionName AS STRING, keyName AS STRI
             DIM bracketPosition AS _UNSIGNED LONG
             DIM beginSection AS _UNSIGNED LONG, endSection AS _UNSIGNED LONG
             DIM index AS _UNSIGNED LONG
+            DIM characterCode AS _UNSIGNED _BYTE
 
             beginSection = 0
             endSection = 0
@@ -358,8 +370,9 @@ SUB Ini_WriteSetting (fileName AS STRING, sectionName AS STRING, keyName AS STRI
 
             'identify if this occurrence is actually the section header and not something else
             FOR index = beginSection - 1 TO 1 STEP -1
-                IF ASC(__Ini_State.fileText, index) = 10 THEN EXIT FOR
-                IF ASC(__Ini_State.fileText, index) <> 10 AND ASC(__Ini_State.fileText, index) <> 32 THEN
+                characterCode = ASC(__Ini_State.fileText, index)
+                IF characterCode = _ASC_LF THEN EXIT FOR
+                IF characterCode <> _ASC_SPACE THEN
                     'not the section header
                     GOTO findSection
                 END IF
@@ -367,10 +380,10 @@ SUB Ini_WriteSetting (fileName AS STRING, sectionName AS STRING, keyName AS STRI
 
             'we found it; time to identify where this section ends
             '(either another [section], a blank line or the end of the file
-            bracketPosition = INSTR(beginSection + 1, __Ini_State.fileText, "[")
+            bracketPosition = INSTR(beginSection + 1, __Ini_State.fileText, _CHR_LEFTSQUAREBRACKET)
             IF bracketPosition > 0 THEN
                 FOR index = bracketPosition - 1 TO 1 STEP -1
-                    IF ASC(__Ini_State.fileText, index) = 10 THEN endSection = index + 1 - LEN(__Ini_State.lineEnding): EXIT FOR
+                    IF ASC(__Ini_State.fileText, index) = _ASC_LF THEN endSection = index + 1 - LEN(__Ini_State.lineEnding): EXIT FOR
                     IF index <= beginSection THEN EXIT FOR
                 NEXT
             END IF
@@ -378,16 +391,16 @@ SUB Ini_WriteSetting (fileName AS STRING, sectionName AS STRING, keyName AS STRI
             IF endSection > 0 THEN
                 'add values to the end of the specified section$
                 __Ini_State.updatedFileText = LEFT$(__Ini_State.fileText, endSection - 1)
-                __Ini_State.updatedFileText = __Ini_State.updatedFileText + requestedKey + "=" + formattedValue + __Ini_State.lineEnding
+                __Ini_State.updatedFileText = __Ini_State.updatedFileText + requestedKey + _CHR_EQUAL + formattedValue + __Ini_State.lineEnding
                 IF MID$(__Ini_State.fileText, endSection, LEN(__Ini_State.lineEnding)) <> __Ini_State.lineEnding THEN __Ini_State.updatedFileText = __Ini_State.updatedFileText + __Ini_State.lineEnding
                 __Ini_State.updatedFileText = __Ini_State.updatedFileText + MID$(__Ini_State.fileText, endSection)
             ELSE
                 'add values to the end of the file
                 __Ini_State.updatedFileText = __Ini_State.fileText
                 IF RIGHT$(__Ini_State.updatedFileText, LEN(__Ini_State.lineEnding)) = __Ini_State.lineEnding THEN
-                    __Ini_State.updatedFileText = __Ini_State.updatedFileText + requestedKey + "=" + formattedValue
+                    __Ini_State.updatedFileText = __Ini_State.updatedFileText + requestedKey + _CHR_EQUAL + formattedValue
                 ELSE
-                    __Ini_State.updatedFileText = __Ini_State.updatedFileText + __Ini_State.lineEnding + requestedKey + "=" + formattedValue
+                    __Ini_State.updatedFileText = __Ini_State.updatedFileText + __Ini_State.lineEnding + requestedKey + _CHR_EQUAL + formattedValue
                 END IF
             END IF
 
@@ -399,11 +412,11 @@ SUB Ini_WriteSetting (fileName AS STRING, sectionName AS STRING, keyName AS STRI
             IF formattedSection = "[]" THEN GOTO writeAtTop
 
             IF RIGHT$(__Ini_State.updatedFileText, LEN(__Ini_State.lineEnding) * 2) = __Ini_State.lineEnding + __Ini_State.lineEnding THEN
-                __Ini_State.updatedFileText = __Ini_State.updatedFileText + formattedSection + __Ini_State.lineEnding + requestedKey + "=" + formattedValue + __Ini_State.lineEnding
+                __Ini_State.updatedFileText = __Ini_State.updatedFileText + formattedSection + __Ini_State.lineEnding + requestedKey + _CHR_EQUAL + formattedValue + __Ini_State.lineEnding
             ELSEIF RIGHT$(__Ini_State.updatedFileText, LEN(__Ini_State.lineEnding)) = __Ini_State.lineEnding THEN
-                __Ini_State.updatedFileText = __Ini_State.updatedFileText + __Ini_State.lineEnding + formattedSection + __Ini_State.lineEnding + requestedKey + "=" + formattedValue + __Ini_State.lineEnding
+                __Ini_State.updatedFileText = __Ini_State.updatedFileText + __Ini_State.lineEnding + formattedSection + __Ini_State.lineEnding + requestedKey + _CHR_EQUAL + formattedValue + __Ini_State.lineEnding
             ELSE
-                __Ini_State.updatedFileText = __Ini_State.updatedFileText + __Ini_State.lineEnding + __Ini_State.lineEnding + formattedSection + __Ini_State.lineEnding + requestedKey + "=" + formattedValue + __Ini_State.lineEnding
+                __Ini_State.updatedFileText = __Ini_State.updatedFileText + __Ini_State.lineEnding + __Ini_State.lineEnding + formattedSection + __Ini_State.lineEnding + requestedKey + _CHR_EQUAL + formattedValue + __Ini_State.lineEnding
             END IF
 
             __Ini_Commit
@@ -412,8 +425,11 @@ SUB Ini_WriteSetting (fileName AS STRING, sectionName AS STRING, keyName AS STRI
 
         'if not found, key$=value$ is written to the beginning of the file
         writeAtTop:
-        __Ini_State.updatedFileText = requestedKey + "=" + formattedValue + __Ini_State.lineEnding
-        IF LEFT$(LTRIM$(__Ini_State.fileText), 1) = "[" THEN __Ini_State.updatedFileText = __Ini_State.updatedFileText + __Ini_State.lineEnding
+        __Ini_State.updatedFileText = requestedKey + _CHR_EQUAL + formattedValue + __Ini_State.lineEnding
+        FOR firstCharacterIndex = 1 TO LEN(__Ini_State.fileText)
+            IF ASC(__Ini_State.fileText, firstCharacterIndex) <> _ASC_SPACE THEN EXIT FOR
+        NEXT
+        IF firstCharacterIndex <= LEN(__Ini_State.fileText) _ANDALSO ASC(__Ini_State.fileText, firstCharacterIndex) = _ASC_LEFTSQUAREBRACKET THEN __Ini_State.updatedFileText = __Ini_State.updatedFileText + __Ini_State.lineEnding
         __Ini_State.updatedFileText = __Ini_State.updatedFileText + __Ini_State.fileText
 
         __Ini_Commit
@@ -444,6 +460,6 @@ SUB __Ini_LoadFile (fileName AS STRING)
         __Ini_State.fileText = _READFILE$(requestedFileName)
 
         ' Preserve the line endings used by the existing file.
-        IF INSTR(__Ini_State.fileText, _CHR_CR) THEN __Ini_State.lineEnding = _STR_CRLF ELSE __Ini_State.lineEnding = _CHR_LF
+        IF INSTR(__Ini_State.fileText, _CHR_CR) THEN __Ini_State.lineEnding = _STR_CRLF ELSE __Ini_State.lineEnding = _STR_LF
     END IF
 END SUB

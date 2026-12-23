@@ -21,8 +21,8 @@ $VERSIONINFO:Comments='https://github.com/a740g'
 $VERSIONINFO:InternalName='SpaceShooter2k'
 $VERSIONINFO:OriginalFilename='SpaceShooter2k.exe'
 $VERSIONINFO:FileDescription='Space Shooter 2000 executable'
-$VERSIONINFO:FILEVERSION#=2,3,0,0
-$VERSIONINFO:PRODUCTVERSION#=2,3,0,0
+$VERSIONINFO:FILEVERSION#=2,3,1,0
+$VERSIONINFO:PRODUCTVERSION#=2,3,1,0
 $EXEICON:'./SpaceShooter2k.ico'
 
 $RESIZE:SMOOTH

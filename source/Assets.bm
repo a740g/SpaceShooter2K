@@ -20,7 +20,7 @@ SUB Assets_Load ()
     DIM splashImage AS LONG ' dim a direct draw surface
 
     splashImage = Graphics_LoadImage("./dat/gfx/splash.gif", _FALSE, _STR_EMPTY, -1) 'create the splash screen surface
-    _ASSERT splashImage < -1
+    _ASSERT splashImage < _INVALID_IMAGE
 
     _PUTIMAGE , splashImage ' blit the splash screen to the back buffer
     Graphics_DrawText _OS$, 0, _HEIGHT - _UFONTHEIGHT, White ' overlay the OS string on the bottom left side
@@ -31,60 +31,60 @@ SUB Assets_Load ()
     Audio_PlayMusic "./dat/sfx/mus/title.mid" ' Start playing the title song
 
     Assets_Images.title = Graphics_LoadImage("./dat/gfx/title.gif", _TRUE, "ADAPTIVE", -1) ' Load the title screen bitmap in 8bpp mode for palette tricks
-    _ASSERT Assets_Images.title < -1
+    _ASSERT Assets_Images.title < _INVALID_IMAGE
     ' Due to the way the internal QB64-PE 256 color conversion works, the first pixel color is stored at index 0
     ' How do I know this? Well, I wrote it! :)
     _CLEARCOLOR 0, Assets_Images.title
 
     Assets_Images.ship = Graphics_LoadImage("./dat/gfx/ship.gif", _FALSE, _STR_EMPTY, ASSETS_TRANSPARENT_COLOR) 'Load the ship bitmap and make it into a direct draw surface
-    _ASSERT Assets_Images.ship < -1
+    _ASSERT Assets_Images.ship < _INVALID_IMAGE
 
     Assets_Images.shipTransform1 = Graphics_LoadImage("./dat/gfx/shiptransform.gif", _FALSE, _STR_EMPTY, ASSETS_TRANSPARENT_COLOR)
-    _ASSERT Assets_Images.shipTransform1 < -1
+    _ASSERT Assets_Images.shipTransform1 < _INVALID_IMAGE
     _ASSERT _WIDTH(Assets_Images.shipTransform1) = _WIDTH(Assets_Images.ship) * 2 _ANDALSO _HEIGHT(Assets_Images.shipTransform1) = _HEIGHT(Assets_Images.ship)
 
     Assets_Images.shipTransform2 = Graphics_LoadImage("./dat/gfx/shiptransform2.gif", _FALSE, _STR_EMPTY, ASSETS_TRANSPARENT_COLOR)
-    _ASSERT Assets_Images.shipTransform2 < -1
+    _ASSERT Assets_Images.shipTransform2 < _INVALID_IMAGE
     _ASSERT _WIDTH(Assets_Images.shipTransform2) = _WIDTH(Assets_Images.ship) * 2 _ANDALSO _HEIGHT(Assets_Images.shipTransform2) = _HEIGHT(Assets_Images.ship)
 
     Assets_Images.powerUp = Graphics_LoadImage("./dat/gfx/powerups.gif", _FALSE, _STR_EMPTY, ASSETS_TRANSPARENT_COLOR) 'Load the shield indicator bitmap and put in a direct draw surface
-    _ASSERT Assets_Images.powerUp < -1
+    _ASSERT Assets_Images.powerUp < _INVALID_IMAGE
 
     Assets_Images.explosions(0) = Graphics_LoadImage("./dat/gfx/explosion.gif", _FALSE, _STR_EMPTY, ASSETS_TRANSPARENT_COLOR) 'Load the first explosion bitmap
-    _ASSERT Assets_Images.explosions(0) < -1
+    _ASSERT Assets_Images.explosions(0) < _INVALID_IMAGE
 
     Assets_Images.explosions(1) = Graphics_LoadImage("./dat/gfx/explosion2.gif", _FALSE, _STR_EMPTY, ASSETS_TRANSPARENT_COLOR) 'Load the second explosion bitmap
-    _ASSERT Assets_Images.explosions(1) < -1
+    _ASSERT Assets_Images.explosions(1) < _INVALID_IMAGE
 
     Assets_Images.invulnerability = Graphics_LoadImage("./dat/gfx/invulnerable.gif", _FALSE, _STR_EMPTY, ASSETS_TRANSPARENT_COLOR) 'Load the invulnerable bitmap
-    _ASSERT Assets_Images.invulnerability < -1
+    _ASSERT Assets_Images.invulnerability < _INVALID_IMAGE
 
     Assets_Images.hit = Graphics_LoadImage("./dat/gfx/hit.gif", _FALSE, _STR_EMPTY, ASSETS_TRANSPARENT_COLOR)
-    _ASSERT Assets_Images.hit < -1
+    _ASSERT Assets_Images.hit < _INVALID_IMAGE
 
     Assets_Images.laser1 = Graphics_LoadImage("./dat/gfx/laser.gif", _FALSE, _STR_EMPTY, ASSETS_TRANSPARENT_COLOR)
-    _ASSERT Assets_Images.laser1 < -1
+    _ASSERT Assets_Images.laser1 < _INVALID_IMAGE
 
     Assets_Images.laser2Right = Graphics_LoadImage("./dat/gfx/laser2.gif", _FALSE, _STR_EMPTY, ASSETS_TRANSPARENT_COLOR)
-    _ASSERT Assets_Images.laser2Right < -1
+    _ASSERT Assets_Images.laser2Right < _INVALID_IMAGE
 
     Assets_Images.laser2Left = Graphics_LoadImage("./dat/gfx/laser2.gif", _FALSE, _STR_EMPTY, ASSETS_TRANSPARENT_COLOR)
-    _ASSERT Assets_Images.laser2Left < -1
+    _ASSERT Assets_Images.laser2Left < _INVALID_IMAGE
 
     Assets_Images.laser3 = Graphics_LoadImage("./dat/gfx/laser3.gif", _FALSE, _STR_EMPTY, ASSETS_TRANSPARENT_COLOR)
-    _ASSERT Assets_Images.laser3 < -1
+    _ASSERT Assets_Images.laser3 < _INVALID_IMAGE
 
     Assets_Images.enemyFire = Graphics_LoadImage("./dat/gfx/enemyfire1.gif", _FALSE, _STR_EMPTY, ASSETS_TRANSPARENT_COLOR)
-    _ASSERT Assets_Images.enemyFire < -1
+    _ASSERT Assets_Images.enemyFire < _INVALID_IMAGE
 
     Assets_Images.guidedMissile = Graphics_LoadImage("./dat/gfx/guidedmissile.gif", _FALSE, _STR_EMPTY, ASSETS_TRANSPARENT_COLOR)
-    _ASSERT Assets_Images.guidedMissile < -1
+    _ASSERT Assets_Images.guidedMissile < _INVALID_IMAGE
 
     Assets_Images.bomb = Graphics_LoadImage("./dat/gfx/displaybomb.gif", _FALSE, _STR_EMPTY, ASSETS_TRANSPARENT_COLOR)
-    _ASSERT Assets_Images.bomb < -1
+    _ASSERT Assets_Images.bomb < _INVALID_IMAGE
 
     Assets_Images.obstacles(WORLD_DESTROYED_OBSTACLE_INDEX) = Graphics_LoadImage("./dat/gfx/deadplate.gif", _FALSE, _STR_EMPTY, -1)
-    _ASSERT Assets_Images.obstacles(WORLD_DESTROYED_OBSTACLE_INDEX) < -1
+    _ASSERT Assets_Images.obstacles(WORLD_DESTROYED_OBSTACLE_INDEX) < _INVALID_IMAGE
 
     SLEEP 1
 END SUB
@@ -126,6 +126,6 @@ END SUB
 ''' @brief Frees a valid image and clears its handle.
 ''' @param imageHandle Image handle to release. The caller's handle is set to zero.
 SUB __Assets_FreeImage (imageHandle AS LONG)
-    IF imageHandle < -1 THEN _FREEIMAGE imageHandle
+    IF imageHandle < _INVALID_IMAGE THEN _FREEIMAGE imageHandle
     imageHandle = 0
 END SUB

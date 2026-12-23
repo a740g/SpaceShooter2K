@@ -27,7 +27,7 @@ CONST __LEVEL_SLOTS_PER_SECTION& = 126&
 CONST __LEVEL_CAPTION_LENGTH& = 30&
 CONST __LEVEL_MAP_SIZE& = __LEVEL_CAPTION_LENGTH + 2& * __LEVEL_SECTION_COUNT * __LEVEL_SLOTS_PER_SECTION
 CONST __LEVEL_MAP_THUMBNAIL_SIZE& = 60&
-CONST __LEVEL_EMPTY_SLOT~%% = 255~%%
+CONST __LEVEL_EMPTY_SLOT~%% = _UBYTE_MAX
 CONST __LEVEL_SLOT_SPACING& = 5&
 CONST __LEVEL_EMPTY_SECTION_LIMIT& = 40&
 
@@ -86,9 +86,9 @@ SUB __Level_LoadMapImages ()
     FOR index = 0 TO LEVEL_START_SECTION 'loop through the entire SectionInfo array for the level
         FOR slotIndex = 0 TO __LEVEL_SLOTS_PER_SECTION - 1 'there are 126 slots in each section, loop through all of those
             IF __Level_State.enemySlots(index, slotIndex) < __LEVEL_EMPTY_SLOT THEN 'A nonempty slot contains a template index.
-                IF Assets_Images.enemies(__Level_State.enemySlots(index, slotIndex)) > -2 THEN ' if this object hasn't been loaded then (QB64 valid image handles are < -1)
+                IF Assets_Images.enemies(__Level_State.enemySlots(index, slotIndex)) >= _INVALID_IMAGE THEN ' Load an enemy image once.
                     Assets_Images.enemies(__Level_State.enemySlots(index, slotIndex)) = Graphics_LoadImage("./dat/gfx/" + World_State.enemyTemplates(__Level_State.enemySlots(index, slotIndex)).fileName, _FALSE, _STR_EMPTY, ASSETS_TRANSPARENT_COLOR) 'create this object
-                    _ASSERT Assets_Images.enemies(__Level_State.enemySlots(index, slotIndex)) < -1
+                    _ASSERT Assets_Images.enemies(__Level_State.enemySlots(index, slotIndex)) < _INVALID_IMAGE
                 END IF
             END IF
         NEXT
@@ -97,9 +97,9 @@ SUB __Level_LoadMapImages ()
     FOR index = 0 TO LEVEL_START_SECTION
         FOR slotIndex = 0 TO __LEVEL_SLOTS_PER_SECTION - 1
             IF __Level_State.obstacleSlots(index, slotIndex) < __LEVEL_EMPTY_SLOT THEN
-                IF Assets_Images.obstacles(__Level_State.obstacleSlots(index, slotIndex)) > -2 THEN
+                IF Assets_Images.obstacles(__Level_State.obstacleSlots(index, slotIndex)) >= _INVALID_IMAGE THEN
                     Assets_Images.obstacles(__Level_State.obstacleSlots(index, slotIndex)) = Graphics_LoadImage("./dat/gfx/" + World_State.obstacleTemplates(__Level_State.obstacleSlots(index, slotIndex)).fileName, _FALSE, _STR_EMPTY, ASSETS_TRANSPARENT_COLOR)
-                    _ASSERT Assets_Images.obstacles(__Level_State.obstacleSlots(index, slotIndex)) < -1
+                    _ASSERT Assets_Images.obstacles(__Level_State.obstacleSlots(index, slotIndex)) < _INVALID_IMAGE
                 END IF
             END IF
         NEXT
@@ -175,25 +175,25 @@ SUB Level_Load (levelNumber AS LONG)
     CLS 'fill the backbuffer with black
     Audio_PlayMusic "./dat/sfx/mus/inbtween.mid" 'play the midi that goes inbetween the title screen and the levels
 
-    IF Assets_Images.backgrounds(Level_Progress.currentLevel - 1) < -1 THEN
+    IF Assets_Images.backgrounds(Level_Progress.currentLevel - 1) < _INVALID_IMAGE THEN
         _FREEIMAGE Assets_Images.backgrounds(Level_Progress.currentLevel - 1) 'set the current background object to nothing
         Assets_Images.backgrounds(Level_Progress.currentLevel - 1) = 0
     END IF
 
     FOR index = 0 TO UBOUND(Assets_Images.backgrounds) 'loop through all the background objects
         Assets_Images.backgrounds(index) = Graphics_LoadImage("./dat/gfx/" + World_State.background.templates(index).fileName, _FALSE, _STR_EMPTY, -1) 'Load one of the background bitmaps
-        _ASSERT Assets_Images.backgrounds(index) < -1
+        _ASSERT Assets_Images.backgrounds(index) < _INVALID_IMAGE
     NEXT
 
     FOR index = 0 TO UBOUND(Assets_Images.enemies) 'Loop through all the enemy surfaces
-        IF Assets_Images.enemies(index) < -1 THEN
+        IF Assets_Images.enemies(index) < _INVALID_IMAGE THEN
             _FREEIMAGE Assets_Images.enemies(index) 'release them if they exist
             Assets_Images.enemies(index) = 0
         END IF
     NEXT
 
     FOR index = 0 TO WORLD_FIRST_STATIC_OBSTACLE_INDEX - 1 ' Free the level-specific obstacle images.
-        IF Assets_Images.obstacles(index) < -1 THEN
+        IF Assets_Images.obstacles(index) < _INVALID_IMAGE THEN
             _FREEIMAGE Assets_Images.obstacles(index) 'release those also
             Assets_Images.obstacles(index) = 0
         END IF
@@ -207,12 +207,10 @@ SUB Level_Load (levelNumber AS LONG)
         PSET (Math_GetRandomBetween(0, GRAPHICS_SCREEN_WIDTH - 1), Math_GetRandomBetween(0, GRAPHICS_SCREEN_HEIGHT - 1)), _RGB32(Math_GetRandomBetween(WORLD_STAR_MIN_CHANNEL, WORLD_STAR_MAX_CHANNEL), Math_GetRandomBetween(WORLD_STAR_MIN_CHANNEL, WORLD_STAR_MAX_CHANNEL), Math_GetRandomBetween(WORLD_STAR_MIN_CHANNEL, WORLD_STAR_MAX_CHANNEL))
     NEXT
 
-    index = 1 'set the count variable to 1
-    DO WHILE index < LEN(loadingCaption) 'loop until we reach the end of the string
-        IF MID$(loadingCaption, index, 1) = CHR$(0) THEN MID$(loadingCaption, index, 1) = " "
-        'set any null characters in the string to spaces
-        index = index + 1 'increment the count
-    LOOP
+    ' Replace NUL padding throughout the fixed-length caption with spaces.
+    FOR index = 1 TO LEN(loadingCaption)
+        IF ASC(loadingCaption, index) = _ASC_NUL THEN ASC(loadingCaption, index) = _ASC_SPACE
+    NEXT
 
     __Level_ShowMapLocation _FALSE 'call the sub that shows the location of the player in the enemies galaxy
     DIM levelCaption AS STRING: levelCaption = _TRIM$(loadingCaption)
@@ -294,14 +292,14 @@ SUB Level_Load (levelNumber AS LONG)
     Effects_ClearExplosions
 
     FOR index = 0 TO UBOUND(Assets_Images.backgrounds) 'loop through all the backgrounds and
-        IF Assets_Images.backgrounds(index) < -1 THEN
+        IF Assets_Images.backgrounds(index) < _INVALID_IMAGE THEN
             _FREEIMAGE Assets_Images.backgrounds(index) 'set all the backgrounds displayed in the level display screen to nothing to free up some memory
             Assets_Images.backgrounds(index) = 0
         END IF
     NEXT
 
     Assets_Images.backgrounds(Level_Progress.currentLevel - 1) = Graphics_LoadImage("./dat/gfx/" + World_State.background.templates(Level_Progress.currentLevel - 1).fileName, _FALSE, _STR_EMPTY, -1) 'Now we load only the necessary background object
-    _ASSERT Assets_Images.backgrounds(Level_Progress.currentLevel - 1) < -1
+    _ASSERT Assets_Images.backgrounds(Level_Progress.currentLevel - 1) < _INVALID_IMAGE
 
     'Reset the ships' position and velocity
     Player_State.x = PLAYER_SPAWN_X 'Set X coordinates for ship

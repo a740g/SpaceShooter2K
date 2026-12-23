@@ -74,6 +74,8 @@ Keep these naming rules in place as the compiler fixes the issues. Check unfamil
 
 `CONST` does not provide an `AS <type>` declaration form. Put the appropriate type suffix on every numeric constant definition. When a constant is defined as a numeric literal, put the matching suffix on the literal as well. For derived constants, choose operand types with sufficient range for intermediate calculations. Omit the `$` suffix on string constants because their type is unambiguous. Refer to all constants by their uppercase names without a suffix in ordinary expressions.
 
+Prefer the compiler's predefined constants whenever they express the intended value, including `_ASC_NUL`, `_CHR_QUOTE`, `_INVALID_IMAGE`, `_SNDOPEN_FAILED`, `_SECS_IN_MIN` and `_UBYTE_MAX`. Use namespaced constants for game-specific values and define them from compiler constants when appropriate. [QB64-PE predefined constants](https://qb64phoenix.com/qb64wiki/index.php/Constants).
+
 | Type | Suffix |
 | --- | --- |
 | `STRING` | Omit |
@@ -102,6 +104,28 @@ CONST __LEVEL_MAP_SIZE& = __LEVEL_CAPTION_LENGTH + 2& * __LEVEL_SECTION_COUNT * 
 ```
 
 The constant type should agree with its callers and storage. For example, the starting lives constant matches the player's `_UNSIGNED _BYTE` field, while the maximum velocity matches the player's `SINGLE` velocity fields.
+
+### Byte-wise string operations
+
+- Read individual string bytes using `ASC(text, byteIndex)` and overwrite them using the `ASC(text, byteIndex) = characterCode` statement. These operations avoid constructing temporary one-byte strings. Use `ASC(text)` to read the first byte of a nonempty string. Keep `MID$`, `LEFT$` and `RIGHT$` for substring operations.
+- Ensure byte indices are within `1 TO LEN(text)` before reading or writing. Use `_ANDALSO` or `_ORELSE` for short-circuiting bounds and empty-string checks where needed. Read each byte once when a loop performs several tests on it.
+- Use compiler-provided `_ASC_*` constants for fixed character codes and `_CHR_*` constants for their one-byte string counterparts. When a required character has no predefined constant, declare a namespaced `CONST` using `ASC` or `CHR$` so the compiler evaluates the conversion at compile time. Use runtime conversions for values that vary during execution.
+
+```qb64
+CONST __INPUT_KEY_FRAME_RATE_UPPER& = ASC("F")
+CONST __MENU_NAME_CURSOR = CHR$(179)
+
+''' @brief Replaces a NUL byte in a caption with a space.
+''' @param caption Caption to update.
+''' @param byteIndex One-based byte position to test.
+SUB Example_ReplaceNulByte (caption AS STRING, byteIndex AS LONG)
+    IF byteIndex >= 1 _ANDALSO byteIndex <= LEN(caption) THEN
+        IF ASC(caption, byteIndex) = _ASC_NUL THEN ASC(caption, byteIndex) = _ASC_SPACE
+    END IF
+END SUB
+```
+
+See the [ASC reader](https://qb64phoenix.com/qb64wiki/index.php/ASC_(function)) and [ASC assignment](https://qb64phoenix.com/qb64wiki/index.php/ASC) references.
 
 ## State and variable scope
 

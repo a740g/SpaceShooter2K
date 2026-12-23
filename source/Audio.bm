@@ -21,46 +21,46 @@ SUB Audio_Initialize ()
 
     ' Load the sound effects.
     Audio_Sounds.powerUp = _SNDOPEN("./dat/sfx/snd/powerup.wav")
-    _ASSERT Audio_Sounds.powerUp > 0
+    _ASSERT Audio_Sounds.powerUp > _SNDOPEN_FAILED
 
     Audio_Sounds.energize = _SNDOPEN("./dat/sfx/snd/energize.wav")
-    _ASSERT Audio_Sounds.energize > 0
+    _ASSERT Audio_Sounds.energize > _SNDOPEN_FAILED
 
     Audio_Sounds.alarm = _SNDOPEN("./dat/sfx/snd/alarm.wav")
-    _ASSERT Audio_Sounds.alarm > 0
+    _ASSERT Audio_Sounds.alarm > _SNDOPEN_FAILED
 
     Audio_Sounds.laser1 = _SNDOPEN("./dat/sfx/snd/laser.wav")
-    _ASSERT Audio_Sounds.laser1 > 0
+    _ASSERT Audio_Sounds.laser1 > _SNDOPEN_FAILED
 
     Audio_Sounds.explosion = _SNDOPEN("./dat/sfx/snd/explosion.wav")
-    _ASSERT Audio_Sounds.explosion > 0
+    _ASSERT Audio_Sounds.explosion > _SNDOPEN_FAILED
 
     Audio_Sounds.missile = _SNDOPEN("./dat/sfx/snd/missile.wav")
-    _ASSERT Audio_Sounds.missile > 0
+    _ASSERT Audio_Sounds.missile > _SNDOPEN_FAILED
 
     Audio_Sounds.noHit = _SNDOPEN("./dat/sfx/snd/nohit.wav")
-    _ASSERT Audio_Sounds.noHit > 0
+    _ASSERT Audio_Sounds.noHit > _SNDOPEN_FAILED
 
     Audio_Sounds.enemyFire = _SNDOPEN("./dat/sfx/snd/enemyfire.wav")
-    _ASSERT Audio_Sounds.enemyFire > 0
+    _ASSERT Audio_Sounds.enemyFire > _SNDOPEN_FAILED
 
     Audio_Sounds.laser2 = _SNDOPEN("./dat/sfx/snd/laser2.wav")
-    _ASSERT Audio_Sounds.laser2 > 0
+    _ASSERT Audio_Sounds.laser2 > _SNDOPEN_FAILED
 
     Audio_Sounds.pulseCannon = _SNDOPEN("./dat/sfx/snd/pulse.wav")
-    _ASSERT Audio_Sounds.pulseCannon > 0
+    _ASSERT Audio_Sounds.pulseCannon > _SNDOPEN_FAILED
 
     Audio_Sounds.playerDies = _SNDOPEN("./dat/sfx/snd/playerdies.wav")
-    _ASSERT Audio_Sounds.playerDies > 0
+    _ASSERT Audio_Sounds.playerDies > _SNDOPEN_FAILED
 
     Audio_Sounds.invulnerability = _SNDOPEN("./dat/sfx/snd/invulnerability.wav")
-    _ASSERT Audio_Sounds.invulnerability > 0
+    _ASSERT Audio_Sounds.invulnerability > _SNDOPEN_FAILED
 
     Audio_Sounds.invulnerabilityEnd = _SNDOPEN("./dat/sfx/snd/invpowerdown.wav")
-    _ASSERT Audio_Sounds.invulnerabilityEnd > 0
+    _ASSERT Audio_Sounds.invulnerabilityEnd > _SNDOPEN_FAILED
 
     Audio_Sounds.extraLife = _SNDOPEN("./dat/sfx/snd/extralife.wav")
-    _ASSERT Audio_Sounds.extraLife > 0
+    _ASSERT Audio_Sounds.extraLife > _SNDOPEN_FAILED
 END SUB
 
 ''' @brief Replaces the current MIDI track with looping playback when music is enabled.
@@ -71,19 +71,19 @@ SUB Audio_PlayMusic (fileName AS STRING)
 
     IF Config_Profile.midiEnabled THEN
         ' Unload if there is anything previously loaded
-        IF __Audio_MusicHandle > 0 THEN
+        IF __Audio_MusicHandle > _SNDOPEN_FAILED THEN
             _SNDSTOP __Audio_MusicHandle
             _SNDCLOSE __Audio_MusicHandle
-            __Audio_MusicHandle = 0
+            __Audio_MusicHandle = _SNDOPEN_FAILED
         END IF
 
         ' Check if the file exists
         IF _FILEEXISTS(fileName) THEN
             __Audio_MusicHandle = _SNDOPEN(fileName)
-            _ASSERT __Audio_MusicHandle > 0
+            _ASSERT __Audio_MusicHandle > _SNDOPEN_FAILED
 
             ' Loop the MIDI file
-            IF __Audio_MusicHandle > 0 THEN
+            IF __Audio_MusicHandle > _SNDOPEN_FAILED THEN
                 _SNDLOOP __Audio_MusicHandle
             END IF
         END IF
@@ -129,5 +129,5 @@ END SUB
 ''' @param soundHandle Sound handle to close. The caller's handle is set to zero.
 SUB __Audio_CloseSound (soundHandle AS LONG)
     _SNDCLOSE soundHandle
-    soundHandle = 0
+    soundHandle = _SNDOPEN_FAILED
 END SUB

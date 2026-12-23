@@ -31,6 +31,7 @@ Compile after each migration stage before proceeding. Use the QB64-PE wiki MCP a
 - Gameplay improvements passed regression checks for fractional explosion centers, destroyed-obstacle replacement, level-map outlines and all eight map files, sustained laser fire and the last pool slot, high-score persistence, HUD capacities and shield fill, exact fade endpoints and blend-state restoration, ship forms, invulnerability timing, collision and bomb frames. The optimized Windows build, all 33 individual formatter checks, and the namespace, dependency and procedure-level scope audit also passed.
 - Native input verification detected one connected controller, checked the analog dead zone and exercised mouse motion, held fire and button-press events through the runtime. Existing version-two configurations and the new mouse preference passed reload checks. Physical controller playtesting remains outstanding.
 - The collectible protection update passed the optimized QB64-PE 4.8.1 build, all 33 individual formatter checks and 98 regression checks in a hidden probe with a test-only input-focus fixture. These covered every hostile-hit and protection combination, restoration and upgrade boundaries, additive stacking beyond double-precision integer range, exact expiration, independent pause/resume timing, automatic bombs and bomb-frame collisions, protection audio and HUD rendering, new-game initialization, level transitions, life loss, confirmed quit, game over and victory.
+- The byte-access and predefined-constant update passed 313 hidden regression checks covering character codes and assignments, title and exit shortcuts, all eight map files, level loading, resource handles, countdown formatting and HUD colors. Eight before-and-after INI fixture files matched byte for byte, including CRLF and LF settings and configuration save/reload.
 
 ## Existing gameplay improvements
 
@@ -66,3 +67,4 @@ Compile after each migration stage before proceeding. Use the QB64-PE wiki MCP a
 - [ ] Audit level transition cleanup of active hostile entities and obstacle projectile flags.
 - [ ] Reset the extra-life score threshold and notification state when a new run starts.
 - [ ] Review frame presentation after respawning so the resumed gameplay HUD appears on a fully rendered scene.
+- [ ] Correct INI insertion of a new key into a non-final section. In both CRLF and LF fixtures, the existing writer concatenates the new key to the preceding value and the new key cannot be read back.

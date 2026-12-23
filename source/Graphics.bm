@@ -46,7 +46,7 @@ END SUB
 ''' @param isIndexed _TRUE for indexed color or _FALSE for 32-bit color.
 ''' @param options Additional QB64-PE image loading requirements.
 ''' @param transparentColor Transparency color key, or a negative value to leave transparency unchanged.
-''' @return A valid image handle below -1 on success, or _INVALID_IMAGE on failure.
+''' @return A valid image handle below _INVALID_IMAGE on success, or _INVALID_IMAGE on failure.
 FUNCTION Graphics_LoadImage (fileName AS STRING, isIndexed AS _BYTE, options AS STRING, transparentColor AS _INTEGER64) AS LONG
     DIM imageHandle AS LONG
 
@@ -56,7 +56,7 @@ FUNCTION Graphics_LoadImage (fileName AS STRING, isIndexed AS _BYTE, options AS 
         imageHandle = _LOADIMAGE(fileName, 32, options)
     END IF
 
-    IF imageHandle < -1 _ANDALSO transparentColor >= 0 THEN _CLEARCOLOR transparentColor, imageHandle
+    IF imageHandle < _INVALID_IMAGE _ANDALSO transparentColor >= 0 THEN _CLEARCOLOR transparentColor, imageHandle
 
     Graphics_LoadImage = imageHandle
 END FUNCTION

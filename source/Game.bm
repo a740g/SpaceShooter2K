@@ -39,9 +39,6 @@ CONST __GAME_HUD_BOMB_FRAME_INTERVAL& = 2&
 CONST __GAME_HUD_DIAGNOSTIC_Y& = 32&
 CONST __GAME_PROTECTION_SLOT_WIDTH& = 144&
 CONST __GAME_PROTECTION_BOTTOM_MARGIN& = 3&
-CONST __GAME_SECONDS_PER_MINUTE&& = 60&&
-CONST __GAME_SECONDS_PER_HOUR&& = 60&& * __GAME_SECONDS_PER_MINUTE
-CONST __GAME_SECONDS_PER_DAY&& = 24&& * __GAME_SECONDS_PER_HOUR
 
 TYPE __Game_StateData
     isFrameRateUncapped AS _BYTE
@@ -184,9 +181,9 @@ SUB Game_UpdateBombFrame (screenMaxX AS LONG, screenMaxY AS LONG, opacity AS LON
     __Game_DrawHud
 
     IF whiteFlash THEN
-        LINE (0, 0)-(screenMaxX, screenMaxY), _RGBA(255, 255, 255, opacity), BF
+        LINE (0, 0)-(screenMaxX, screenMaxY), _RGBA(_UBYTE_MAX, _UBYTE_MAX, _UBYTE_MAX, opacity), BF
     ELSE
-        LINE (0, 0)-(screenMaxX, screenMaxY), _RGBA(255, 0, 0, opacity), BF
+        LINE (0, 0)-(screenMaxX, screenMaxY), _RGBA(_UBYTE_MAX, 0, 0, opacity), BF
     END IF
 
     __Game_PresentFrame
@@ -248,7 +245,7 @@ SUB __Game_DrawHud ()
     LINE (__GAME_HUD_SHIELD_X, __GAME_HUD_TOP)-(shieldRight, shieldBottom), Black, BF
     LINE (__GAME_HUD_SHIELD_X, __GAME_HUD_TOP)-(shieldRight, shieldBottom), shieldOutline, B
     IF fillWidth > 0 THEN
-        LINE (__GAME_HUD_SHIELD_X + 1, __GAME_HUD_TOP + 1)-(__GAME_HUD_SHIELD_X + fillWidth, shieldBottom - 1), _RGB32(255 - 255 * shieldValue / PLAYER_MAX_SHIELDS, 0, 255 * shieldValue / PLAYER_MAX_SHIELDS), BF
+        LINE (__GAME_HUD_SHIELD_X + 1, __GAME_HUD_TOP + 1)-(__GAME_HUD_SHIELD_X + fillWidth, shieldBottom - 1), _RGB32(_UBYTE_MAX - _UBYTE_MAX * shieldValue / PLAYER_MAX_SHIELDS, 0, _UBYTE_MAX * shieldValue / PLAYER_MAX_SHIELDS), BF
     END IF
 
     IF Player_State.bombCount > 0 THEN
@@ -282,14 +279,14 @@ FUNCTION __Game_FormatProtectionTime (remainingTime AS _INTEGER64) AS STRING
     remainingSeconds = remainingTime \ TIME_MILLISECONDS_PER_SECOND
     IF remainingTime MOD TIME_MILLISECONDS_PER_SECOND <> 0 THEN remainingSeconds = remainingSeconds + 1
 
-    IF remainingSeconds < __GAME_SECONDS_PER_MINUTE THEN
+    IF remainingSeconds < _SECS_IN_MIN THEN
         __Game_FormatProtectionTime = _TOSTR$(remainingSeconds) + "s"
-    ELSEIF remainingSeconds < __GAME_SECONDS_PER_HOUR THEN
-        __Game_FormatProtectionTime = _TOSTR$(remainingSeconds \ __GAME_SECONDS_PER_MINUTE) + "m " + _TOSTR$(remainingSeconds MOD __GAME_SECONDS_PER_MINUTE) + "s"
-    ELSEIF remainingSeconds < __GAME_SECONDS_PER_DAY THEN
-        __Game_FormatProtectionTime = _TOSTR$(remainingSeconds \ __GAME_SECONDS_PER_HOUR) + "h " + _TOSTR$((remainingSeconds MOD __GAME_SECONDS_PER_HOUR) \ __GAME_SECONDS_PER_MINUTE) + "m"
+    ELSEIF remainingSeconds < _SECS_IN_HOUR THEN
+        __Game_FormatProtectionTime = _TOSTR$(remainingSeconds \ _SECS_IN_MIN) + "m " + _TOSTR$(remainingSeconds MOD _SECS_IN_MIN) + "s"
+    ELSEIF remainingSeconds < _SECS_IN_DAY THEN
+        __Game_FormatProtectionTime = _TOSTR$(remainingSeconds \ _SECS_IN_HOUR) + "h " + _TOSTR$((remainingSeconds MOD _SECS_IN_HOUR) \ _SECS_IN_MIN) + "m"
     ELSE
-        __Game_FormatProtectionTime = _TOSTR$(remainingSeconds \ __GAME_SECONDS_PER_DAY) + "d"
+        __Game_FormatProtectionTime = _TOSTR$(remainingSeconds \ _SECS_IN_DAY) + "d"
     END IF
 END FUNCTION
 
