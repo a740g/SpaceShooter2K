@@ -20,6 +20,7 @@ The original [Visual Basic 6](https://winworldpc.com/product/microsoft-visual-ba
 - Supports fullscreen toggle with `Alt + Enter`.
 - Supports keyboard, native game controller, and optional relative mouse controls.
 - Uses the original transformation sprite sheets for the ship's upper weapon-upgrade tiers.
+- Rewards extra shield and weapon pickups at maximum strength with temporary, stackable protection.
 
 ## USAGE
 
@@ -52,6 +53,17 @@ Enable controller input with `J` and mouse input with `C` on the title screen. T
 | Exit or end a run | Esc | Back | Esc on the keyboard |
 
 Unmapped joysticks use the first two axes and buttons 1–4 for fire, bomb, pause and exit. The mouse is captured during active gameplay and released during menus, pauses and focus changes. Type high-score names using the keyboard. Use `M` to toggle music, `F` to toggle the frame-rate display and `X` to toggle the frame-rate limit on the title screen.
+
+## COLLECTIBLES
+
+| Pickup | Effect |
+| --- | --- |
+| I | Grants 15 seconds of invulnerability to shield damage and weapon downgrades. |
+| B | Adds a bomb to the four-bomb inventory. An extra bomb detonates automatically. |
+| S | Restores 20 shield points up to 100%. At full shields, grants 15 seconds of shield-damage protection. |
+| W | Adds one weapon upgrade. At maximum weapon level, grants 15 seconds of protection against weapon downgrades. |
+
+Additional qualifying pickups extend their own protection by 15 seconds. All three timers run independently, appear at the bottom of the HUD, and warn in orange-red during the last three seconds. Shield protection also highlights the shield-bar outline. Pausing freezes the timers. Losing a life, advancing to a new level, and ending a run clear every protection.
 
 ## NOTES
 

@@ -5,12 +5,12 @@
 
 $INCLUDEONCE
 
-CONST TIME_MILLISECONDS_PER_SECOND~&& = 1000~&&
+CONST TIME_MILLISECONDS_PER_SECOND&& = 1000&&
 
 DECLARE LIBRARY
     ''' @brief Reads the monotonic millisecond counter from the QB64-PE runtime.
     ''' @return Milliseconds elapsed since runtime clock initialization.
-    FUNCTION Time_GetMilliseconds ALIAS "::GetTicks" () AS _UNSIGNED _INTEGER64
+    FUNCTION Time_GetMilliseconds ALIAS "::GetTicks" () AS _INTEGER64
 END DECLARE
 
 ''' @brief Measures how often the function is called over successive one-second intervals.

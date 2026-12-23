@@ -30,6 +30,7 @@ Compile after each migration stage before proceeding. Use the QB64-PE wiki MCP a
 - The variable-scope update reduced global declarations from 25 to 17 and passed the audit of all 149 procedure-level `SHARED` imports, the individual formatter checks, and regression checks for high-score entry and persistence, level and world state, power-up thresholds, all five projectile collision types, player movement and bomb frames.
 - Gameplay improvements passed regression checks for fractional explosion centers, destroyed-obstacle replacement, level-map outlines and all eight map files, sustained laser fire and the last pool slot, high-score persistence, HUD capacities and shield fill, exact fade endpoints and blend-state restoration, ship forms, invulnerability timing, collision and bomb frames. The optimized Windows build, all 33 individual formatter checks, and the namespace, dependency and procedure-level scope audit also passed.
 - Native input verification detected one connected controller, checked the analog dead zone and exercised mouse motion, held fire and button-press events through the runtime. Existing version-two configurations and the new mouse preference passed reload checks. Physical controller playtesting remains outstanding.
+- The collectible protection update passed the optimized QB64-PE 4.8.1 build, all 33 individual formatter checks and 98 regression checks in a hidden probe with a test-only input-focus fixture. These covered every hostile-hit and protection combination, restoration and upgrade boundaries, additive stacking beyond double-precision integer range, exact expiration, independent pause/resume timing, automatic bombs and bomb-frame collisions, protection audio and HUD rendering, new-game initialization, level transitions, life loss, confirmed quit, game over and victory.
 
 ## Existing gameplay improvements
 
@@ -43,3 +44,25 @@ Compile after each migration stage before proceeding. Use the QB64-PE wiki MCP a
 - [x] Explore upgrades using the unused ship transformation sprite sheets. The two 70-by-60-pixel forms now represent weapon tiers two and three, centered on the 35-by-60-pixel gameplay hull.
 - [x] Reduce unnecessary repeated time queries within frames. Sample time once for each active notification or invulnerability update, and extend an existing invulnerability deadline directly.
 - [x] Review the stage-one laser pool and firing interval. The five-call interval and 15-slot pool support sustained fire with capacity to spare at the maximum ship Y position.
+
+## Collectible and protection improvements
+
+- [x] Grant independent, additive 15-second shield and weapon protections for pickups collected at maximum capacity. Keep ordinary restoration, weapon upgrades, bomb behavior and scoring.
+- [x] Evaluate protection expiration before all three hostile hit paths, including during bomb animations, with a consistently signed monotonic clock.
+- [x] Preserve remaining protection durations during pauses and clear all protections on death, level transitions, game over, victory and run reset.
+- [x] Display independent protection countdowns, expiration warnings and a protected shield-bar outline. Update the player instructions.
+- [x] Verify protection interactions, timing, lifecycle and rendering with the installed QB64-PE compiler.
+- [ ] Playtest protection balance, including ramming incentives, high-tier weapon retention and uncapped frame rates.
+
+## Collectible and gameplay fixes for the next round
+
+- [ ] Correct the collectible pool search bounds and allow all four allocated slots to be used. Review what happens to the destruction credit when no free slot is available.
+- [ ] Make collectible collision-pass handling consistent across S, W, B and I, including simultaneous pickups and hostile contact.
+- [ ] Reset the destruction counter at the start of a new run and define whether partial progress should be retained across lives and levels.
+- [ ] Award collectible and level destruction credit only for actual qualifying destructions. Review bomb explosions on surviving enemies and collision credit for invulnerable targets.
+- [ ] Prevent reentrant bomb activation when a maximum-capacity bomb pickup or held bomb control overlaps an active bomb animation. Preserve automatic detonation of extra bombs.
+- [ ] Preserve a confirmed end-run request during the nested bomb update loop and stop bomb effects safely when gameplay has ended.
+- [ ] Clarify whether physical obstacle contact is intended to cause damage. The obstacle template collision-damage field currently has no corresponding player collision path.
+- [ ] Audit level transition cleanup of active hostile entities and obstacle projectile flags.
+- [ ] Reset the extra-life score threshold and notification state when a new run starts.
+- [ ] Review frame presentation after respawning so the resumed gameplay HUD appears on a fully rendered scene.

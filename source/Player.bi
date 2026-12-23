@@ -18,11 +18,15 @@ CONST PLAYER_SPAWN_Y! = 300!
 CONST PLAYER_DIAGONAL_WEAPON_LEVEL~%% = 2~%%
 CONST PLAYER_MAX_WEAPON_LEVEL~%% = 3~%%
 CONST PLAYER_INVULNERABILITY_DURATION_MS&& = 15000&&
+CONST PLAYER_SHIELD_PROTECTION_DURATION_MS&& = 15000&&
+CONST PLAYER_WEAPON_PROTECTION_DURATION_MS&& = 15000&&
+CONST PLAYER_PROTECTION_WARNING_MS&& = 3000&&
 
 TYPE Player
     weaponLevel AS _UNSIGNED _BYTE 'Determines how many levels of power-ups the player has
-    isInvulnerable AS _BYTE 'Determines whether or not the player is invulnerable
-    invulnerableUntil AS _INTEGER64 'Used to keep track of the amount of time the player has left when invulnerable
+    invulnerableUntil AS _INTEGER64 'Monotonic expiration time in milliseconds, or zero when inactive
+    shieldProtectedUntil AS _INTEGER64
+    weaponProtectedUntil AS _INTEGER64
     x AS SINGLE 'X of the ship
     y AS SINGLE 'Y of the ship
     velocityX AS SINGLE 'X velocity of the ship
@@ -46,8 +50,30 @@ DECLARE SUB Player_UpdateExtraLife ()
 ''' @brief Updates ship movement, constrains its position and draws the current weapon-tier form.
 DECLARE SUB Player_UpdateShip ()
 
-''' @brief Updates the player's invulnerability effect, expiration warning and associated sound.
-DECLARE SUB Player_UpdateInvulnerability ()
+''' @brief Expires elapsed protection deadlines and plays a single power-down cue when effects expire.
+''' @param currentTime Current monotonic time in milliseconds.
+DECLARE SUB Player_ExpireProtections (currentTime AS _INTEGER64)
+
+''' @brief Clears all protection deadlines, invulnerability animation state and looping sound.
+DECLARE SUB Player_ClearProtections ()
+
+''' @brief Expires elapsed effects and suspends the invulnerability sound before pausing gameplay.
+''' @param currentTime Monotonic time at the start of the pause in milliseconds.
+DECLARE SUB Player_PauseProtections (currentTime AS _INTEGER64)
+
+''' @brief Restores the remaining protection durations and resumes the invulnerability sound after a pause.
+''' @param pauseDuration Elapsed pause time in milliseconds.
+''' @note Call after Player_PauseProtections, with elapsed time measured from the same pause start.
+DECLARE SUB Player_ResumeProtections (pauseDuration AS _INTEGER64)
+
+''' @brief Draws the active invulnerability animation and updates its flashing and looping sound.
+''' @param currentTime Current monotonic time in milliseconds.
+DECLARE SUB Player_DrawInvulnerability (currentTime AS _INTEGER64)
+
+''' @brief Applies a hostile hit, respecting independent shield and weapon protections and invulnerability.
+''' @param shieldDamage Number of shield points the hit would remove.
+''' @param currentTime Current monotonic time in milliseconds.
+DECLARE SUB Player_ApplyHit (shieldDamage AS LONG, currentTime AS _INTEGER64)
 
 ''' @brief Updates the low-shield alarm and handles ship destruction, life loss and game-over transitions.
 DECLARE SUB Player_UpdateShields ()

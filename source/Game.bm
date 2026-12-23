@@ -37,6 +37,11 @@ CONST __GAME_HUD_BOMB_GAP& = 2&
 CONST __GAME_HUD_BOMB_FRAMES& = 10&
 CONST __GAME_HUD_BOMB_FRAME_INTERVAL& = 2&
 CONST __GAME_HUD_DIAGNOSTIC_Y& = 32&
+CONST __GAME_PROTECTION_SLOT_WIDTH& = 144&
+CONST __GAME_PROTECTION_BOTTOM_MARGIN& = 3&
+CONST __GAME_SECONDS_PER_MINUTE&& = 60&&
+CONST __GAME_SECONDS_PER_HOUR&& = 60&& * __GAME_SECONDS_PER_MINUTE
+CONST __GAME_SECONDS_PER_DAY&& = 24&& * __GAME_SECONDS_PER_HOUR
 
 TYPE __Game_StateData
     isFrameRateUncapped AS _BYTE
@@ -52,7 +57,6 @@ SUB Game_Run ()
     SHARED Config_Profile AS Config_ProfileData
     SHARED Game_IsStarted AS _BYTE
     SHARED Level_Progress AS Level_ProgressState
-    SHARED Player_State AS Player
 
     DIM levelAdvanced AS _BYTE
     DIM frameReady AS _BYTE
@@ -83,7 +87,6 @@ SUB Game_Run ()
             Weapon_Update
             Effects_UpdateExplosions
             Player_UpdateShip
-            IF Player_State.isInvulnerable THEN Player_UpdateInvulnerability
             Collision_Check
             Player_UpdateShields
             IF Game_IsStarted THEN
@@ -115,6 +118,7 @@ SUB Game_Start ()
     SHARED Level_Progress AS Level_ProgressState
     SHARED Player_State AS Player
 
+    Player_ClearProtections
     Game_IsStarted = _TRUE
     Graphics_FadeScreen _FALSE
     Menu_ShowIntro
@@ -128,6 +132,7 @@ END SUB
 
 ''' @brief Saves configuration, presents the credits, releases resources and exits the game.
 SUB Game_Exit ()
+    Player_ClearProtections
     Config_Save
     Input_Clear
     Graphics_FadeScreen _FALSE
@@ -159,7 +164,6 @@ END SUB
 SUB Game_UpdateBombFrame (screenMaxX AS LONG, screenMaxY AS LONG, opacity AS LONG, whiteFlash AS _BYTE)
     SHARED __Game_State AS __Game_StateData
     SHARED Game_IsStarted AS _BYTE
-    SHARED Player_State AS Player
 
     IF NOT Game_IsStarted THEN EXIT SUB
     __Game_AdvanceLevelFrame
@@ -175,7 +179,6 @@ SUB Game_UpdateBombFrame (screenMaxX AS LONG, screenMaxY AS LONG, opacity AS LON
     Weapon_Update
     Effects_UpdateExplosions
     Player_UpdateShip
-    IF Player_State.isInvulnerable THEN Player_UpdateInvulnerability
     Player_UpdateShields
     IF NOT Game_IsStarted THEN EXIT SUB
     __Game_DrawHud
@@ -196,16 +199,12 @@ SUB __Game_AdvanceLevelFrame ()
     Level_Progress.frameCount = Level_Progress.frameCount + 1
     IF Level_Progress.frameCount >= __GAME_FRAMES_PER_SECTION THEN
         Level_Progress.currentSection = Level_Progress.currentSection - 1
-        IF Level_Progress.currentSection < 0 THEN
-            Input_Clear
-            Graphics_FadeScreen _FALSE
-        END IF
         Level_AdvanceSection
         Level_Progress.frameCount = 0
     END IF
 END SUB
 
-''' @brief Draws the aligned score, lives, bomb icons, shield bar and level in the heads-up display.
+''' @brief Draws player protection effects and the aligned score, lives, bombs, shields, level and protection timers.
 SUB __Game_DrawHud ()
     SHARED Assets_Images AS Assets_ImageHandles
     SHARED Level_Progress AS Level_ProgressState
@@ -217,6 +216,15 @@ SUB __Game_DrawHud ()
     DIM textY AS LONG
     DIM iconY AS LONG
     DIM levelText AS STRING
+    DIM currentTime AS _INTEGER64
+    currentTime = 0
+    IF Player_State.invulnerableUntil > 0 _ORELSE Player_State.shieldProtectedUntil > 0 _ORELSE Player_State.weaponProtectedUntil > 0 THEN
+        ' A bomb pickup can run additional gameplay frames before the HUD is drawn.
+        currentTime = Time_GetMilliseconds
+        Player_ExpireProtections currentTime
+        Player_DrawInvulnerability currentTime
+    END IF
+
     textY = __GAME_HUD_TOP + (__GAME_HUD_HEIGHT - _UFONTHEIGHT) \ 2
     iconY = __GAME_HUD_TOP + (__GAME_HUD_HEIGHT - __GAME_HUD_BOMB_HEIGHT) \ 2
     levelText = "Level:" + STR$(Level_Progress.currentLevel)
@@ -230,12 +238,15 @@ SUB __Game_DrawHud ()
     DIM fillWidth AS LONG
     DIM shieldRight AS LONG
     DIM shieldBottom AS LONG
+    DIM shieldOutline AS _UNSIGNED LONG
     shieldValue = _CLAMP(Player_State.shields, 0&, PLAYER_MAX_SHIELDS)
     fillWidth = shieldValue * __GAME_HUD_SHIELD_WIDTH \ PLAYER_MAX_SHIELDS
     shieldRight = __GAME_HUD_SHIELD_X + __GAME_HUD_SHIELD_WIDTH + 1
     shieldBottom = __GAME_HUD_TOP + __GAME_HUD_HEIGHT - 1
+    shieldOutline = White
+    IF Player_State.shieldProtectedUntil > currentTime THEN shieldOutline = Cyan
     LINE (__GAME_HUD_SHIELD_X, __GAME_HUD_TOP)-(shieldRight, shieldBottom), Black, BF
-    LINE (__GAME_HUD_SHIELD_X, __GAME_HUD_TOP)-(shieldRight, shieldBottom), White, B
+    LINE (__GAME_HUD_SHIELD_X, __GAME_HUD_TOP)-(shieldRight, shieldBottom), shieldOutline, B
     IF fillWidth > 0 THEN
         LINE (__GAME_HUD_SHIELD_X + 1, __GAME_HUD_TOP + 1)-(__GAME_HUD_SHIELD_X + fillWidth, shieldBottom - 1), _RGB32(255 - 255 * shieldValue / PLAYER_MAX_SHIELDS, 0, 255 * shieldValue / PLAYER_MAX_SHIELDS), BF
     END IF
@@ -257,6 +268,56 @@ SUB __Game_DrawHud ()
             _PUTIMAGE (__GAME_HUD_BOMBS_X + bombIndex * (__GAME_HUD_BOMB_WIDTH + __GAME_HUD_BOMB_GAP), iconY), Assets_Images.bomb, , (sourceX, sourceY)-(sourceX + __GAME_HUD_BOMB_WIDTH - 1, sourceY + __GAME_HUD_BOMB_HEIGHT - 1)
         NEXT
     END IF
+
+    __Game_DrawProtection EFFECTS_POWER_UP_SHIELD, Player_State.shieldProtectedUntil - currentTime, GRAPHICS_SCREEN_WIDTH \ 2 - __GAME_PROTECTION_SLOT_WIDTH, Cyan
+    __Game_DrawProtection EFFECTS_POWER_UP_INVULNERABILITY, Player_State.invulnerableUntil - currentTime, GRAPHICS_SCREEN_WIDTH \ 2, White
+    __Game_DrawProtection EFFECTS_POWER_UP_WEAPON, Player_State.weaponProtectedUntil - currentTime, GRAPHICS_SCREEN_WIDTH \ 2 + __GAME_PROTECTION_SLOT_WIDTH, Gold
+END SUB
+
+''' @brief Formats a positive protection duration as a compact countdown, rounding partial seconds up.
+''' @param remainingTime Remaining protection time in milliseconds.
+''' @return Countdown text that fits in a protection indicator slot.
+FUNCTION __Game_FormatProtectionTime (remainingTime AS _INTEGER64) AS STRING
+    DIM remainingSeconds AS _INTEGER64
+    remainingSeconds = remainingTime \ TIME_MILLISECONDS_PER_SECOND
+    IF remainingTime MOD TIME_MILLISECONDS_PER_SECOND <> 0 THEN remainingSeconds = remainingSeconds + 1
+
+    IF remainingSeconds < __GAME_SECONDS_PER_MINUTE THEN
+        __Game_FormatProtectionTime = _TOSTR$(remainingSeconds) + "s"
+    ELSEIF remainingSeconds < __GAME_SECONDS_PER_HOUR THEN
+        __Game_FormatProtectionTime = _TOSTR$(remainingSeconds \ __GAME_SECONDS_PER_MINUTE) + "m " + _TOSTR$(remainingSeconds MOD __GAME_SECONDS_PER_MINUTE) + "s"
+    ELSEIF remainingSeconds < __GAME_SECONDS_PER_DAY THEN
+        __Game_FormatProtectionTime = _TOSTR$(remainingSeconds \ __GAME_SECONDS_PER_HOUR) + "h " + _TOSTR$((remainingSeconds MOD __GAME_SECONDS_PER_HOUR) \ __GAME_SECONDS_PER_MINUTE) + "m"
+    ELSE
+        __Game_FormatProtectionTime = _TOSTR$(remainingSeconds \ __GAME_SECONDS_PER_DAY) + "d"
+    END IF
+END FUNCTION
+
+''' @brief Draws an active protection's collectible icon and countdown at the bottom of the screen.
+''' @param protectionKind Horizontal offset of the collectible icon in the power-up sprite sheet.
+''' @param remainingTime Remaining protection time in milliseconds.
+''' @param centerX Horizontal center of the indicator in pixels.
+''' @param textColor Normal countdown color.
+SUB __Game_DrawProtection (protectionKind AS _UNSIGNED LONG, remainingTime AS _INTEGER64, centerX AS LONG, textColor AS _UNSIGNED LONG)
+    SHARED Assets_Images AS Assets_ImageHandles
+
+    IF remainingTime <= 0 THEN EXIT SUB
+
+    DIM countdownText AS STRING
+    DIM indicatorWidth AS LONG
+    DIM iconX AS LONG
+    DIM iconY AS LONG
+    DIM indicatorColor AS _UNSIGNED LONG
+    countdownText = __Game_FormatProtectionTime(remainingTime)
+    indicatorWidth = EFFECTS_POWER_UP_WIDTH + __GAME_HUD_LABEL_GAP + _UPRINTWIDTH(countdownText)
+    iconX = centerX - indicatorWidth \ 2
+    iconY = GRAPHICS_SCREEN_HEIGHT - EFFECTS_POWER_UP_HEIGHT - __GAME_PROTECTION_BOTTOM_MARGIN
+    indicatorColor = textColor
+    IF remainingTime <= PLAYER_PROTECTION_WARNING_MS THEN indicatorColor = OrangeRed
+
+    LINE (iconX - 2, iconY - 1)-(iconX + indicatorWidth + 1, iconY + EFFECTS_POWER_UP_HEIGHT), _RGBA32(0, 0, 0, 160), BF
+    _PUTIMAGE (iconX, iconY), Assets_Images.powerUp, , (protectionKind, 0)-(protectionKind + EFFECTS_POWER_UP_WIDTH - 1, EFFECTS_POWER_UP_HEIGHT - 1)
+    Graphics_DrawText countdownText, iconX + EFFECTS_POWER_UP_WIDTH + __GAME_HUD_LABEL_GAP, iconY + (EFFECTS_POWER_UP_HEIGHT - _UFONTHEIGHT) \ 2, indicatorColor
 END SUB
 
 ''' @brief Presents a completed frame, consuming any pending scene fade-in.
@@ -326,6 +387,8 @@ SUB __Game_Reset ()
 
     DIM index AS LONG 'variable for looping
 
+    Player_ClearProtections
+
     FOR index = 0 TO UBOUND(World_State.enemies) 'loop through all the enemies and
         World_State.enemies(index).isActive = _FALSE 'the enemies no longer exist
         World_State.enemies(index).hasActiveFire = _FALSE 'the enemies' weapons no longer exist
@@ -349,11 +412,9 @@ SUB __Game_Reset ()
     Player_State.y = PLAYER_SPAWN_Y 'and Y
     Player_State.weaponLevel = 0 'the player is back to no powerups
     Player_State.bombCount = 0 'the player has no bombs
-    Player_State.isInvulnerable = _FALSE 'the player is no longer invulnerable if he was
     Player_State.isAlarmActive = _FALSE 'the low shield alarm no longer needs to be flagged
     Player_State.isBombActive = _FALSE 'the ship is not firing a missile
 
-    _SNDSTOP Audio_Sounds.invulnerability 'make sure the invulnerability sound effect is not playing
     _SNDSTOP Audio_Sounds.alarm 'make sure the alarm sound effect is not playing
     Game_IsStarted = _FALSE 'the game hasn't been started
     Level_Progress.currentSection = LEVEL_START_SECTION 'start at the beginning of the level

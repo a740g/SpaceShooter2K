@@ -336,11 +336,13 @@ SUB Level_AdvanceSection ()
     DIM explosionType AS _UNSIGNED _BYTE 'Index count variable
 
     IF Level_Progress.currentSection < 0 THEN 'If the end of the level is reached
+        Player_ClearProtections
+        Input_Clear
+        Graphics_FadeScreen _FALSE
         Level_Progress.currentLevel = Level_Progress.currentLevel + 1 'Increment the level the player is on
         IF Level_Progress.currentLevel = LEVEL_COUNT + 1 THEN 'If all levels have been beat
             Audio_PlayMusic _STR_EMPTY 'Stop playing any midi
             _SNDSTOP Audio_Sounds.alarm 'Turn off any alarm
-            _SNDSTOP Audio_Sounds.invulnerability 'Stop any invulnerability sound effect
 
             startTime = Time_GetMilliseconds 'grab the current time
 
@@ -390,7 +392,6 @@ SUB Level_AdvanceSection ()
             Player_State.y = PLAYER_SPAWN_Y 'and Y coordinates
             Player_State.weaponLevel = 0 'no powerups
             Player_State.bombCount = 0 'no bombs
-            Player_State.isInvulnerable = _FALSE 'no longer invulnerable
             Player_State.isAlarmActive = _FALSE 'make sure the low shield alarm is off
             Game_IsStarted = _FALSE 'the game hasn't been started
             Player_State.lives = PLAYER_STARTING_LIVES 'the player has 3 lives left
@@ -403,7 +404,6 @@ SUB Level_AdvanceSection ()
             EXIT SUB 'exit the sub
         ELSE 'Otherwise, load a new level
             _SNDSTOP Audio_Sounds.alarm 'Stop playing the low shield alarm
-            _SNDSTOP Audio_Sounds.invulnerability 'Stop playing the invulnerability alarm
             Level_Load Level_Progress.currentLevel 'Load the new level
             Level_Progress.currentSection = LEVEL_START_SECTION 'The section count starts at the beginning
             Audio_PlayMusic "./dat/sfx/mus/level" + _TRIM$(STR$(Level_Progress.currentLevel)) + ".mid" 'Play the new midi

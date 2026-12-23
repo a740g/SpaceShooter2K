@@ -337,13 +337,12 @@ FUNCTION __Input_Pause (confirmExit AS _BYTE) AS _BYTE
     SHARED Config_Profile AS Config_ProfileData
     SHARED Player_State AS Player
 
-    DIM remainingInvulnerabilityTime AS _INTEGER64
+    DIM pauseStarted AS _INTEGER64
     DIM controls AS __Input_Controls
+    DIM shouldExit AS _BYTE
 
-    IF Player_State.isInvulnerable THEN
-        _SNDSTOP Audio_Sounds.invulnerability
-        remainingInvulnerabilityTime = Player_State.invulnerableUntil - Time_GetMilliseconds
-    END IF
+    pauseStarted = Time_GetMilliseconds
+    Player_PauseProtections pauseStarted
     IF Player_State.isAlarmActive THEN _SNDSTOP Audio_Sounds.alarm
     Audio_PauseMusic _TRUE
     Input_Clear
@@ -367,7 +366,7 @@ FUNCTION __Input_Pause (confirmExit AS _BYTE) AS _BYTE
             IF _KEYDOWN(ASC("n")) _ORELSE _KEYDOWN(ASC("N")) _ORELSE controls.cancelPressed _ORELSE controls.bombRequested THEN
                 EXIT DO
             ELSEIF _KEYDOWN(ASC("y")) _ORELSE _KEYDOWN(ASC("Y")) _ORELSE controls.confirmPressed THEN
-                __Input_Pause = _TRUE
+                shouldExit = _TRUE
                 EXIT DO
             END IF
         ELSEIF _KEYDOWN(_KEY_ENTER) _ORELSE controls.confirmPressed _ORELSE controls.pausePressed THEN
@@ -378,9 +377,11 @@ FUNCTION __Input_Pause (confirmExit AS _BYTE) AS _BYTE
     Input_Clear
     Audio_PauseMusic _FALSE
 
-    IF Player_State.isInvulnerable THEN
-        _SNDLOOP Audio_Sounds.invulnerability
-        Player_State.invulnerableUntil = remainingInvulnerabilityTime + Time_GetMilliseconds
+    IF shouldExit THEN
+        Player_ClearProtections
+    ELSE
+        Player_ResumeProtections Time_GetMilliseconds - pauseStarted
     END IF
     IF Player_State.isAlarmActive THEN _SNDLOOP Audio_Sounds.alarm
+    __Input_Pause = shouldExit
 END FUNCTION
