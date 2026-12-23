@@ -178,7 +178,7 @@ END SUB
 
 ''' @brief Displays the opening story and waits for the player to press enter.
 SUB Menu_ShowIntro ()
-    DIM dialogLines(0 TO 25) AS STRING 'store 25 strings
+    DIM dialogLines(0 TO 25) AS STRING 'store 26 strings
     DIM lineIndex AS LONG 'count variable
     DIM yPosition AS LONG 'y position for the string location
     DIM splashImage AS LONG 'direct draw surface to hold the background bitmap

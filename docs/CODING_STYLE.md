@@ -5,10 +5,37 @@ These conventions apply throughout Space Shooter 2000, including the main progra
 ## Language and runtime
 
 - Target QB64-PE 4.8.1 or newer. Use the `qb64pe-wiki` MCP as the primary reference for language features, syntax and runtime behavior. Consult it when implementing or modifying QB64-PE functionality, and verify behavior with the supported compiler when necessary. Prefer modern QB64-PE features over legacy workarounds.
-- Keep `OPTION _EXPLICIT` as the first BASIC statement in `SpaceShooter2k.bas`, after any version-check metacommands. Declare every variable explicitly. Keep program-wide options in the main program.
+- Keep `OPTION _EXPLICIT` as the first BASIC statement in `SpaceShooter2k.bas`, after any version-check metacommands. Follow it with `OPTION BASE 1` and `'$STATIC` before declaring arrays or types. Declare every variable explicitly. Keep program-wide options in the main program.
 - Use `AS <type>` for variables, parameters, type members and function return types. Group declarations with the same explicit type where this improves readability. Use unsuffixed application variable and procedure names. Reserve type suffixes in declarations for numeric `CONST` values.
 - Use `_BYTE` for Boolean state and `_TRUE` and `_FALSE` for Boolean values.
-- Give arrays explicit bounds where their indexing matters. Fixed-size members of a `TYPE` are static by default. Use the implicit static form for fixed pools and tables. Use `_DYNAMIC` for resizable array members when appropriate. Explicit `_STATIC` and `_DYNAMIC` type-field qualifiers currently require `$UNSTABLE:TYPEFIELDS`. [Static type fields](https://qb64phoenix.com/qb64wiki/index.php/STATIC_(type_field)), [dynamic type fields](https://qb64phoenix.com/qb64wiki/index.php/DYNAMIC_(type_field)).
+
+### Arrays
+
+- Specify both inclusive bounds using `lowerBound TO upperBound` for every dimension whenever declaring or resizing an array, including arrays inside a `TYPE`. Use the intended lower bound even with `OPTION BASE 1` in effect. Array parameters and procedure-level `SHARED` imports use empty parentheses because their storage is defined elsewhere.
+- Declare fixed-size arrays with `DIM`. Use `REDIM` for the initial declaration and subsequent resizing of dynamic arrays. [DIM](https://qb64phoenix.com/qb64wiki/index.php/DIM), [REDIM](https://qb64phoenix.com/qb64wiki/index.php/REDIM).
+- Fixed-size array fields in a `TYPE` are static by default and use ordinary field syntax without an unstable metacommand. Reserve `$UNSTABLE:TYPEFIELDS` for modules that declare dynamic array fields and put `_DYNAMIC` before the member name. Resize dynamic fields using `REDIM` with explicit bounds. [Static type fields](https://qb64phoenix.com/qb64wiki/index.php/STATIC_(type_field)), [dynamic type fields](https://qb64phoenix.com/qb64wiki/index.php/DYNAMIC_(type_field)).
+
+```qb64
+TYPE Example_FixedBuffer
+    entries(0 TO 24) AS STRING * 10
+END TYPE
+
+DIM Example_Names(0 TO 24) AS STRING * 10
+REDIM Example_Samples(1 TO 100) AS LONG
+```
+
+A module with a resizable array field uses the unstable feature explicitly.
+
+```qb64
+$UNSTABLE:TYPEFIELDS
+
+TYPE Example_DynamicBuffer
+    _DYNAMIC samples(1 TO 100) AS LONG
+END TYPE
+
+DIM Example_State AS Example_DynamicBuffer
+REDIM Example_State.samples(1 TO 200)
+```
 
 ## Names and namespaces
 
@@ -183,3 +210,13 @@ DECLARE SUB Player_Initialize ()
 - Write empty parameter lists as `()` in declarations and definitions of routines that take no arguments. Follow BASIC call syntax at call sites, using ordinary statement syntax for `SUB` calls and expression syntax for `FUNCTION` calls.
 - Keep headers and implementations in sync and update direct dependencies and documentation when changing a routine signature or moving functionality between modules.
 - Build the complete game with `make`. The Makefile enables compiler warnings and explicit declarations by default. Use `make clean` followed by `make` when a clean rebuild is needed. Exercise the affected gameplay or configuration paths after changes to types, state or calculations.
+
+## Versioning
+
+Follow Semantic Versioning for every feature or fix. Apply the highest applicable increment for a change containing several modifications. [Semantic Versioning 2.0.0](https://semver.org/spec/v2.0.0.html).
+
+- Increment the major version for incompatible changes, resetting the minor and patch versions to zero.
+- Increment the minor version for backward-compatible features, resetting the patch version to zero.
+- Increment the patch version for backward-compatible fixes and maintenance changes.
+- Update both `$VERSIONINFO:FILEVERSION#` and `$VERSIONINFO:PRODUCTVERSION#` in `SpaceShooter2k.bas` to the same `major,minor,patch,0` tuple. The fourth component is the Windows resource build number. [QB64-PE version information](https://qb64phoenix.com/qb64wiki/index.php/%24VERSIONINFO).
+- Manage the configuration-format version independently and increment it only when the stored format requires a version change.
