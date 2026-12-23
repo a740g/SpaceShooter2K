@@ -28,16 +28,21 @@ DECLARE SUB Effects_ClearPowerUps ()
 ''' @brief Marks all explosion slots inactive.
 DECLARE SUB Effects_ClearExplosions ()
 
-''' @brief Optionally spawns a power-up, then moves and draws the active power-ups.
-''' @param spawnPowerUp _TRUE to attempt to spawn a new power-up before the update.
-DECLARE SUB Effects_UpdatePowerUps (spawnPowerUp AS _BYTE)
+''' @brief Clears active power-ups, explosions and hit flashes while preserving destruction credit.
+DECLARE SUB Effects_ClearTransient ()
+
+''' @brief Resets the collectible progress and transient effects for a new run.
+DECLARE SUB Effects_ResetRun ()
+
+''' @brief Spawns earned power-ups in free slots, then moves and draws each active pickup once.
+DECLARE SUB Effects_UpdatePowerUps ()
 
 ''' @brief Creates an explosion in a free slot and updates kill counters when credit is enabled.
 ''' @param centerX Horizontal center of the explosion in pixels.
 ''' @param centerY Vertical center of the explosion in pixels.
 ''' @param explosionType Index of the explosion sprite to display.
-''' @param skipScoreCredit _TRUE to skip kill credit and power-up progress.
-DECLARE SUB Effects_CreateExplosion (centerX AS LONG, centerY AS LONG, explosionType AS _UNSIGNED _BYTE, skipScoreCredit AS _BYTE)
+''' @param skipDestructionCredit _TRUE to skip kill credit and power-up progress.
+DECLARE SUB Effects_CreateExplosion (centerX AS LONG, centerY AS LONG, explosionType AS _UNSIGNED _BYTE, skipDestructionCredit AS _BYTE)
 
 ''' @brief Advances and draws active explosions, deactivating completed animations.
 DECLARE SUB Effects_UpdateExplosions ()

@@ -37,9 +37,26 @@ TYPE __Level_StateData
     enemySlots(0 TO __LEVEL_SECTION_COUNT - 1, 0 TO __LEVEL_SLOTS_PER_SECTION - 1) AS _UNSIGNED _BYTE
     obstacleSlots(0 TO __LEVEL_SECTION_COUNT - 1, 0 TO __LEVEL_SLOTS_PER_SECTION - 1) AS _UNSIGNED _BYTE
     totalEnemies AS LONG
+    emptySectionCount AS LONG
 END TYPE
 
 DIM __Level_State AS __Level_StateData
+
+''' @brief Clears level-specific entities, projectiles and temporary player effects before loading another scene.
+SUB __Level_ClearScene ()
+    SHARED Audio_Sounds AS Audio_SoundHandles
+    SHARED Player_State AS Player
+    SHARED World_State AS World_StateData
+
+    Player_ClearProtections
+    Weapon_CancelBomb
+    World_ClearEntities
+    Weapon_Initialize
+    Effects_ClearTransient
+    World_State.background.isActive = _FALSE
+    _SNDSTOP Audio_Sounds.alarm
+    Player_State.isAlarmActive = _FALSE
+END SUB
 
 ''' @brief Reads a binary level into the enemy and obstacle placement arrays.
 ''' @param levelNumber One-based level number to read.
@@ -160,7 +177,6 @@ SUB Level_Load (levelNumber AS LONG)
     SHARED Audio_Sounds AS Audio_SoundHandles
     SHARED Level_Progress AS Level_ProgressState
     SHARED Player_State AS Player
-    SHARED Weapon_Projectiles AS Weapon_ProjectilePool
     SHARED World_State AS World_StateData
 
     DIM index AS LONG 'standard count variable
@@ -171,16 +187,13 @@ SUB Level_Load (levelNumber AS LONG)
     DIM percentText AS STRING 'string to hold the percentage of the enemies killed
     DIM bonusText AS STRING 'string to display the bonus amount
 
+    __Level_ClearScene
     Input_Clear
     CLS 'fill the backbuffer with black
     Audio_PlayMusic "./dat/sfx/mus/inbtween.mid" 'play the midi that goes inbetween the title screen and the levels
 
-    IF Assets_Images.backgrounds(Level_Progress.currentLevel - 1) < _INVALID_IMAGE THEN
-        _FREEIMAGE Assets_Images.backgrounds(Level_Progress.currentLevel - 1) 'set the current background object to nothing
-        Assets_Images.backgrounds(Level_Progress.currentLevel - 1) = 0
-    END IF
-
     FOR index = 0 TO UBOUND(Assets_Images.backgrounds) 'loop through all the background objects
+        IF Assets_Images.backgrounds(index) < _INVALID_IMAGE THEN _FREEIMAGE Assets_Images.backgrounds(index)
         Assets_Images.backgrounds(index) = Graphics_LoadImage("./dat/gfx/" + World_State.background.templates(index).fileName, _FALSE, _STR_EMPTY, -1) 'Load one of the background bitmaps
         _ASSERT Assets_Images.backgrounds(index) < _INVALID_IMAGE
     NEXT
@@ -219,7 +232,7 @@ SUB Level_Load (levelNumber AS LONG)
         statsText = "LAST LEVEL STATISTICS" 'Display a message
         enemiesDestroyedText = "Number of enemies destroyed:" + STR$(Level_Progress.enemiesDestroyed) 'set the string with the number of enemies killed
         enemyCountText = "Total number of enemies in level:" + STR$(__Level_State.totalEnemies) 'set the string with the total number of enemies on the level
-        IF Level_Progress.enemiesDestroyed > 2 THEN 'if the player killed more than 1 enemy then
+        IF Level_Progress.enemiesDestroyed > 2 _ANDALSO __Level_State.totalEnemies > 0 THEN 'if the player killed more than 1 enemy then
             percentText = "Percentage of enemies destroyed:" + STR$(CLNG(Level_Progress.enemiesDestroyed / __Level_State.totalEnemies * 100)) + "%" 'set the string with  the percentage of enemies killed
             bonusText = "Bonus: 10,000 X" + STR$(CLNG(Level_Progress.enemiesDestroyed / __Level_State.totalEnemies * 100)) + "%" + " =" + STR$(CLNG(10000 * (Level_Progress.enemiesDestroyed / __Level_State.totalEnemies))) 'set the string with any bonus awarded
             Player_State.score = Player_State.score + CLNG(10000 * (Level_Progress.enemiesDestroyed / __Level_State.totalEnemies)) 'add the bonus to the players score
@@ -259,7 +272,9 @@ SUB Level_Load (levelNumber AS LONG)
     Input_Clear
 
     Level_Progress.enemiesDestroyed = 0 'reset the number of enemies killed
+    Level_Progress.frameCount = 0
     __Level_State.totalEnemies = 0 'reset the total number of enemies on the level
+    __Level_State.emptySectionCount = 0
     Graphics_FadeScreen _FALSE 'fade the screen to black
 
     World_State.background.templateIndex = Level_Progress.currentLevel - 1 'set the background index to the current level number
@@ -272,25 +287,6 @@ SUB Level_Load (levelNumber AS LONG)
         World_State.background.y = -100 - World_State.background.templates(World_State.background.templateIndex).pixelHeight
         'set the starting Y position of the object off the screen
     END IF
-    Effects_ClearPowerUps
-    FOR index = 0 TO UBOUND(World_State.enemies) 'reset enemy lasers
-        World_State.enemies(index).hasActiveFire = _FALSE
-    NEXT
-    FOR index = 0 TO UBOUND(Weapon_Projectiles.guidedMissiles) 'reset guided missiles
-        Weapon_Projectiles.guidedMissiles(index).isActive = _FALSE
-    NEXT
-    FOR index = 0 TO UBOUND(Weapon_Projectiles.laser1Shots) 'reset lasers
-        Weapon_Projectiles.laser1Shots(index).isActive = _FALSE
-    NEXT
-    FOR index = 0 TO UBOUND(Weapon_Projectiles.laser2LeftShots) 'reset level2 lasers
-        Weapon_Projectiles.laser2LeftShots(index).isActive = _FALSE
-        Weapon_Projectiles.laser2RightShots(index).isActive = _FALSE
-    NEXT
-    FOR index = 0 TO UBOUND(Weapon_Projectiles.laser3Shots) 'reset level3 lasers
-        Weapon_Projectiles.laser3Shots(index).isActive = _FALSE
-    NEXT
-    Effects_ClearExplosions
-
     FOR index = 0 TO UBOUND(Assets_Images.backgrounds) 'loop through all the backgrounds and
         IF Assets_Images.backgrounds(index) < _INVALID_IMAGE THEN
             _FREEIMAGE Assets_Images.backgrounds(index) 'set all the backgrounds displayed in the level display screen to nothing to free up some memory
@@ -321,7 +317,6 @@ SUB Level_AdvanceSection ()
     SHARED Player_State AS Player
     SHARED World_State AS World_StateData
 
-    STATIC emptySectionCount AS LONG 'Stores the number of empty sections counted
     DIM index AS LONG 'Count variable
     DIM slotIndex AS LONG 'Another count variable
     DIM hasEnemy AS _BYTE 'Flag to set if there are no enemies in the section
@@ -335,12 +330,13 @@ SUB Level_AdvanceSection ()
 
     IF Level_Progress.currentSection < 0 THEN 'If the end of the level is reached
         Player_ClearProtections
+        Weapon_CancelBomb
         Input_Clear
         Graphics_FadeScreen _FALSE
         Level_Progress.currentLevel = Level_Progress.currentLevel + 1 'Increment the level the player is on
         IF Level_Progress.currentLevel = LEVEL_COUNT + 1 THEN 'If all levels have been beat
+            __Level_ClearScene
             Audio_PlayMusic _STR_EMPTY 'Stop playing any midi
-            _SNDSTOP Audio_Sounds.alarm 'Turn off any alarm
 
             startTime = Time_GetMilliseconds 'grab the current time
 
@@ -395,13 +391,12 @@ SUB Level_AdvanceSection ()
             Player_State.lives = PLAYER_STARTING_LIVES 'the player has 3 lives left
             Level_Progress.currentLevel = 1 'reset to level 1
             Level_Progress.currentSection = LEVEL_START_SECTION 'start at the first section
-            emptySectionCount = 0 'all the sections are filled again
+            __Level_State.emptySectionCount = 0 'all the sections are filled again
             World_State.background.isActive = _FALSE 'a background bitmap no longer exists
             Menu_CheckHighScore 'call the sub to see if the player got a high score
             Game_RequestFadeIn
             EXIT SUB 'exit the sub
         ELSE 'Otherwise, load a new level
-            _SNDSTOP Audio_Sounds.alarm 'Stop playing the low shield alarm
             Level_Load Level_Progress.currentLevel 'Load the new level
             Level_Progress.currentSection = LEVEL_START_SECTION 'The section count starts at the beginning
             Audio_PlayMusic "./dat/sfx/mus/level" + _TRIM$(STR$(Level_Progress.currentLevel)) + ".mid" 'Play the new midi
@@ -486,12 +481,12 @@ SUB Level_AdvanceSection ()
 
     IF NOT hasObstacle _ANDALSO NOT hasEnemy THEN
         'if the both sections are empty then
-        emptySectionCount = emptySectionCount + 1 'increment the number of empty sections
-        IF emptySectionCount = __LEVEL_EMPTY_SECTION_LIMIT THEN 'if 40 empty sections are reached
+        __Level_State.emptySectionCount = __Level_State.emptySectionCount + 1 'increment the number of empty sections
+        IF __Level_State.emptySectionCount = __LEVEL_EMPTY_SECTION_LIMIT THEN 'if 40 empty sections are reached
             Level_Progress.currentSection = 0 'set the section count to 0
-            emptySectionCount = 0 'set the number of empty sections to 0
+            __Level_State.emptySectionCount = 0 'set the number of empty sections to 0
         END IF
     ELSE
-        emptySectionCount = 0 'otherwise, reset the number of empty sections to 0
+        __Level_State.emptySectionCount = 0 'otherwise, reset the number of empty sections to 0
     END IF
 END SUB

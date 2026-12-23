@@ -81,7 +81,6 @@ FUNCTION Input_Poll () AS _BYTE
         IF controls.fireRequested _ORELSE _KEYDOWN(_ASC_SPACE) THEN Weapon_Fire
 
         IF Player_State.bombCount > 0 _ANDALSO NOT Player_State.isBombActive _ANDALSO (controls.bombRequested _ORELSE _KEYDOWN(_KEY_LCTRL) _ORELSE _KEYDOWN(_KEY_RCTRL)) THEN
-            Player_State.isBombActive = _TRUE
             Weapon_FireBomb
         END IF
 

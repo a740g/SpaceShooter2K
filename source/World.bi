@@ -81,6 +81,9 @@ DIM World_State AS World_StateData
 ''' @brief Initializes the star field, entity templates and background descriptions.
 DECLARE SUB World_Initialize ()
 
+''' @brief Clears all active enemy ships, obstacles and their projectiles.
+DECLARE SUB World_ClearEntities ()
+
 ''' @brief Moves and draws active stars and occasionally spawns replacement stars.
 DECLARE SUB World_UpdateStars ()
 

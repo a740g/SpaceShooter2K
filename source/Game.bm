@@ -42,7 +42,6 @@ CONST __GAME_PROTECTION_BOTTOM_MARGIN& = 3&
 
 TYPE __Game_StateData
     isFrameRateUncapped AS _BYTE
-    shouldEnd AS _BYTE
     fadeInPending AS _BYTE
 END TYPE
 
@@ -50,63 +49,72 @@ DIM __Game_State AS __Game_StateData
 
 ''' @brief Initializes the game and runs the main input, gameplay and display loop.
 SUB Game_Run ()
-    SHARED __Game_State AS __Game_StateData
+    SHARED Game_IsStarted AS _BYTE
+
+    __Game_Initialize
+    DO
+        IF Input_Poll _ANDALSO Game_IsStarted THEN __Game_Reset
+        __Game_UpdateFrame
+    LOOP
+END SUB
+
+''' @brief Updates and presents one gameplay, bomb or menu frame.
+SUB __Game_UpdateFrame ()
     SHARED Config_Profile AS Config_ProfileData
     SHARED Game_IsStarted AS _BYTE
     SHARED Level_Progress AS Level_ProgressState
+    SHARED Player_State AS Player
 
     DIM levelAdvanced AS _BYTE
-    DIM frameReady AS _BYTE
+    DIM bombFrame AS _BYTE
 
-    __Game_Initialize
-
-    DO
-        __Game_State.shouldEnd = Input_Poll
-        levelAdvanced = _FALSE
-        frameReady = _TRUE
-
-        ' Level transitions must fade the previously presented frame before clearing it.
-        IF Game_IsStarted _ANDALSO NOT Menu_IsEnteringName _ANDALSO Level_Progress.frameCount >= __GAME_FRAMES_PER_SECTION - 1 _ANDALSO Level_Progress.currentSection <= 0 THEN
+    ' Bomb frames advance the level before collision checking. Level transitions
+    ' also need to fade the previously presented frame before clearing it.
+    IF Game_IsStarted _ANDALSO NOT Menu_IsEnteringName THEN
+        IF Player_State.isBombActive _ORELSE (Level_Progress.frameCount >= __GAME_FRAMES_PER_SECTION - 1 _ANDALSO Level_Progress.currentSection <= 0) THEN
             __Game_AdvanceLevelFrame
             levelAdvanced = _TRUE
         END IF
+    END IF
 
-        CLS
-        World_UpdateBackground
-        World_UpdateStars
+    bombFrame = Game_IsStarted _ANDALSO NOT Menu_IsEnteringName _ANDALSO Player_State.isBombActive
+    IF bombFrame THEN Collision_Check
 
-        IF Game_IsStarted _ANDALSO NOT Menu_IsEnteringName THEN
-            IF NOT levelAdvanced THEN __Game_AdvanceLevelFrame
-            World_UpdateObstacles
-            World_UpdateEnemies
-            Effects_UpdatePowerUps _FALSE
-            Effects_UpdateHits _FALSE, 0, 0
-            Weapon_Update
-            Effects_UpdateExplosions
-            Player_UpdateShip
-            Collision_Check
-            Player_UpdateShields
-            IF Game_IsStarted THEN
-                __Game_DrawHud
-                Player_UpdateExtraLife
-            ELSE
-                ' The next frame will render the title or high-score scene.
-                frameReady = _FALSE
-            END IF
-        ELSEIF NOT Game_IsStarted _ANDALSO NOT Menu_IsEnteringName THEN
-            Menu_ShowTitle
-        ELSEIF Menu_IsEnteringName THEN
-            Menu_CheckHighScore
-            IF NOT Menu_IsEnteringName THEN Menu_ShowTitle
+    CLS
+    World_UpdateBackground
+    World_UpdateStars
+
+    IF Game_IsStarted _ANDALSO NOT Menu_IsEnteringName THEN
+        IF NOT levelAdvanced THEN __Game_AdvanceLevelFrame
+        World_UpdateObstacles
+        World_UpdateEnemies
+        Effects_UpdatePowerUps
+        Effects_UpdateHits _FALSE, 0, 0
+        Weapon_Update
+        Effects_UpdateExplosions
+        Player_UpdateShip
+        IF NOT bombFrame THEN Collision_Check
+
+        ' A life-loss sequence presents its own frames. Render a fresh scene
+        ' on the next update instead of drawing the HUD over that sequence.
+        IF Player_UpdateShields THEN EXIT SUB
+
+        __Game_DrawHud
+        IF bombFrame THEN
+            Weapon_DrawBombFlash
+        ELSE
+            Player_UpdateExtraLife
         END IF
+    ELSEIF NOT Game_IsStarted _ANDALSO NOT Menu_IsEnteringName THEN
+        Menu_ShowTitle
+    ELSEIF Menu_IsEnteringName THEN
+        Menu_CheckHighScore
+        IF NOT Menu_IsEnteringName THEN Menu_ShowTitle
+    END IF
 
-        IF frameReady THEN
-            IF Config_Profile.showFrameRate THEN Graphics_DrawText "FPS:" + STR$(Time_MeasureHertz), __GAME_HUD_MARGIN, __GAME_HUD_DIAGNOSTIC_Y, White
-            __Game_PresentFrame
-        END IF
-
-        IF Game_IsStarted _ANDALSO __Game_State.shouldEnd THEN __Game_Reset
-    LOOP
+    IF Config_Profile.showFrameRate THEN Graphics_DrawText "FPS:" + STR$(Time_MeasureHertz), __GAME_HUD_MARGIN, __GAME_HUD_DIAGNOSTIC_Y, White
+    __Game_PresentFrame
+    IF bombFrame THEN Weapon_AdvanceBomb
 END SUB
 
 ''' @brief Starts a new run, shows the introduction and loads the first level.
@@ -116,13 +124,21 @@ SUB Game_Start ()
     SHARED Player_State AS Player
 
     Player_ClearProtections
+    Player_Initialize
+    Effects_ResetRun
+    Weapon_CancelBomb
     Game_IsStarted = _TRUE
     Graphics_FadeScreen _FALSE
     Menu_ShowIntro
     Player_State.lives = PLAYER_STARTING_LIVES
     Player_State.shields = PLAYER_MAX_SHIELDS
+    Player_State.score = 0
+    Player_State.weaponLevel = 0
+    Player_State.bombCount = 0
     Level_Progress.currentLevel = 1
     Level_Progress.currentSection = LEVEL_START_SECTION
+    Level_Progress.frameCount = 0
+    Level_Progress.enemiesDestroyed = 0
     Level_Load Level_Progress.currentLevel
     Audio_PlayMusic "./dat/sfx/mus/level1.mid"
 END SUB
@@ -130,6 +146,7 @@ END SUB
 ''' @brief Saves configuration, presents the credits, releases resources and exits the game.
 SUB Game_Exit ()
     Player_ClearProtections
+    Weapon_CancelBomb
     Config_Save
     Input_Clear
     Graphics_FadeScreen _FALSE
@@ -150,43 +167,6 @@ SUB Game_RequestFadeIn ()
     SHARED __Game_State AS __Game_StateData
 
     __Game_State.fadeInPending = _TRUE
-END SUB
-
-''' @brief Updates gameplay and draws one frame of the bomb flash.
-''' @param screenMaxX Inclusive horizontal screen boundary in pixels.
-''' @param screenMaxY Inclusive vertical screen boundary in pixels.
-''' @param opacity Flash opacity from 0 to 255.
-''' @param whiteFlash _TRUE for a white flash or _FALSE for a red flash.
-''' @note Preserves the bomb sequence's update order, including collision checks before scene rendering.
-SUB Game_UpdateBombFrame (screenMaxX AS LONG, screenMaxY AS LONG, opacity AS LONG, whiteFlash AS _BYTE)
-    SHARED __Game_State AS __Game_StateData
-    SHARED Game_IsStarted AS _BYTE
-
-    IF NOT Game_IsStarted THEN EXIT SUB
-    __Game_AdvanceLevelFrame
-    IF NOT Game_IsStarted THEN EXIT SUB
-    __Game_State.shouldEnd = Input_Poll
-    Collision_Check
-    CLS
-    World_UpdateBackground
-    World_UpdateStars
-    World_UpdateObstacles
-    World_UpdateEnemies
-    Effects_UpdatePowerUps _FALSE
-    Weapon_Update
-    Effects_UpdateExplosions
-    Player_UpdateShip
-    Player_UpdateShields
-    IF NOT Game_IsStarted THEN EXIT SUB
-    __Game_DrawHud
-
-    IF whiteFlash THEN
-        LINE (0, 0)-(screenMaxX, screenMaxY), _RGBA(_UBYTE_MAX, _UBYTE_MAX, _UBYTE_MAX, opacity), BF
-    ELSE
-        LINE (0, 0)-(screenMaxX, screenMaxY), _RGBA(_UBYTE_MAX, 0, 0, opacity), BF
-    END IF
-
-    __Game_PresentFrame
 END SUB
 
 ''' @brief Counts gameplay frames and advances the level section at the configured interval.
@@ -216,7 +196,7 @@ SUB __Game_DrawHud ()
     DIM currentTime AS _INTEGER64
     currentTime = 0
     IF Player_State.invulnerableUntil > 0 _ORELSE Player_State.shieldProtectedUntil > 0 _ORELSE Player_State.weaponProtectedUntil > 0 THEN
-        ' A bomb pickup can run additional gameplay frames before the HUD is drawn.
+        ' Use the presentation time so the HUD reflects the current deadlines.
         currentTime = Time_GetMilliseconds
         Player_ExpireProtections currentTime
         Player_DrawInvulnerability currentTime
@@ -379,26 +359,13 @@ SUB __Game_Reset ()
     SHARED Game_IsStarted AS _BYTE
     SHARED Level_Progress AS Level_ProgressState
     SHARED Player_State AS Player
-    SHARED Weapon_Projectiles AS Weapon_ProjectilePool
     SHARED World_State AS World_StateData
 
-    DIM index AS LONG 'variable for looping
-
     Player_ClearProtections
-
-    FOR index = 0 TO UBOUND(World_State.enemies) 'loop through all the enemies and
-        World_State.enemies(index).isActive = _FALSE 'the enemies no longer exist
-        World_State.enemies(index).hasActiveFire = _FALSE 'the enemies' weapons no longer exist
-    NEXT
-    FOR index = 0 TO UBOUND(Weapon_Projectiles.guidedMissiles) 'loop through all the players guided missiles
-        Weapon_Projectiles.guidedMissiles(index).isActive = _FALSE 'they no longer exist
-    NEXT
-    FOR index = 0 TO UBOUND(World_State.obstacles) 'make all the obstacles non-existent
-        World_State.obstacles(index).isActive = _FALSE
-        World_State.obstacles(index).hasActiveFire = _FALSE
-    NEXT
-    Effects_ClearExplosions
-    Effects_ClearPowerUps
+    Weapon_CancelBomb
+    World_ClearEntities
+    Weapon_Initialize
+    Effects_ResetRun
 
     Input_Clear
     Graphics_FadeScreen _FALSE 'Fade the screen to black
@@ -410,7 +377,6 @@ SUB __Game_Reset ()
     Player_State.weaponLevel = 0 'the player is back to no powerups
     Player_State.bombCount = 0 'the player has no bombs
     Player_State.isAlarmActive = _FALSE 'the low shield alarm no longer needs to be flagged
-    Player_State.isBombActive = _FALSE 'the ship is not firing a missile
 
     _SNDSTOP Audio_Sounds.alarm 'make sure the alarm sound effect is not playing
     Game_IsStarted = _FALSE 'the game hasn't been started

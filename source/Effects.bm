@@ -41,16 +41,17 @@ TYPE __Effects_Explosion
     isActive AS _BYTE
 END TYPE
 
-TYPE __Effects_AnimationPool
+TYPE __Effects_StateData
     hits(0 TO 19) AS __Effects_Hit
     explosions(0 TO 80) AS __Effects_Explosion
+    destructionCredit AS LONG
 END TYPE
 
-DIM __Effects_Animations AS __Effects_AnimationPool
+DIM __Effects_State AS __Effects_StateData
 
-''' @brief Optionally spawns a power-up, then moves and draws the active power-ups.
-''' @param spawnPowerUp _TRUE to attempt to spawn a new power-up before the update.
-SUB Effects_UpdatePowerUps (spawnPowerUp AS _BYTE)
+''' @brief Spawns earned power-ups in free slots, then moves and draws each active pickup once.
+SUB Effects_UpdatePowerUps ()
+    SHARED __Effects_State AS __Effects_StateData
     SHARED Assets_Images AS Assets_ImageHandles
     SHARED Effects_PowerUps() AS Effects_PowerUp
 
@@ -60,12 +61,9 @@ SUB Effects_UpdatePowerUps (spawnPowerUp AS _BYTE)
     DIM frameOffset AS _UNSIGNED _BYTE 'offset for animation frames
     DIM powerUpIndex AS LONG 'standard count integer
 
-    IF spawnPowerUp THEN 'If there it is time to create a power-up
-        powerUpIndex = 0 'reset the count variable
-        DO WHILE Effects_PowerUps(powerUpIndex).isActive 'find an empty power up index
-            powerUpIndex = powerUpIndex + 1 'increment the count
-        LOOP
-        IF powerUpIndex < UBOUND(Effects_PowerUps) THEN 'if there was an empty spot found
+    FOR powerUpIndex = 0 TO UBOUND(Effects_PowerUps)
+        IF __Effects_State.destructionCredit < __EFFECTS_KILLS_PER_POWER_UP THEN EXIT FOR
+        IF NOT Effects_PowerUps(powerUpIndex).isActive THEN
             randomNumber = Math_GetRandomBetween(0, __EFFECTS_POWER_UP_ROLL_MAX) 'Create a random number to see which power up
             IF randomNumber <= __EFFECTS_SHIELD_ROLL_MAX THEN 'see what value the random number is
                 Effects_PowerUps(powerUpIndex).kind = EFFECTS_POWER_UP_SHIELD 'make it a shield powerup
@@ -79,8 +77,9 @@ SUB Effects_UpdatePowerUps (spawnPowerUp AS _BYTE)
             Effects_PowerUps(powerUpIndex).x = Math_GetRandomBetween(0, GRAPHICS_SCREEN_WIDTH - EFFECTS_POWER_UP_WIDTH - 1) 'Create the power-up, and set a random X position
             Effects_PowerUps(powerUpIndex).y = 0 'Make the power-up start at the top of the screen
             Effects_PowerUps(powerUpIndex).isActive = _TRUE 'The power up now exists
+            __Effects_State.destructionCredit = __Effects_State.destructionCredit - __EFFECTS_KILLS_PER_POWER_UP
         END IF
-    END IF
+    NEXT
 
     FOR powerUpIndex = 0 TO UBOUND(Effects_PowerUps) 'loop through all power ups
         IF Effects_PowerUps(powerUpIndex).isActive THEN 'if a power up exists
@@ -112,30 +111,25 @@ END SUB
 ''' @param centerX Horizontal center of the explosion in pixels.
 ''' @param centerY Vertical center of the explosion in pixels.
 ''' @param explosionType Index of the explosion sprite to display.
-''' @param skipScoreCredit _TRUE to skip kill credit and power-up progress.
-SUB Effects_CreateExplosion (centerX AS LONG, centerY AS LONG, explosionType AS _UNSIGNED _BYTE, skipScoreCredit AS _BYTE)
-    SHARED __Effects_Animations AS __Effects_AnimationPool
+''' @param skipDestructionCredit _TRUE to skip kill credit and power-up progress.
+SUB Effects_CreateExplosion (centerX AS LONG, centerY AS LONG, explosionType AS _UNSIGNED _BYTE, skipDestructionCredit AS _BYTE)
+    SHARED __Effects_State AS __Effects_StateData
     SHARED Level_Progress AS Level_ProgressState
 
-    STATIC enemiesSincePowerUp AS LONG
     DIM explosionIndex AS LONG 'Standard count variable
 
-    IF NOT skipScoreCredit THEN 'If the NoCredit flag is not set
-        enemiesSincePowerUp = enemiesSincePowerUp + 1 'The number of enemies the player has killed that count toward a powerup being triggered is incremented
-        Level_Progress.enemiesDestroyed = Level_Progress.enemiesDestroyed + 1 'The total number of enemies the player has killed is incremented
-        IF enemiesSincePowerUp = __EFFECTS_KILLS_PER_POWER_UP THEN 'If the number of enemies the player has killed exceeds 25, then
-            enemiesSincePowerUp = 0 'Reset the enemies killed power up trigger count to 0
-            Effects_UpdatePowerUps _TRUE 'Trigger a powerup
-        END IF
+    IF NOT skipDestructionCredit THEN
+        __Effects_State.destructionCredit = __Effects_State.destructionCredit + 1
+        Level_Progress.enemiesDestroyed = Level_Progress.enemiesDestroyed + 1
     END IF
 
-    FOR explosionIndex = 0 TO UBOUND(__Effects_Animations.explosions) 'loop through the whole explosion array
-        IF NOT __Effects_Animations.explosions(explosionIndex).isActive THEN 'if we find an empty array element
-            __Effects_Animations.explosions(explosionIndex).explosionType = explosionType 'Set the explosion type to the enemys'
-            __Effects_Animations.explosions(explosionIndex).isActive = _TRUE 'this array element now exists
-            __Effects_Animations.explosions(explosionIndex).frame = 0 'set its' frame to the first one
-            __Effects_Animations.explosions(explosionIndex).x = centerX - (__EFFECTS_EXPLOSION_WIDTH \ 2)
-            __Effects_Animations.explosions(explosionIndex).y = centerY - (__EFFECTS_EXPLOSION_HEIGHT \ 2)
+    FOR explosionIndex = 0 TO UBOUND(__Effects_State.explosions) 'loop through the whole explosion array
+        IF NOT __Effects_State.explosions(explosionIndex).isActive THEN 'if we find an empty array element
+            __Effects_State.explosions(explosionIndex).explosionType = explosionType 'Set the explosion type to the enemys'
+            __Effects_State.explosions(explosionIndex).isActive = _TRUE 'this array element now exists
+            __Effects_State.explosions(explosionIndex).frame = 0 'set its' frame to the first one
+            __Effects_State.explosions(explosionIndex).x = centerX - (__EFFECTS_EXPLOSION_WIDTH \ 2)
+            __Effects_State.explosions(explosionIndex).y = centerY - (__EFFECTS_EXPLOSION_HEIGHT \ 2)
             EXIT SUB
         END IF
     NEXT
@@ -143,25 +137,25 @@ END SUB
 
 ''' @brief Advances and draws active explosions, deactivating completed animations.
 SUB Effects_UpdateExplosions ()
-    SHARED __Effects_Animations AS __Effects_AnimationPool
+    SHARED __Effects_State AS __Effects_StateData
     SHARED Assets_Images AS Assets_ImageHandles
 
     DIM explosionIndex AS LONG 'count variable
     DIM xOffset AS LONG 'X offset of the animation frame
     DIM yOffset AS LONG 'Y offset of the animation frame
 
-    FOR explosionIndex = 0 TO UBOUND(__Effects_Animations.explosions) 'Loop through all explosions
-        IF __Effects_Animations.explosions(explosionIndex).isActive THEN 'If this explosion exists then
+    FOR explosionIndex = 0 TO UBOUND(__Effects_State.explosions) 'Loop through all explosions
+        IF __Effects_State.explosions(explosionIndex).isActive THEN 'If this explosion exists then
 
-            xOffset = (__Effects_Animations.explosions(explosionIndex).frame MOD ASSETS_SPRITE_COLUMNS) * __EFFECTS_EXPLOSION_WIDTH 'Calculate the left of the rectangle
-            yOffset = (__Effects_Animations.explosions(explosionIndex).frame \ ASSETS_SPRITE_COLUMNS) * __EFFECTS_EXPLOSION_HEIGHT 'Calculate the top of the rectangle
+            xOffset = (__Effects_State.explosions(explosionIndex).frame MOD ASSETS_SPRITE_COLUMNS) * __EFFECTS_EXPLOSION_WIDTH 'Calculate the left of the rectangle
+            yOffset = (__Effects_State.explosions(explosionIndex).frame \ ASSETS_SPRITE_COLUMNS) * __EFFECTS_EXPLOSION_HEIGHT 'Calculate the top of the rectangle
 
-            _PUTIMAGE (__Effects_Animations.explosions(explosionIndex).x, __Effects_Animations.explosions(explosionIndex).y), Assets_Images.explosions(__Effects_Animations.explosions(explosionIndex).explosionType), , (xOffset, yOffset)-(xOffset + __EFFECTS_EXPLOSION_WIDTH - 1, yOffset + __EFFECTS_EXPLOSION_HEIGHT - 1) 'Blit the explosion frame to the screen
+            _PUTIMAGE (__Effects_State.explosions(explosionIndex).x, __Effects_State.explosions(explosionIndex).y), Assets_Images.explosions(__Effects_State.explosions(explosionIndex).explosionType), , (xOffset, yOffset)-(xOffset + __EFFECTS_EXPLOSION_WIDTH - 1, yOffset + __EFFECTS_EXPLOSION_HEIGHT - 1) 'Blit the explosion frame to the screen
 
-            __Effects_Animations.explosions(explosionIndex).frame = __Effects_Animations.explosions(explosionIndex).frame + 1 'Increment the frame the explosion is on
-            IF __Effects_Animations.explosions(explosionIndex).frame > __EFFECTS_EXPLOSION_LAST_FRAME THEN 'If the animation frame goes beyond the number of frames the that the explosion has
-                __Effects_Animations.explosions(explosionIndex).frame = 0 'Reset the frame to the first one
-                __Effects_Animations.explosions(explosionIndex).isActive = _FALSE 'The explosion no longer exists
+            __Effects_State.explosions(explosionIndex).frame = __Effects_State.explosions(explosionIndex).frame + 1 'Increment the frame the explosion is on
+            IF __Effects_State.explosions(explosionIndex).frame > __EFFECTS_EXPLOSION_LAST_FRAME THEN 'If the animation frame goes beyond the number of frames the that the explosion has
+                __Effects_State.explosions(explosionIndex).frame = 0 'Reset the frame to the first one
+                __Effects_State.explosions(explosionIndex).isActive = _FALSE 'The explosion no longer exists
             END IF
         END IF
     NEXT
@@ -172,38 +166,38 @@ END SUB
 ''' @param x Horizontal pixel position of a new hit.
 ''' @param y Vertical pixel position of a new hit.
 SUB Effects_UpdateHits (spawnHit AS _BYTE, x AS LONG, y AS LONG)
-    SHARED __Effects_Animations AS __Effects_AnimationPool
+    SHARED __Effects_State AS __Effects_StateData
     SHARED Assets_Images AS Assets_ImageHandles
     SHARED Audio_Sounds AS Audio_SoundHandles
 
     DIM hitIndex AS LONG 'Count variable
 
     IF spawnHit THEN 'If this is a new hit
-        FOR hitIndex = 0 TO UBOUND(__Effects_Animations.hits) 'Loop through the hit array
-            IF NOT __Effects_Animations.hits(hitIndex).isActive THEN 'If we find a spot that is free
+        FOR hitIndex = 0 TO UBOUND(__Effects_State.hits) 'Loop through the hit array
+            IF NOT __Effects_State.hits(hitIndex).isActive THEN 'If we find a spot that is free
                 'Add in the coordinates of the new hit
-                __Effects_Animations.hits(hitIndex).isActive = _TRUE 'This hit now exists
-                __Effects_Animations.hits(hitIndex).x = x - 2 'Center the x if the hit
-                __Effects_Animations.hits(hitIndex).y = y 'The Y of the hit
+                __Effects_State.hits(hitIndex).isActive = _TRUE 'This hit now exists
+                __Effects_State.hits(hitIndex).x = x - 2 'Center the x if the hit
+                __Effects_State.hits(hitIndex).y = y 'The Y of the hit
 
-                _SNDPLAYCOPY Audio_Sounds.noHit, , (2 * (__Effects_Animations.hits(hitIndex).x + 1) - GRAPHICS_SCREEN_WIDTH + 1) / (GRAPHICS_SCREEN_WIDTH - 1) 'Play the sound effect
+                _SNDPLAYCOPY Audio_Sounds.noHit, , (2 * (__Effects_State.hits(hitIndex).x + 1) - GRAPHICS_SCREEN_WIDTH + 1) / (GRAPHICS_SCREEN_WIDTH - 1) 'Play the sound effect
 
                 EXIT FOR
             END IF
         NEXT
     ELSE 'Otherwise, if this is updating an existing hit
-        FOR hitIndex = 0 TO UBOUND(__Effects_Animations.hits) 'Loop through the hit array
-            IF __Effects_Animations.hits(hitIndex).isActive THEN 'If this hit exists
-                IF __Effects_Animations.hits(hitIndex).frame > __EFFECTS_HIT_LAST_FRAME THEN
+        FOR hitIndex = 0 TO UBOUND(__Effects_State.hits) 'Loop through the hit array
+            IF __Effects_State.hits(hitIndex).isActive THEN 'If this hit exists
+                IF __Effects_State.hits(hitIndex).frame > __EFFECTS_HIT_LAST_FRAME THEN
                     'If the current frame is larger than the number of frames the hit animation has
-                    __Effects_Animations.hits(hitIndex).isActive = _FALSE 'The hit no longer exists
-                    __Effects_Animations.hits(hitIndex).frame = 0 'Set the frame of the hit to 0
+                    __Effects_State.hits(hitIndex).isActive = _FALSE 'The hit no longer exists
+                    __Effects_State.hits(hitIndex).frame = 0 'Set the frame of the hit to 0
                 ELSE 'Otherwise, the hit animation frame needs to be displayed
-                    IF __Effects_Animations.hits(hitIndex).x > 0 _ANDALSO __Effects_Animations.hits(hitIndex).x < (GRAPHICS_SCREEN_WIDTH - __EFFECTS_HIT_WIDTH) _ANDALSO __Effects_Animations.hits(hitIndex).y > 0 _ANDALSO __Effects_Animations.hits(hitIndex).y < (GRAPHICS_SCREEN_HEIGHT - __EFFECTS_HIT_HEIGHT) THEN
+                    IF __Effects_State.hits(hitIndex).x > 0 _ANDALSO __Effects_State.hits(hitIndex).x < (GRAPHICS_SCREEN_WIDTH - __EFFECTS_HIT_WIDTH) _ANDALSO __Effects_State.hits(hitIndex).y > 0 _ANDALSO __Effects_State.hits(hitIndex).y < (GRAPHICS_SCREEN_HEIGHT - __EFFECTS_HIT_HEIGHT) THEN
                         'If the hit is on screen
-                        _PUTIMAGE (__Effects_Animations.hits(hitIndex).x, __Effects_Animations.hits(hitIndex).y), Assets_Images.hit 'blit the hit to the screen
+                        _PUTIMAGE (__Effects_State.hits(hitIndex).x, __Effects_State.hits(hitIndex).y), Assets_Images.hit 'blit the hit to the screen
                     END IF
-                    __Effects_Animations.hits(hitIndex).frame = __Effects_Animations.hits(hitIndex).frame + 1 'increment the animation
+                    __Effects_State.hits(hitIndex).frame = __Effects_State.hits(hitIndex).frame + 1 'increment the animation
                 END IF
             END IF
         NEXT
@@ -222,10 +216,30 @@ END SUB
 
 ''' @brief Marks all explosion slots inactive.
 SUB Effects_ClearExplosions ()
-    SHARED __Effects_Animations AS __Effects_AnimationPool
+    SHARED __Effects_State AS __Effects_StateData
 
     DIM index AS LONG
-    FOR index = 0 TO UBOUND(__Effects_Animations.explosions)
-        __Effects_Animations.explosions(index).isActive = _FALSE
+    FOR index = 0 TO UBOUND(__Effects_State.explosions)
+        __Effects_State.explosions(index).isActive = _FALSE
     NEXT
+END SUB
+
+''' @brief Clears active power-ups, explosions and hit flashes while preserving destruction credit.
+SUB Effects_ClearTransient ()
+    SHARED __Effects_State AS __Effects_StateData
+
+    DIM index AS LONG
+    Effects_ClearPowerUps
+    Effects_ClearExplosions
+    FOR index = 0 TO UBOUND(__Effects_State.hits)
+        __Effects_State.hits(index).isActive = _FALSE
+    NEXT
+END SUB
+
+''' @brief Resets the collectible progress and transient effects for a new run.
+SUB Effects_ResetRun ()
+    SHARED __Effects_State AS __Effects_StateData
+
+    Effects_ClearTransient
+    __Effects_State.destructionCredit = 0
 END SUB

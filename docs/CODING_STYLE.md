@@ -234,6 +234,7 @@ DECLARE SUB Player_Initialize ()
 - Write empty parameter lists as `()` in declarations and definitions of routines that take no arguments. Follow BASIC call syntax at call sites, using ordinary statement syntax for `SUB` calls and expression syntax for `FUNCTION` calls.
 - Keep headers and implementations in sync and update direct dependencies and documentation when changing a routine signature or moving functionality between modules.
 - Build the complete game with `make`. The Makefile enables compiler warnings and explicit declarations by default. Use `make clean` followed by `make` when a clean rebuild is needed. Exercise the affected gameplay or configuration paths after changes to types, state or calculations.
+- Run `make test` to exercise the Catch-based regression suite in `tests/test_main.bas`. Use `make test ARGS="case filter"` to select cases during development. Keep test configuration files in `scratch/test_main` and use the game's actual modules and public APIs. Tests may inspect private state when validating internal invariants. The vendored `tests/Catch.bi` framework retains its upstream `TEST_*` interface.
 
 ## Versioning
 

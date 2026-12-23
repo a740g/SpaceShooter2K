@@ -1,4 +1,4 @@
-# Space Shooter 2000 build (QB64-PE 4.8.1+)
+# Space Shooter 2000 build
 ifeq ($(OS),Windows_NT)
     EXE := .exe
 else
@@ -16,13 +16,16 @@ else
 endif
 
 QB64FLAGS ?= -x -w -e -m -f:OptimizeCppProgram=true
+TEST_QB64FLAGS ?= -x -w -e -m
 TARGET := SpaceShooter2k$(EXE)
 SOURCE := SpaceShooter2k.bas
 INCLUDES := $(wildcard source/*.bi source/*.bm)
 ICON := SpaceShooter2k.ico
+TEST_TARGET := test_main$(EXE)
+TEST_SOURCE := tests/test_main.bas
+TEST_INCLUDES := $(wildcard tests/*.bi tests/*.bm)
 
-# The installed compiler uses a shared internal build area.
-.PHONY: all run clean
+.PHONY: all run test clean
 all: $(TARGET)
 
 $(TARGET): $(SOURCE) $(INCLUDES) $(ICON) Makefile
@@ -31,9 +34,16 @@ $(TARGET): $(SOURCE) $(INCLUDES) $(ICON) Makefile
 run: $(TARGET)
 	"$(abspath $(TARGET))"
 
+test: $(TEST_TARGET)
+	"$(abspath $(TEST_TARGET))" $(ARGS)
+
+$(TEST_TARGET): $(TEST_SOURCE) $(TEST_INCLUDES) $(INCLUDES) Makefile
+	"$(QB64PE)" $(TEST_QB64FLAGS) "$(abspath $(TEST_SOURCE))" -o "$(abspath $(TEST_TARGET))"
+
 clean:
 ifeq ($(OS),Windows_NT)
 	@if exist "$(TARGET)" del /q "$(TARGET)"
+	@if exist "$(TEST_TARGET)" del /q "$(TEST_TARGET)"
 else
-	rm -f "$(TARGET)"
+	rm -f "$(TARGET)" "$(TEST_TARGET)"
 endif

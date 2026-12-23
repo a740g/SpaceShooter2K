@@ -39,6 +39,17 @@ The original [Visual Basic 6](https://winworldpc.com/product/microsoft-visual-ba
 
     Alternatively, open `SpaceShooter2k.bas` in the QB64-PE IDE and press `F5`.
 
+## TESTS
+
+Run the Catch-based regression suite using the same QB64-PE toolchain as the game.
+
+```sh
+make test
+make test ARGS="Collectibles"
+```
+
+The second command runs cases matching the supplied filter. Tests use an offscreen scene and isolated configuration fixtures in `scratch/test_main`. GitHub Actions builds, tests and packages the game for Linux x64, Windows x64 and arm64, and macOS arm64.
+
 ## CONTROLS
 
 Enable controller input with `J` and mouse input with `C` on the title screen. These preferences are saved with the game configuration.
@@ -64,6 +75,10 @@ Unmapped joysticks use the first two axes and buttons 1–4 for fire, bomb, paus
 | W | Adds one weapon upgrade. At maximum weapon level, grants 15 seconds of protection against weapon downgrades. |
 
 Additional qualifying pickups extend their own protection by 15 seconds. All three timers run independently, appear at the bottom of the HUD, and warn in orange-red during the last three seconds. Shield protection also highlights the shield-bar outline. Pausing freezes the timers. Losing a life, advancing to a new level, and ending a run clear every protection.
+
+Every 25 qualifying enemy or obstacle destructions earns a collectible. If all four slots are occupied, the drop waits for a free slot. Partial destruction credit and waiting drops carry across lives and levels, and a new run resets the credit. All overlapping pickups are collected before hostile contact is resolved. Extra bombs collected during a bomb flash detonate in sequence as each flash completes.
+
+The ship flies over background obstacles. Their projectiles can damage the player, consistent with the original collision rules.
 
 ## NOTES
 

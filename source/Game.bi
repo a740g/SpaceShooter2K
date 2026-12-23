@@ -24,11 +24,3 @@ DECLARE SUB Game_ToggleFrameRateLimit ()
 
 ''' @brief Requests a fade-in for the next fully rendered game or menu scene.
 DECLARE SUB Game_RequestFadeIn ()
-
-''' @brief Updates gameplay and draws one frame of the bomb flash.
-''' @param screenMaxX Inclusive horizontal screen boundary in pixels.
-''' @param screenMaxY Inclusive vertical screen boundary in pixels.
-''' @param opacity Flash opacity from 0 to 255.
-''' @param whiteFlash _TRUE for a white flash or _FALSE for a red flash.
-''' @note Preserves the bomb sequence's update order, including collision checks before scene rendering.
-DECLARE SUB Game_UpdateBombFrame (screenMaxX AS LONG, screenMaxY AS LONG, opacity AS LONG, whiteFlash AS _BYTE)

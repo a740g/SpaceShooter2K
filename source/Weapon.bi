@@ -46,5 +46,17 @@ DECLARE SUB Weapon_Fire ()
 ''' @brief Moves and renders active projectiles, including the guided missile targeting logic.
 DECLARE SUB Weapon_Update ()
 
-''' @brief Consumes a bomb when available, runs the flash animation and damages active enemies.
+''' @brief Consumes one stored bomb and starts its flash if no bomb is active.
 DECLARE SUB Weapon_FireBomb ()
+
+''' @brief Stores a collected bomb or schedules an extra bomb for automatic detonation.
+DECLARE SUB Weapon_CollectBomb ()
+
+''' @brief Draws the current white or red bomb flash over the completed gameplay frame.
+DECLARE SUB Weapon_DrawBombFlash ()
+
+''' @brief Advances the bomb animation after presentation and applies its damage at peak brightness.
+DECLARE SUB Weapon_AdvanceBomb ()
+
+''' @brief Cancels the active bomb flash and pending automatic detonations.
+DECLARE SUB Weapon_CancelBomb ()

@@ -37,7 +37,7 @@ SUB Collision_Check ()
     shipRect.l = Player_State.x + __COLLISION_SHIP_LEFT_MARGIN 'make sure to not include the orbiting elements
     shipRect.r = shipRect.l + (PLAYER_SHIP_WIDTH - __COLLISION_SHIP_LEFT_MARGIN) 'same thing, but on the right
 
-    IF __Collision_CheckPowerUps(shipRect, currentTime) THEN EXIT SUB
+    __Collision_CheckPowerUps shipRect, currentTime
     IF __Collision_CheckShipHits(shipRect, currentTime) THEN EXIT SUB
     IF __Collision_CheckLaser1 THEN EXIT SUB
     IF __Collision_CheckLaser2Right THEN EXIT SUB
@@ -59,11 +59,10 @@ FUNCTION __Collision_ExtendProtection (protectedUntil AS _INTEGER64, currentTime
     END IF
 END FUNCTION
 
-''' @brief Collects power-ups whose bounds overlap the player.
+''' @brief Collects all overlapping power-ups before checking hostile collisions.
 ''' @param shipRect Collision bounds of the player ship.
 ''' @param currentTime Current monotonic time in milliseconds.
-''' @return _TRUE when collection ends the current collision pass, otherwise _FALSE.
-FUNCTION __Collision_CheckPowerUps (shipRect AS Math_Rect, currentTime AS _INTEGER64) AS _BYTE
+SUB __Collision_CheckPowerUps (shipRect AS Math_Rect, currentTime AS _INTEGER64)
     SHARED Audio_Sounds AS Audio_SoundHandles
     SHARED Effects_PowerUps() AS Effects_PowerUp
     SHARED Player_State AS Player
@@ -72,58 +71,45 @@ FUNCTION __Collision_CheckPowerUps (shipRect AS Math_Rect, currentTime AS _INTEG
     DIM index AS LONG
 
     FOR index = 0 TO UBOUND(Effects_PowerUps)
-        'define the coordinates for the powerups
+        IF NOT Effects_PowerUps(index).isActive THEN _CONTINUE
         sourceRect.t = Effects_PowerUps(index).y
         sourceRect.b = sourceRect.t + EFFECTS_POWER_UP_HEIGHT
         sourceRect.l = Effects_PowerUps(index).x
         sourceRect.r = sourceRect.l + EFFECTS_POWER_UP_WIDTH
+        IF NOT Math_CheckRectIntersection(shipRect, sourceRect) THEN _CONTINUE
 
-        IF Effects_PowerUps(index).isActive _ANDALSO Math_CheckRectIntersection(shipRect, sourceRect) THEN 'if the power up exists, and the player has collided with it
-            IF Effects_PowerUps(index).kind = EFFECTS_POWER_UP_SHIELD THEN 'if it is a shield powerup
+        SELECT CASE Effects_PowerUps(index).kind
+            CASE EFFECTS_POWER_UP_SHIELD
                 IF Player_State.shields = PLAYER_MAX_SHIELDS THEN
                     Player_State.shieldProtectedUntil = __Collision_ExtendProtection(Player_State.shieldProtectedUntil, currentTime, PLAYER_SHIELD_PROTECTION_DURATION_MS)
                 ELSE
                     Player_State.shields = _MIN(Player_State.shields + __COLLISION_SHIELD_RESTORE, PLAYER_MAX_SHIELDS)
                 END IF
-                Player_State.score = Player_State.score + __COLLISION_SHIELD_SCORE 'player gets a 100 points for this
-                Effects_PowerUps(index).isActive = _FALSE 'the power up no longer exists
-                _SNDSETPOS Audio_Sounds.powerUp, 0 'set the playback buffer position to 0
-                _SNDPLAY Audio_Sounds.powerUp 'play the wav
-                __Collision_CheckPowerUps = _TRUE
-                EXIT FUNCTION
-            ELSEIF Effects_PowerUps(index).kind = EFFECTS_POWER_UP_WEAPON THEN 'if the powerup is a weapon powerup
+                Player_State.score = Player_State.score + __COLLISION_SHIELD_SCORE
+            CASE EFFECTS_POWER_UP_WEAPON
                 IF Player_State.weaponLevel < PLAYER_MAX_WEAPON_LEVEL THEN
                     Player_State.weaponLevel = Player_State.weaponLevel + 1
                 ELSE
                     Player_State.weaponProtectedUntil = __Collision_ExtendProtection(Player_State.weaponProtectedUntil, currentTime, PLAYER_WEAPON_PROTECTION_DURATION_MS)
                 END IF
-                Player_State.score = Player_State.score + __COLLISION_UPGRADE_SCORE 'player gets 200 points for this
-                Effects_PowerUps(index).isActive = _FALSE 'the power up no longer exists
-                _SNDSETPOS Audio_Sounds.powerUp, 0 'set the playback buffer position to 0
-                _SNDPLAY Audio_Sounds.powerUp 'play the wav
-                __Collision_CheckPowerUps = _TRUE
-                EXIT FUNCTION
-            ELSEIF Effects_PowerUps(index).kind = EFFECTS_POWER_UP_BOMB THEN 'the power up is a bomb powerup
-                Player_State.score = Player_State.score + __COLLISION_UPGRADE_SCORE 'give the player a score increase, even if the bombs are at max
-                Effects_PowerUps(index).isActive = _FALSE 'the power up no longer exists
-                _SNDSETPOS Audio_Sounds.powerUp, 0 'set the playback buffer position to 0
-                _SNDPLAY Audio_Sounds.powerUp 'play the wav
-                Player_State.bombCount = Player_State.bombCount + 1 ' increase the number of bombs the player has
-                IF Player_State.bombCount > PLAYER_MAX_BOMBS THEN Weapon_FireBomb ' instant use extra bomb if we are at capacity
-                __Collision_CheckPowerUps = _TRUE
-                EXIT FUNCTION
-            ELSEIF Effects_PowerUps(index).kind = EFFECTS_POWER_UP_INVULNERABILITY THEN 'the power up is an invulnerability power up
+                Player_State.score = Player_State.score + __COLLISION_UPGRADE_SCORE
+            CASE EFFECTS_POWER_UP_BOMB
+                Weapon_CollectBomb
+                Player_State.score = Player_State.score + __COLLISION_UPGRADE_SCORE
+            CASE EFFECTS_POWER_UP_INVULNERABILITY
                 Player_State.invulnerableUntil = __Collision_ExtendProtection(Player_State.invulnerableUntil, currentTime, PLAYER_INVULNERABILITY_DURATION_MS)
                 Player_State.score = Player_State.score + __COLLISION_INVULNERABILITY_SCORE
-                Effects_PowerUps(index).isActive = _FALSE
-                _SNDSETPOS Audio_Sounds.powerUp, 0 'set the playback buffer position to 0
-                _SNDPLAY Audio_Sounds.powerUp 'play the wav
-                _SNDSETPOS Audio_Sounds.invulnerability, 0 'set the playback buffer position to 0
-                _SNDLOOP Audio_Sounds.invulnerability 'play the wav
-            END IF
-        END IF
+                _SNDSETPOS Audio_Sounds.invulnerability, 0
+                _SNDLOOP Audio_Sounds.invulnerability
+            CASE ELSE
+                _CONTINUE
+        END SELECT
+
+        Effects_PowerUps(index).isActive = _FALSE
+        _SNDSETPOS Audio_Sounds.powerUp, 0
+        _SNDPLAY Audio_Sounds.powerUp
     NEXT
-END FUNCTION
+END SUB
 
 ''' @brief Handles collisions between the player and enemies or hostile projectiles.
 ''' @param shipRect Collision bounds of the player ship.
@@ -149,11 +135,12 @@ FUNCTION __Collision_CheckShipHits (shipRect AS Math_Rect, currentTime AS _INTEG
 
                 _SNDPLAYCOPY Audio_Sounds.explosion, , (2 * (World_State.enemies(index).x + World_State.enemies(index).pixelWidth / 2) - GRAPHICS_SCREEN_WIDTH + 1) / (GRAPHICS_SCREEN_WIDTH - 1) 'play the explosion sound
 
-                IF NOT World_State.enemies(index).isInvulnerable THEN World_State.enemies(index).isActive = _FALSE
-                'if the enemy isn't invulnerable the enemy is destroyed
-                Effects_CreateExplosion sourceRect.l + (sourceRect.r - sourceRect.l) \ 2, sourceRect.t + (sourceRect.b - sourceRect.t) \ 2, World_State.enemies(index).explosionType, _FALSE
+                IF NOT World_State.enemies(index).isInvulnerable THEN
+                    World_State.enemies(index).isActive = _FALSE
+                    Player_State.score = Player_State.score + World_State.enemies(index).score
+                END IF
+                Effects_CreateExplosion sourceRect.l + (sourceRect.r - sourceRect.l) \ 2, sourceRect.t + (sourceRect.b - sourceRect.t) \ 2, World_State.enemies(index).explosionType, World_State.enemies(index).isInvulnerable
                 Player_ApplyHit CLNG(World_State.enemies(index).collisionDamage), currentTime
-                Player_State.score = Player_State.score + World_State.enemies(index).score 'add the score value of this enemy to the players score
                 __Collision_CheckShipHits = _TRUE
                 EXIT FUNCTION
             END IF

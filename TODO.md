@@ -32,6 +32,7 @@ Compile after each migration stage before proceeding. Use the QB64-PE wiki MCP a
 - Native input verification detected one connected controller, checked the analog dead zone and exercised mouse motion, held fire and button-press events through the runtime. Existing version-two configurations and the new mouse preference passed reload checks. Physical controller playtesting remains outstanding.
 - The collectible protection update passed the optimized QB64-PE 4.8.1 build, all 33 individual formatter checks and 98 regression checks in a hidden probe with a test-only input-focus fixture. These covered every hostile-hit and protection combination, restoration and upgrade boundaries, additive stacking beyond double-precision integer range, exact expiration, independent pause/resume timing, automatic bombs and bomb-frame collisions, protection audio and HUD rendering, new-game initialization, level transitions, life loss, confirmed quit, game over and victory.
 - The byte-access and predefined-constant update passed 313 hidden regression checks covering character codes and assignments, title and exit shortcuts, all eight map files, level loading, resource handles, countdown formatting and HUD colors. Eight before-and-after INI fixture files matched byte for byte, including CRLF and LF settings and configuration save/reload.
+- Version 2.3.3 passes the optimized Windows build with QB64-PE 4.8.1, all 33 source formatter checks and both test-file formatter checks. The persistent Catch suite passes 281 assertions in 10 cases, including the four-slot pickup pool, destruction credit, simultaneous pickups, all hostile hit paths, queued bombs, confirmed run reset, life loss, level cleanup, timer expiration and INI insertion. Case filtering and incremental build checks also pass. A failure probe with 256 intentional assertion failures returned exit status 1. GitHub Actions is configured for the four platform builds and tests. Hosted execution is pending.
 
 ## Existing gameplay improvements
 
@@ -53,18 +54,19 @@ Compile after each migration stage before proceeding. Use the QB64-PE wiki MCP a
 - [x] Preserve remaining protection durations during pauses and clear all protections on death, level transitions, game over, victory and run reset.
 - [x] Display independent protection countdowns, expiration warnings and a protected shield-bar outline. Update the player instructions.
 - [x] Verify protection interactions, timing, lifecycle and rendering with the installed QB64-PE compiler.
-- [ ] Playtest protection balance, including ramming incentives, high-tier weapon retention and uncapped frame rates.
+- [ ] Playtest protection balance, including ramming incentives, high-tier weapon retention and uncapped frame rates. Automated collision scenarios verify the trade-offs: shield protection allows damage-free rams but still downgrades the weapon, weapon protection retains the tier but still takes shield damage, and invulnerability protects both. The capped and uncapped bomb-frame tests verify independent wall-clock expiration. Human gameplay balance assessment remains outstanding.
+  - At 52 updates per second, the map data contains approximately 2.5–7.6 qualifying targets per second over the nominal level durations. The 25-destruction drop threshold and existing probabilities yield an average of 56 destructions per S, 113 per W and 225 per I. Under ideal destruction and collection conditions at maximum shield and weapon strength, level eight could award roughly 203% of its elapsed time in shield protection and 101% in weapon protection. Actual coverage depends on collecting drops, reaching maximum capacity, surviving and the timing of pickups. Uncapped updates increase the potential rate of earning protection. Keep the approved durations and probabilities pending human playtesting.
 
 ## Collectible and gameplay fixes for the next round
 
-- [ ] Correct the collectible pool search bounds and allow all four allocated slots to be used. Review what happens to the destruction credit when no free slot is available.
-- [ ] Make collectible collision-pass handling consistent across S, W, B and I, including simultaneous pickups and hostile contact.
-- [ ] Reset the destruction counter at the start of a new run and define whether partial progress should be retained across lives and levels.
-- [ ] Award collectible and level destruction credit only for actual qualifying destructions. Review bomb explosions on surviving enemies and collision credit for invulnerable targets.
-- [ ] Prevent reentrant bomb activation when a maximum-capacity bomb pickup or held bomb control overlaps an active bomb animation. Preserve automatic detonation of extra bombs.
-- [ ] Preserve a confirmed end-run request during the nested bomb update loop and stop bomb effects safely when gameplay has ended.
-- [ ] Clarify whether physical obstacle contact is intended to cause damage. The obstacle template collision-damage field currently has no corresponding player collision path.
-- [ ] Audit level transition cleanup of active hostile entities and obstacle projectile flags.
-- [ ] Reset the extra-life score threshold and notification state when a new run starts.
-- [ ] Review frame presentation after respawning so the resumed gameplay HUD appears on a fully rendered scene.
-- [ ] Correct INI insertion of a new key into a non-final section. In both CRLF and LF fixtures, the existing writer concatenates the new key to the preceding value and the new key cannot be read back.
+- [x] Correct the collectible pool search bounds and use all four allocated slots. Earned drops wait for a free slot and active pickups advance once per frame.
+- [x] Collect all overlapping S, W, B and I pickups before resolving hostile contact in the same collision pass.
+- [x] Reset destruction credit for a new run. Retain partial and deferred credit across lives and levels.
+- [x] Award collectible and level destruction credit only for qualifying destructions. Bomb hits on surviving enemies and rams against invulnerable targets provide no destruction credit.
+- [x] Prevent reentrant bomb activation. Queue maximum-capacity pickups during an active flash and detonate them in order without spending stored bombs.
+- [x] Replace the nested bomb update loop with a frame-driven animation. Confirmed end-run requests cancel the flash and pending bombs, and scene transitions and life loss clear the bomb state.
+- [x] Confirm physical obstacle contact follows the original fly-over behavior. Remove the unused obstacle collision-damage assignment and retain projectile damage. [Original DirectX sample collision routine](https://github.com/oxiKKK/dx7sdk/blob/0e34cd0ff275f5ed91c82963f75297623714acf3/dx7sdk-700.1/samples/multimedia/vbsamples/dxmisc/src/spaceshooter/spaceshooter.bas#L1270).
+- [x] Clear active hostile entities, obstacle projectile flags and player projectiles across level transitions. Release previous background images before reloading the map thumbnails and reset the empty-section counter.
+- [x] Reset the extra-life score threshold and notification state when a new run starts.
+- [x] Return from the gameplay update after a respawn sequence presents its own frames. Draw the HUD with the next complete gameplay scene.
+- [x] Correct INI insertion into non-final sections, preserving the prior value, subsequent sections and CRLF or LF line endings.

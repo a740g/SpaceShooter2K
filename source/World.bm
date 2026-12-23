@@ -48,6 +48,21 @@ SUB World_Initialize ()
     __World_InitializeBackgrounds
 END SUB
 
+''' @brief Clears all active enemy ships, obstacles and their projectiles.
+SUB World_ClearEntities ()
+    SHARED World_State AS World_StateData
+
+    DIM index AS LONG
+    FOR index = 0 TO UBOUND(World_State.enemies)
+        World_State.enemies(index).isActive = _FALSE
+        World_State.enemies(index).hasActiveFire = _FALSE
+    NEXT
+    FOR index = 0 TO UBOUND(World_State.obstacles)
+        World_State.obstacles(index).isActive = _FALSE
+        World_State.obstacles(index).hasActiveFire = _FALSE
+    NEXT
+END SUB
+
 ''' @brief Populates the initial star field.
 SUB __World_InitializeStars ()
     SHARED __World_Stars() AS __World_Star
@@ -258,7 +273,6 @@ SUB __World_InitializeObstacles ()
     World_State.obstacleTemplates(2).fileName = "plate3.gif"
     World_State.obstacleTemplates(2).pixelHeight = 40
     World_State.obstacleTemplates(2).pixelWidth = 40
-    World_State.obstacleTemplates(2).collisionDamage = 100
     World_State.obstacleTemplates(2).speed = 1
     World_State.obstacleTemplates(2).hasDestroyedSprite = _TRUE
     World_State.obstacleTemplates(2).destroyedSpriteIndex = WORLD_DESTROYED_OBSTACLE_INDEX

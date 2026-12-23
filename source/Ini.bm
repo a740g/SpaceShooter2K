@@ -354,54 +354,22 @@ SUB Ini_WriteSetting (fileName AS STRING, sectionName AS STRING, keyName AS STRI
         END IF
     ELSEIF __Ini_State.result = __INI_KEY_NOT_FOUND OR __Ini_State.result = __INI_SECTION_NOT_FOUND THEN 'Key not found, Section not found
         __Ini_State.result = __INI_SUCCESS
-        IF LCASE$(__Ini_State.lastSection) = LCASE$(formattedSection) THEN
-            'find this section$ in the current ini file;
-            DIM bracketPosition AS _UNSIGNED LONG
-            DIM beginSection AS _UNSIGNED LONG, endSection AS _UNSIGNED LONG
-            DIM index AS _UNSIGNED LONG
-            DIM characterCode AS _UNSIGNED _BYTE
-
-            beginSection = 0
-            endSection = 0
-
-            findSection:
-            beginSection = INSTR(beginSection + 1, LCASE$(__Ini_State.fileText), LCASE$(formattedSection))
-            IF beginSection = 0 THEN GOTO createSection
-
-            'identify if this occurrence is actually the section header and not something else
-            FOR index = beginSection - 1 TO 1 STEP -1
-                characterCode = ASC(__Ini_State.fileText, index)
-                IF characterCode = _ASC_LF THEN EXIT FOR
-                IF characterCode <> _ASC_SPACE THEN
-                    'not the section header
-                    GOTO findSection
-                END IF
-            NEXT
-
-            'we found it; time to identify where this section ends
-            '(either another [section], a blank line or the end of the file
-            bracketPosition = INSTR(beginSection + 1, __Ini_State.fileText, _CHR_LEFTSQUAREBRACKET)
-            IF bracketPosition > 0 THEN
-                FOR index = bracketPosition - 1 TO 1 STEP -1
-                    IF ASC(__Ini_State.fileText, index) = _ASC_LF THEN endSection = index + 1 - LEN(__Ini_State.lineEnding): EXIT FOR
-                    IF index <= beginSection THEN EXIT FOR
-                NEXT
+        IF LCASE$(__Ini_State.lastSection) = LCASE$(formattedSection) _ANDALSO LEN(__Ini_State.sectionText) > 0 THEN
+            ' Reuse the section parsed by Ini_ReadSetting, including quoted values.
+            DIM sectionPosition AS _UNSIGNED LONG, endSection AS _UNSIGNED LONG
+            sectionPosition = INSTR(__Ini_State.fileText, __Ini_State.sectionText)
+            IF sectionPosition = 0 THEN GOTO createSection
+            endSection = sectionPosition + LEN(__Ini_State.sectionText)
+            __Ini_State.updatedFileText = LEFT$(__Ini_State.fileText, endSection - 1)
+            IF RIGHT$(__Ini_State.updatedFileText, LEN(__Ini_State.lineEnding)) <> __Ini_State.lineEnding THEN
+                __Ini_State.updatedFileText = __Ini_State.updatedFileText + __Ini_State.lineEnding
             END IF
-
-            IF endSection > 0 THEN
-                'add values to the end of the specified section$
-                __Ini_State.updatedFileText = LEFT$(__Ini_State.fileText, endSection - 1)
-                __Ini_State.updatedFileText = __Ini_State.updatedFileText + requestedKey + _CHR_EQUAL + formattedValue + __Ini_State.lineEnding
-                IF MID$(__Ini_State.fileText, endSection, LEN(__Ini_State.lineEnding)) <> __Ini_State.lineEnding THEN __Ini_State.updatedFileText = __Ini_State.updatedFileText + __Ini_State.lineEnding
-                __Ini_State.updatedFileText = __Ini_State.updatedFileText + MID$(__Ini_State.fileText, endSection)
-            ELSE
-                'add values to the end of the file
-                __Ini_State.updatedFileText = __Ini_State.fileText
-                IF RIGHT$(__Ini_State.updatedFileText, LEN(__Ini_State.lineEnding)) = __Ini_State.lineEnding THEN
-                    __Ini_State.updatedFileText = __Ini_State.updatedFileText + requestedKey + _CHR_EQUAL + formattedValue
-                ELSE
-                    __Ini_State.updatedFileText = __Ini_State.updatedFileText + __Ini_State.lineEnding + requestedKey + _CHR_EQUAL + formattedValue
+            __Ini_State.updatedFileText = __Ini_State.updatedFileText + requestedKey + _CHR_EQUAL + formattedValue
+            IF endSection <= LEN(__Ini_State.fileText) THEN
+                IF MID$(__Ini_State.fileText, endSection, LEN(__Ini_State.lineEnding)) <> __Ini_State.lineEnding THEN
+                    __Ini_State.updatedFileText = __Ini_State.updatedFileText + __Ini_State.lineEnding
                 END IF
+                __Ini_State.updatedFileText = __Ini_State.updatedFileText + MID$(__Ini_State.fileText, endSection)
             END IF
 
             __Ini_Commit

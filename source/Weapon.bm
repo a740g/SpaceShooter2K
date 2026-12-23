@@ -36,32 +36,38 @@ CONST __WEAPON_MISSILE_ACCELERATION! = 0.05!
 CONST __WEAPON_BOMB_FLASH_RISE_STEP& = 20&
 CONST __WEAPON_BOMB_FLASH_FALL_STEP& = 5&
 
+TYPE __Weapon_BombStateData
+    opacity AS LONG
+    whiteFlash AS _BYTE
+    pendingBombs AS LONG
+END TYPE
+
+DIM __Weapon_BombState AS __Weapon_BombStateData
+
 ''' @brief Initializes laser projectile dimensions and clears the laser pools.
 SUB Weapon_Initialize ()
     SHARED Weapon_Projectiles AS Weapon_ProjectilePool
 
     DIM index AS LONG
+    DIM emptyProjectiles AS Weapon_ProjectilePool
+    Weapon_Projectiles = emptyProjectiles
 
     FOR index = 0 TO UBOUND(Weapon_Projectiles.laser1Shots)
-        Weapon_Projectiles.laser1Shots(index).isActive = _FALSE
         Weapon_Projectiles.laser1Shots(index).pixelWidth = __WEAPON_LASER_1_WIDTH
         Weapon_Projectiles.laser1Shots(index).pixelHeight = __WEAPON_LASER_1_HEIGHT
     NEXT
 
     FOR index = 0 TO UBOUND(Weapon_Projectiles.laser2RightShots)
-        Weapon_Projectiles.laser2RightShots(index).isActive = _FALSE
         Weapon_Projectiles.laser2RightShots(index).pixelWidth = WEAPON_LASER_2_WIDTH
         Weapon_Projectiles.laser2RightShots(index).pixelHeight = WEAPON_LASER_2_HEIGHT
     NEXT
 
     FOR index = 0 TO UBOUND(Weapon_Projectiles.laser2LeftShots)
-        Weapon_Projectiles.laser2LeftShots(index).isActive = _FALSE
         Weapon_Projectiles.laser2LeftShots(index).pixelWidth = WEAPON_LASER_2_WIDTH
         Weapon_Projectiles.laser2LeftShots(index).pixelHeight = WEAPON_LASER_2_HEIGHT
     NEXT
 
     FOR index = 0 TO UBOUND(Weapon_Projectiles.laser3Shots)
-        Weapon_Projectiles.laser3Shots(index).isActive = _FALSE
         Weapon_Projectiles.laser3Shots(index).pixelWidth = __WEAPON_LASER_3_WIDTH
         Weapon_Projectiles.laser3Shots(index).pixelHeight = __WEAPON_LASER_3_HEIGHT
     NEXT
@@ -331,51 +337,119 @@ SUB Weapon_Update ()
     LOOP
 END SUB
 
-''' @brief Consumes a bomb when available, runs the flash animation and damages active enemies.
-SUB Weapon_FireBomb ()
-    SHARED Audio_Sounds AS Audio_SoundHandles
+''' @brief Starts a bomb flash with its initial white frame.
+SUB __Weapon_StartBomb ()
+    SHARED __Weapon_BombState AS __Weapon_BombStateData
     SHARED Player_State AS Player
+
+    Player_State.isBombActive = _TRUE
+    __Weapon_BombState.opacity = 0
+    __Weapon_BombState.whiteFlash = _TRUE
+END SUB
+
+''' @brief Consumes one stored bomb and starts its flash if no bomb is active.
+SUB Weapon_FireBomb ()
+    SHARED Player_State AS Player
+
+    IF Player_State.isBombActive _ORELSE Player_State.bombCount <= 0 THEN EXIT SUB
+
+    Player_State.bombCount = Player_State.bombCount - 1
+    __Weapon_StartBomb
+END SUB
+
+''' @brief Stores a collected bomb or schedules an extra bomb for automatic detonation.
+SUB Weapon_CollectBomb ()
+    SHARED __Weapon_BombState AS __Weapon_BombStateData
+    SHARED Player_State AS Player
+
+    IF Player_State.bombCount < PLAYER_MAX_BOMBS THEN
+        Player_State.bombCount = Player_State.bombCount + 1
+    ELSEIF Player_State.isBombActive THEN
+        __Weapon_BombState.pendingBombs = __Weapon_BombState.pendingBombs + 1
+    ELSE
+        __Weapon_StartBomb
+    END IF
+END SUB
+
+''' @brief Draws the current white or red bomb flash over the completed gameplay frame.
+SUB Weapon_DrawBombFlash ()
+    SHARED __Weapon_BombState AS __Weapon_BombStateData
+    SHARED Game_IsStarted AS _BYTE
+    SHARED Player_State AS Player
+
+    IF NOT Game_IsStarted _ORELSE NOT Player_State.isBombActive THEN EXIT SUB
+
+    DIM flashColor AS _UNSIGNED LONG
+    IF __Weapon_BombState.whiteFlash THEN
+        flashColor = _RGBA32(_UBYTE_MAX, _UBYTE_MAX, _UBYTE_MAX, __Weapon_BombState.opacity)
+    ELSE
+        flashColor = _RGBA32(_UBYTE_MAX, 0, 0, __Weapon_BombState.opacity)
+    END IF
+    LINE (0, 0)-(_WIDTH - 1, _HEIGHT - 1), flashColor, BF
+END SUB
+
+''' @brief Applies bomb damage and credits only enemies actually destroyed.
+SUB __Weapon_ApplyBombDamage ()
+    SHARED Audio_Sounds AS Audio_SoundHandles
     SHARED World_State AS World_StateData
 
-    DIM index AS LONG 'standard count variable
-    DIM AS LONG screenMaxX, screenMaxY
+    DIM index AS LONG
+    DIM updatedHits AS LONG
+    DIM destroyed AS _BYTE
 
-    ' Screen x & y max
-    screenMaxX = _WIDTH - 1
-    screenMaxY = _HEIGHT - 1
-
-    IF Player_State.bombCount = 0 THEN EXIT SUB 'if there aren't any missiles, exit the sub
-    Player_State.bombCount = Player_State.bombCount - 1 'otherwise, decrement the number of bombs the player has
-    FOR index = 0 TO GRAPHICS_MAX_ALPHA STEP __WEAPON_BOMB_FLASH_RISE_STEP
-        Game_UpdateBombFrame screenMaxX, screenMaxY, index, _TRUE
-    NEXT
-
-    _SNDSETPOS Audio_Sounds.missile, 0 'set the missile wav buffer position to 0
-    _SNDPLAY Audio_Sounds.missile 'play the missile wav
-    FOR index = 0 TO UBOUND(World_State.enemies) 'loop through all the enemies
+    _SNDSETPOS Audio_Sounds.missile, 0
+    _SNDPLAY Audio_Sounds.missile
+    FOR index = 0 TO UBOUND(World_State.enemies)
         IF World_State.enemies(index).isActive _ANDALSO NOT World_State.enemies(index).isInvulnerable THEN
-            Effects_CreateExplosion CLNG(World_State.enemies(index).x) + World_State.enemies(index).pixelWidth \ 2, CLNG(World_State.enemies(index).y) + World_State.enemies(index).pixelHeight \ 2, World_State.enemies(index).explosionType, _FALSE
+            updatedHits = CLNG(World_State.enemies(index).hitCount) + __WEAPON_BOMB_DAMAGE
+            destroyed = updatedHits >= World_State.enemies(index).hitsToDestroy
+            Effects_CreateExplosion CLNG(World_State.enemies(index).x) + World_State.enemies(index).pixelWidth \ 2, CLNG(World_State.enemies(index).y) + World_State.enemies(index).pixelHeight \ 2, World_State.enemies(index).explosionType, NOT destroyed
+            World_State.enemies(index).hasActiveFire = _FALSE
 
-            World_State.enemies(index).hasActiveFire = _FALSE 'erase any existing enemy fire
-            World_State.enemies(index).hitCount = World_State.enemies(index).hitCount + __WEAPON_BOMB_DAMAGE
-
-            IF World_State.enemies(index).hitCount >= World_State.enemies(index).hitsToDestroy THEN
-                'check to see if the enemy has been hit more times than it takes for it to die, if it has
-                'reset the enemy
-                World_State.enemies(index).isActive = _FALSE 'the enemy no longer exists
-                World_State.enemies(index).targetX = 0 'it has no x target
-                World_State.enemies(index).targetY = 0 'it has no y target
-                World_State.enemies(index).hitCount = 0 'it has never been hit
-                World_State.enemies(index).velocityX = 0 'there is no velocity
+            IF destroyed THEN
+                World_State.enemies(index).isActive = _FALSE
+                World_State.enemies(index).targetX = 0
+                World_State.enemies(index).targetY = 0
+                World_State.enemies(index).hitCount = 0
+                World_State.enemies(index).velocityX = 0
+            ELSE
+                World_State.enemies(index).hitCount = updatedHits
             END IF
         END IF
     NEXT
+END SUB
 
-    'The rest of the sub takes the red index, and increments it back to black, while mainting normal gameplay procedures
+''' @brief Advances the bomb animation after presentation and applies its damage at peak brightness.
+SUB Weapon_AdvanceBomb ()
+    SHARED __Weapon_BombState AS __Weapon_BombStateData
+    SHARED Game_IsStarted AS _BYTE
+    SHARED Player_State AS Player
 
-    FOR index = GRAPHICS_MAX_ALPHA TO 0 STEP -__WEAPON_BOMB_FLASH_FALL_STEP
-        Game_UpdateBombFrame screenMaxX, screenMaxY, index, _FALSE
-    NEXT
+    IF NOT Game_IsStarted _ORELSE NOT Player_State.isBombActive THEN EXIT SUB
 
-    Player_State.isBombActive = _FALSE 'The ship is no longer firing a missle
+    IF __Weapon_BombState.whiteFlash THEN
+        __Weapon_BombState.opacity = __Weapon_BombState.opacity + __WEAPON_BOMB_FLASH_RISE_STEP
+        IF __Weapon_BombState.opacity > GRAPHICS_MAX_ALPHA THEN
+            __Weapon_ApplyBombDamage
+            __Weapon_BombState.whiteFlash = _FALSE
+            __Weapon_BombState.opacity = GRAPHICS_MAX_ALPHA
+        END IF
+    ELSEIF __Weapon_BombState.opacity > 0 THEN
+        __Weapon_BombState.opacity = __Weapon_BombState.opacity - __WEAPON_BOMB_FLASH_FALL_STEP
+    ELSEIF __Weapon_BombState.pendingBombs > 0 THEN
+        __Weapon_BombState.pendingBombs = __Weapon_BombState.pendingBombs - 1
+        __Weapon_StartBomb
+    ELSE
+        Player_State.isBombActive = _FALSE
+    END IF
+END SUB
+
+''' @brief Cancels the active bomb flash and pending automatic detonations.
+SUB Weapon_CancelBomb ()
+    SHARED __Weapon_BombState AS __Weapon_BombStateData
+    SHARED Player_State AS Player
+
+    DIM emptyBombState AS __Weapon_BombStateData
+    __Weapon_BombState = emptyBombState
+    Player_State.isBombActive = _FALSE
 END SUB

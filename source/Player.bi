@@ -33,7 +33,7 @@ TYPE Player
     velocityY AS SINGLE 'Y velocity of the ship
     bombCount AS LONG 'the number of super bombs the player has
     isAlarmActive AS _BYTE 'Determines if the alarm sound is being played so it can be turned off temporarily when the game is paused
-    isBombActive AS _BYTE 'Toggles whether the ship is currently firing a missile
+    isBombActive AS _BYTE 'Whether a bomb animation is in progress
     lives AS _UNSIGNED _BYTE
     shields AS LONG
     score AS LONG
@@ -41,7 +41,7 @@ END TYPE
 
 DIM Player_State AS Player
 
-''' @brief Initializes the score threshold for the next extra life.
+''' @brief Resets the extra-life score threshold and notification for a new run.
 DECLARE SUB Player_Initialize ()
 
 ''' @brief Awards an extra life when the score passes its threshold and displays the notification.
@@ -76,4 +76,5 @@ DECLARE SUB Player_DrawInvulnerability (currentTime AS _INTEGER64)
 DECLARE SUB Player_ApplyHit (shieldDamage AS LONG, currentTime AS _INTEGER64)
 
 ''' @brief Updates the low-shield alarm and handles ship destruction, life loss and game-over transitions.
-DECLARE SUB Player_UpdateShields ()
+''' @return _TRUE if a life-loss or game-over sequence consumed the current frame, otherwise _FALSE.
+DECLARE FUNCTION Player_UpdateShields () AS _BYTE

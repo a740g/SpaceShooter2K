@@ -34,17 +34,19 @@ CONST __PLAYER_GAME_OVER_DELAY_MS&& = 3000&&
 
 TYPE __Player_StateData
     nextExtraLifeScore AS LONG
+    extraLifeMessageUntil AS _INTEGER64
     invulnerabilityFrame AS LONG
     warningCount AS LONG
 END TYPE
 
 DIM __Player_State AS __Player_StateData
 
-''' @brief Initializes the score threshold for the next extra life.
+''' @brief Resets the extra-life score threshold and notification for a new run.
 SUB Player_Initialize ()
     SHARED __Player_State AS __Player_StateData
 
     __Player_State.nextExtraLifeScore = __PLAYER_EXTRA_LIFE_SCORE
+    __Player_State.extraLifeMessageUntil = 0
 END SUB
 
 ''' @brief Awards an extra life when the score passes its threshold and displays the notification.
@@ -53,26 +55,23 @@ SUB Player_UpdateExtraLife ()
     SHARED Audio_Sounds AS Audio_SoundHandles
     SHARED Player_State AS Player
 
-    STATIC showExtraLifeMessage AS _BYTE 'Flag that is set if an extra life message needs to be displayed
-    STATIC extraLifeMessageUntil AS _INTEGER64 'Variable used to hold the targeted time
     DIM currentTime AS _INTEGER64
 
     IF Player_State.score > __Player_State.nextExtraLifeScore THEN 'If the current score is larger than the score needed to get an extra life
         __Player_State.nextExtraLifeScore = __Player_State.nextExtraLifeScore + __PLAYER_EXTRA_LIFE_SCORE 'Increase the extra life target score
         _SNDSETPOS Audio_Sounds.extraLife, 0 'Set the extra life wave position to the beginning
         _SNDPLAY Audio_Sounds.extraLife 'Play the extra life wave file
-        showExtraLifeMessage = _TRUE 'Toggle the extra life display flag to on
         currentTime = Time_GetMilliseconds
-        extraLifeMessageUntil = currentTime + __PLAYER_EXTRA_LIFE_MESSAGE_MS
+        __Player_State.extraLifeMessageUntil = currentTime + __PLAYER_EXTRA_LIFE_MESSAGE_MS
         Player_State.lives = Player_State.lives + 1 'increase the players life by 1
-    ELSEIF showExtraLifeMessage THEN
+    ELSEIF __Player_State.extraLifeMessageUntil > 0 THEN
         currentTime = Time_GetMilliseconds
     END IF
 
-    IF showExtraLifeMessage _ANDALSO extraLifeMessageUntil > currentTime THEN
+    IF __Player_State.extraLifeMessageUntil > currentTime THEN
         Graphics_DrawCenteredText "EXTRA LIFE!", 250, Tomato 'Display the extra life message
     ELSE
-        showExtraLifeMessage = _FALSE 'Otherwise, if we have gone past the display duration, turn the display flag off
+        __Player_State.extraLifeMessageUntil = 0
     END IF
 END SUB
 
@@ -284,16 +283,15 @@ SUB Player_ApplyHit (shieldDamage AS LONG, currentTime AS _INTEGER64)
 END SUB
 
 ''' @brief Updates the low-shield alarm and handles ship destruction, life loss and game-over transitions.
-SUB Player_UpdateShields ()
+''' @return _TRUE if a life-loss or game-over sequence consumed the current frame, otherwise _FALSE.
+FUNCTION Player_UpdateShields () AS _BYTE
     SHARED Audio_Sounds AS Audio_SoundHandles
     SHARED Game_IsStarted AS _BYTE
     SHARED Level_Progress AS Level_ProgressState
     SHARED Player_State AS Player
-    SHARED Weapon_Projectiles AS Weapon_ProjectilePool
     SHARED World_State AS World_StateData
 
     DIM startTime AS _INTEGER64 'variable to store the current tick count
-    DIM index AS LONG 'standard loop variable
 
     IF Player_State.shields > 0 THEN 'if there is more than 0% shields left
         IF Player_State.shields < __PLAYER_LOW_SHIELD_THRESHOLD THEN 'if the shields are less than 25% then
@@ -304,33 +302,27 @@ SUB Player_UpdateShields ()
             Player_State.isAlarmActive = _FALSE 'the flag is set to off
         END IF
     ELSE 'The player has died
+        Player_UpdateShields = _TRUE
         Player_ClearProtections
+        Weapon_CancelBomb
         Input_Clear
         _SNDSETPOS Audio_Sounds.playerDies, 0 'set the dies wave to the beginning
         _SNDPLAY Audio_Sounds.playerDies 'play the explosion sound
         _SNDSTOP Audio_Sounds.alarm 'stop playing the alarm sound effect
         Effects_CreateExplosion CLNG(Player_State.x) + PLAYER_SHIP_WIDTH \ 2, CLNG(Player_State.y) + PLAYER_SHIP_HEIGHT \ 2, 0, _TRUE 'create an explosion where the player was
         startTime = Time_GetMilliseconds 'get the current tick count
-        FOR index = 0 TO UBOUND(World_State.enemies) 'loop through all the enemies and
-            World_State.enemies(index).isActive = _FALSE 'the enemies no longer exist
-            World_State.enemies(index).hasActiveFire = _FALSE 'the enemies' weapons no longer exist
-        NEXT
-        FOR index = 0 TO UBOUND(Weapon_Projectiles.guidedMissiles) 'loop through all the players guided missiles
-            Weapon_Projectiles.guidedMissiles(index).isActive = _FALSE 'they no longer exist
-        NEXT
-        FOR index = 0 TO UBOUND(World_State.obstacles) 'make all the obstacles non-existent
-            World_State.obstacles(index).isActive = _FALSE 'the obstacle doesn't exist
-            World_State.obstacles(index).hasActiveFire = _FALSE 'the obstacle hasn't fired
-        NEXT
+        World_ClearEntities
+        Weapon_Initialize
         Effects_ClearPowerUps
         Player_State.lives = Player_State.lives - 1 'the player loses a life
         Player_State.shields = PLAYER_MAX_SHIELDS 'shields are at full again
 
         Player_State.x = PLAYER_SPAWN_X 'center the ships' X
         Player_State.y = PLAYER_SPAWN_Y 'and Y
+        Player_State.velocityX = 0
+        Player_State.velocityY = 0
         Player_State.weaponLevel = 0 'the player is back to no powerups
         Player_State.isAlarmActive = _FALSE 'the alarm flag is set to off
-        Player_State.isBombActive = _FALSE 'the firing missle flag is set to off
 
         Level_Progress.currentSection = Level_Progress.currentSection + __PLAYER_RESPAWN_REWIND 'Set the player back a bit
         IF Level_Progress.currentSection > LEVEL_START_SECTION THEN Level_Progress.currentSection = LEVEL_START_SECTION 'Make sure we don't go over the limit
@@ -348,6 +340,7 @@ SUB Player_UpdateShields ()
 
                 _DISPLAY 'flip the front buffer with the back
             LOOP 'keep looping until two seconds pass
+            Effects_ClearTransient
             _SNDSETPOS Audio_Sounds.energize, 0 'set the energize sound effect to the beginning
             _SNDPLAY Audio_Sounds.energize 'play the energize sound effect
         ELSE 'If the player has no lives left
@@ -364,6 +357,7 @@ SUB Player_UpdateShields ()
 
                 _DISPLAY 'flip the front and back surfaces
             LOOP 'continues looping for three seconds
+            Effects_ClearTransient
             Graphics_FadeScreen _FALSE 'Fade the screen to black
             Player_State.shields = PLAYER_MAX_SHIELDS 'shields are at 100%
             Player_State.x = PLAYER_SPAWN_X 'reset the players X
@@ -379,4 +373,4 @@ SUB Player_UpdateShields ()
             Game_RequestFadeIn
         END IF
     END IF
-END SUB
+END FUNCTION
