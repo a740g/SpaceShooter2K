@@ -40,6 +40,7 @@ TYPE __Weapon_BombStateData
     opacity AS LONG
     whiteFlash AS _BYTE
     pendingBombs AS LONG
+    flashColor AS _UNSIGNED LONG
 END TYPE
 
 DIM __Weapon_BombState AS __Weapon_BombStateData
@@ -197,7 +198,7 @@ SUB Weapon_Fire ()
     END IF
 END SUB
 
-''' @brief Moves and renders active projectiles, including the guided missile targeting logic.
+''' @brief Moves and queues active projectiles, including the guided missile targeting logic.
 SUB Weapon_Update ()
     SHARED Assets_Images AS Assets_ImageHandles
     SHARED Weapon_Projectiles AS Weapon_ProjectilePool
@@ -215,7 +216,7 @@ SUB Weapon_Update ()
                 Weapon_Projectiles.laser1Shots(projectileIndex).y = 0 'reset the Y position
                 Weapon_Projectiles.laser1Shots(projectileIndex).x = 0 'reset the X position
             ELSE 'otherwise
-                _PUTIMAGE (Weapon_Projectiles.laser1Shots(projectileIndex).x, Weapon_Projectiles.laser1Shots(projectileIndex).y), Assets_Images.laser1 'blit the laser to the screen
+                Graphics_QueueImage Assets_Images.laser1, Weapon_Projectiles.laser1Shots(projectileIndex).x, Weapon_Projectiles.laser1Shots(projectileIndex).y, 0, -__WEAPON_LASER_SPEED
             END IF
         END IF
         projectileIndex = projectileIndex + 1 'increment the count
@@ -233,7 +234,7 @@ SUB Weapon_Update ()
                 'if the laser goes off the screen then
                 Weapon_Projectiles.laser2RightShots(projectileIndex).isActive = _FALSE 'the laser no longer exists
             ELSE 'otherwise
-                _PUTIMAGE (Weapon_Projectiles.laser2RightShots(projectileIndex).x, Weapon_Projectiles.laser2RightShots(projectileIndex).y), Assets_Images.laser2Right, , (WEAPON_LASER_2_WIDTH, 0)-(WEAPON_LASER_2_WIDTH * 2, WEAPON_LASER_2_HEIGHT) 'blit the laser to the screen
+                Graphics_QueueSprite Assets_Images.laser2Right, Weapon_Projectiles.laser2RightShots(projectileIndex).x, Weapon_Projectiles.laser2RightShots(projectileIndex).y, Weapon_Projectiles.laser2RightShots(projectileIndex).velocityX, Weapon_Projectiles.laser2RightShots(projectileIndex).velocityY, WEAPON_LASER_2_WIDTH, 0, WEAPON_LASER_2_WIDTH + 1, WEAPON_LASER_2_HEIGHT + 1
             END IF
         END IF
         projectileIndex = projectileIndex + 1 'increment the count
@@ -250,7 +251,7 @@ SUB Weapon_Update ()
             IF Weapon_Projectiles.laser2LeftShots(projectileIndex).x < 0 _ORELSE Weapon_Projectiles.laser2LeftShots(projectileIndex).x > (GRAPHICS_SCREEN_WIDTH - WEAPON_LASER_2_WIDTH) _ORELSE Weapon_Projectiles.laser2LeftShots(projectileIndex).y < 0 _ORELSE Weapon_Projectiles.laser2LeftShots(projectileIndex).y > (GRAPHICS_SCREEN_HEIGHT - WEAPON_LASER_2_HEIGHT) THEN
                 Weapon_Projectiles.laser2LeftShots(projectileIndex).isActive = _FALSE
             ELSE
-                _PUTIMAGE (Weapon_Projectiles.laser2LeftShots(projectileIndex).x, Weapon_Projectiles.laser2LeftShots(projectileIndex).y), Assets_Images.laser2Left, , (0, 0)-(WEAPON_LASER_2_WIDTH, WEAPON_LASER_2_HEIGHT)
+                Graphics_QueueSprite Assets_Images.laser2Left, Weapon_Projectiles.laser2LeftShots(projectileIndex).x, Weapon_Projectiles.laser2LeftShots(projectileIndex).y, Weapon_Projectiles.laser2LeftShots(projectileIndex).velocityX, Weapon_Projectiles.laser2LeftShots(projectileIndex).velocityY, 0, 0, WEAPON_LASER_2_WIDTH + 1, WEAPON_LASER_2_HEIGHT + 1
             END IF
         END IF
         projectileIndex = projectileIndex + 1
@@ -265,7 +266,7 @@ SUB Weapon_Update ()
                 Weapon_Projectiles.laser3Shots(projectileIndex).y = 0
                 Weapon_Projectiles.laser3Shots(projectileIndex).x = 0
             ELSE
-                _PUTIMAGE (Weapon_Projectiles.laser3Shots(projectileIndex).x, Weapon_Projectiles.laser3Shots(projectileIndex).y), Assets_Images.laser3
+                Graphics_QueueImage Assets_Images.laser3, Weapon_Projectiles.laser3Shots(projectileIndex).x, Weapon_Projectiles.laser3Shots(projectileIndex).y, 0, -Weapon_Projectiles.laser3Shots(projectileIndex).velocityY
             END IF
         END IF
         projectileIndex = projectileIndex + 1
@@ -329,7 +330,7 @@ SUB Weapon_Update ()
                 Weapon_Projectiles.guidedMissiles(projectileIndex).isActive = _FALSE 'the guided missile no longer exists
                 Weapon_Projectiles.guidedMissiles(projectileIndex).hasTarget = _FALSE 'the guided missile has no target
             ELSE 'otherwise
-                _PUTIMAGE (Weapon_Projectiles.guidedMissiles(projectileIndex).x, Weapon_Projectiles.guidedMissiles(projectileIndex).y), Assets_Images.guidedMissile
+                Graphics_QueueImage Assets_Images.guidedMissile, Weapon_Projectiles.guidedMissiles(projectileIndex).x, Weapon_Projectiles.guidedMissiles(projectileIndex).y, Weapon_Projectiles.guidedMissiles(projectileIndex).velocityX, Weapon_Projectiles.guidedMissiles(projectileIndex).velocityY
                 'blit the missile to the screen
             END IF
         END IF
@@ -375,17 +376,10 @@ END SUB
 SUB Weapon_DrawBombFlash ()
     SHARED __Weapon_BombState AS __Weapon_BombStateData
     SHARED Game_IsStarted AS _BYTE
-    SHARED Player_State AS Player
 
-    IF NOT Game_IsStarted _ORELSE NOT Player_State.isBombActive THEN EXIT SUB
-
-    DIM flashColor AS _UNSIGNED LONG
-    IF __Weapon_BombState.whiteFlash THEN
-        flashColor = _RGBA32(_UBYTE_MAX, _UBYTE_MAX, _UBYTE_MAX, __Weapon_BombState.opacity)
-    ELSE
-        flashColor = _RGBA32(_UBYTE_MAX, 0, 0, __Weapon_BombState.opacity)
+    IF Game_IsStarted _ANDALSO __Weapon_BombState.flashColor <> 0 THEN
+        LINE (0, 0)-(_WIDTH - 1, _HEIGHT - 1), __Weapon_BombState.flashColor, BF
     END IF
-    LINE (0, 0)-(_WIDTH - 1, _HEIGHT - 1), flashColor, BF
 END SUB
 
 ''' @brief Applies bomb damage and credits only enemies actually destroyed.
@@ -419,15 +413,17 @@ SUB __Weapon_ApplyBombDamage ()
     NEXT
 END SUB
 
-''' @brief Advances the bomb animation after presentation and applies its damage at peak brightness.
+''' @brief Records the current bomb flash and advances the animation, applying damage at peak brightness.
 SUB Weapon_AdvanceBomb ()
     SHARED __Weapon_BombState AS __Weapon_BombStateData
     SHARED Game_IsStarted AS _BYTE
     SHARED Player_State AS Player
 
+    __Weapon_BombState.flashColor = 0
     IF NOT Game_IsStarted _ORELSE NOT Player_State.isBombActive THEN EXIT SUB
 
     IF __Weapon_BombState.whiteFlash THEN
+        __Weapon_BombState.flashColor = _RGBA32(_UBYTE_MAX, _UBYTE_MAX, _UBYTE_MAX, __Weapon_BombState.opacity)
         __Weapon_BombState.opacity = __Weapon_BombState.opacity + __WEAPON_BOMB_FLASH_RISE_STEP
         IF __Weapon_BombState.opacity > GRAPHICS_MAX_ALPHA THEN
             __Weapon_ApplyBombDamage
@@ -435,6 +431,7 @@ SUB Weapon_AdvanceBomb ()
             __Weapon_BombState.opacity = GRAPHICS_MAX_ALPHA
         END IF
     ELSEIF __Weapon_BombState.opacity > 0 THEN
+        __Weapon_BombState.flashColor = _RGBA32(_UBYTE_MAX, 0, 0, __Weapon_BombState.opacity)
         __Weapon_BombState.opacity = __Weapon_BombState.opacity - __WEAPON_BOMB_FLASH_FALL_STEP
     ELSEIF __Weapon_BombState.pendingBombs > 0 THEN
         __Weapon_BombState.pendingBombs = __Weapon_BombState.pendingBombs - 1

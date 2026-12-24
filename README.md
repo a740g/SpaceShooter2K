@@ -25,7 +25,9 @@ Press **Enter** to start. On the title screen, press **J** to enable a controlle
 
 Press **N** to cancel an end-run request. Press **Esc** on the title screen to quit. Use the keyboard to enter a high-score name.
 
-**Alt+Enter** toggles fullscreen. On the title screen, **M** toggles music, **F** shows the frame rate and **X** toggles the frame-rate limit. The game saves settings and high scores in `config.ini`.
+**Alt+Enter** toggles fullscreen. On the title screen, **M** toggles music and **F** toggles the FPS display. The game saves settings and high scores in `config.ini`.
+
+Gameplay runs at 52 updates per second. Rendering follows the monitor’s refresh rate, with a 60 FPS fallback. Press **X** on the title screen or during play to toggle the rendering limit for debugging.
 
 ## Collectibles
 

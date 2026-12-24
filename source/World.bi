@@ -84,14 +84,14 @@ DECLARE SUB World_Initialize ()
 ''' @brief Clears all active enemy ships, obstacles and their projectiles.
 DECLARE SUB World_ClearEntities ()
 
-''' @brief Moves and draws active stars and occasionally spawns replacement stars.
+''' @brief Moves and queues active stars and occasionally spawns replacement stars.
 DECLARE SUB World_UpdateStars ()
 
-''' @brief Scrolls and draws the active background image.
+''' @brief Scrolls and queues the active background image.
 DECLARE SUB World_UpdateBackground ()
 
-''' @brief Updates and draws active obstacles and their hostile projectiles.
+''' @brief Updates active obstacles and queues their sprites.
 DECLARE SUB World_UpdateObstacles ()
 
-''' @brief Updates enemies and hostile projectile movement and rendering.
+''' @brief Updates enemies and hostile projectiles and queues their sprites.
 DECLARE SUB World_UpdateEnemies ()

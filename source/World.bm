@@ -435,7 +435,7 @@ SUB __World_CreateStar (starIndex AS LONG, spawnAtTop AS _BYTE)
     __World_Stars(starIndex).speed = ((__WORLD_STAR_MAX_SPEED - __WORLD_STAR_MIN_SPEED) * RND) + __WORLD_STAR_MIN_SPEED 'set a random number for the speed of the star
 END SUB
 
-''' @brief Moves and draws active stars and occasionally spawns replacement stars.
+''' @brief Moves and queues active stars and occasionally spawns replacement stars.
 SUB World_UpdateStars ()
     SHARED __World_Stars() AS __World_Star
 
@@ -454,13 +454,13 @@ SUB World_UpdateStars ()
                 __World_Stars(starIndex).y = 0 'set the stars Y position to 0
                 __World_Stars(starIndex).isActive = _FALSE 'the star no longer exists
             ELSEIF __World_Stars(starIndex).y >= 0 THEN ' Only render if it is oncreen
-                PSET (__World_Stars(starIndex).x, __World_Stars(starIndex).y), __World_Stars(starIndex).starColor 'blit the star to the screen
+                Graphics_QueuePoint __World_Stars(starIndex).x, __World_Stars(starIndex).y, __World_Stars(starIndex).speed, __World_Stars(starIndex).starColor
             END IF
         END IF
     NEXT
 END SUB
 
-''' @brief Scrolls and draws the active background image.
+''' @brief Scrolls and queues the active background image.
 SUB World_UpdateBackground ()
     SHARED Assets_Images AS Assets_ImageHandles
     SHARED World_State AS World_StateData
@@ -471,12 +471,12 @@ SUB World_UpdateBackground ()
         IF World_State.background.y >= GRAPHICS_SCREEN_HEIGHT THEN 'if the bitmap has moved below the screen
             World_State.background.isActive = _FALSE 'the bitmap no longer exists, since it has left the screen
         ELSEIF World_State.background.y + World_State.background.templates(World_State.background.templateIndex).pixelHeight > 0 THEN ' Only render if onscreen
-            _PUTIMAGE (World_State.background.x, World_State.background.y), Assets_Images.backgrounds(World_State.background.templateIndex) 'blit the background object to the backbuffer, using a source color key
+            Graphics_QueueImage Assets_Images.backgrounds(World_State.background.templateIndex), World_State.background.x, World_State.background.y, 0, __WORLD_BACKGROUND_SPEED
         END IF
     END IF
 END SUB
 
-''' @brief Updates and draws active obstacles and their hostile projectiles.
+''' @brief Updates active obstacles and queues their sprites.
 SUB World_UpdateObstacles ()
     SHARED Assets_Images AS Assets_ImageHandles
     SHARED World_State AS World_StateData
@@ -502,13 +502,13 @@ SUB World_UpdateObstacles ()
                 xOffset = (World_State.obstacles(obstacleIndex).frame MOD ASSETS_SPRITE_COLUMNS) * World_State.obstacles(obstacleIndex).pixelWidth 'Calculate the left of the rectangle
                 yOffset = (World_State.obstacles(obstacleIndex).frame \ ASSETS_SPRITE_COLUMNS) * World_State.obstacles(obstacleIndex).pixelHeight 'Calculate the top of the rectangle
 
-                _PUTIMAGE (World_State.obstacles(obstacleIndex).x, World_State.obstacles(obstacleIndex).y), Assets_Images.obstacles(World_State.obstacles(obstacleIndex).spriteIndex), , (xOffset, yOffset)-(xOffset + World_State.obstacles(obstacleIndex).pixelWidth - 1, yOffset + World_State.obstacles(obstacleIndex).pixelHeight - 1) 'otherwise blit it with a color key
+                Graphics_QueueSprite Assets_Images.obstacles(World_State.obstacles(obstacleIndex).spriteIndex), World_State.obstacles(obstacleIndex).x, World_State.obstacles(obstacleIndex).y, 0, World_State.obstacles(obstacleIndex).speed, xOffset, yOffset, World_State.obstacles(obstacleIndex).pixelWidth, World_State.obstacles(obstacleIndex).pixelHeight
             END IF
         END IF
     NEXT
 END SUB
 
-''' @brief Updates enemies and hostile projectile movement and rendering.
+''' @brief Updates enemies and hostile projectiles and queues their sprites.
 SUB World_UpdateEnemies ()
     SHARED Assets_Images AS Assets_ImageHandles
     SHARED Audio_Sounds AS Audio_SoundHandles
@@ -516,7 +516,8 @@ SUB World_UpdateEnemies ()
     SHARED World_State AS World_StateData
 
     DIM enemyIndex AS LONG 'count variable
-    DIM chaseSpeed AS SINGLE 'chase speed of the enemy
+    DIM chaseSpeed AS SINGLE
+    DIM previousFireX AS SINGLE, previousFireY AS SINGLE 'chase speed of the enemy
     DIM xOffset AS LONG 'X offset of the animation frame
     DIM yOffset AS LONG 'Y offset of the animation frame
 
@@ -565,7 +566,7 @@ SUB World_UpdateEnemies ()
 
                 IF World_State.enemies(enemyIndex).x + World_State.enemies(enemyIndex).pixelWidth > 0 _ANDALSO World_State.enemies(enemyIndex).x < GRAPHICS_SCREEN_WIDTH _ANDALSO World_State.enemies(enemyIndex).y + World_State.enemies(enemyIndex).pixelHeight > 0 THEN 'make sure that the enemy is within the bounds for blitting
                     ' Blit the enemy with a transparent key
-                    _PUTIMAGE (World_State.enemies(enemyIndex).x, World_State.enemies(enemyIndex).y), Assets_Images.enemies(World_State.enemies(enemyIndex).spriteIndex), , (xOffset, yOffset)-(xOffset + World_State.enemies(enemyIndex).pixelWidth - 1, yOffset + World_State.enemies(enemyIndex).pixelHeight - 1)
+                    Graphics_QueueSprite Assets_Images.enemies(World_State.enemies(enemyIndex).spriteIndex), World_State.enemies(enemyIndex).x, World_State.enemies(enemyIndex).y, World_State.enemies(enemyIndex).velocityX, World_State.enemies(enemyIndex).speed, xOffset, yOffset, World_State.enemies(enemyIndex).pixelWidth, World_State.enemies(enemyIndex).pixelHeight
                 END IF
             ELSE
                 World_State.enemies(enemyIndex).isActive = _FALSE 'otherwise, this enemy no longer exists
@@ -592,7 +593,9 @@ SUB World_UpdateEnemies ()
                 World_State.enemies(enemyIndex).fireY = World_State.enemies(enemyIndex).y + World_State.enemies(enemyIndex).pixelHeight \ 2 - WORLD_ENEMY_FIRE_HEIGHT \ 2 'center the eneies Y fire
                 World_State.enemies(enemyIndex).hasActiveFire = _TRUE 'the enemy has fired
             END IF
-        ELSEIF World_State.enemies(enemyIndex).hasActiveFire THEN 'otherwise, if the enemy has fired
+        ELSEIF World_State.enemies(enemyIndex).hasActiveFire THEN
+            previousFireX = World_State.enemies(enemyIndex).fireX
+            previousFireY = World_State.enemies(enemyIndex).fireY 'otherwise, if the enemy has fired
             IF World_State.enemies(enemyIndex).fireType = __WORLD_FIRE_TARGETED THEN
                 'if the type of fire that the enemy uses aims in the general direction of the player then
                 World_State.enemies(enemyIndex).fireX = World_State.enemies(enemyIndex).fireX + World_State.enemies(enemyIndex).targetX
@@ -616,7 +619,7 @@ SUB World_UpdateEnemies ()
                 'if the enemy fire is off the visible screen
                 World_State.enemies(enemyIndex).hasActiveFire = _FALSE 'the enemy hasn't fired
             ELSE 'otherwise
-                _PUTIMAGE (World_State.enemies(enemyIndex).fireX, World_State.enemies(enemyIndex).fireY), Assets_Images.enemyFire, , (World_State.enemies(enemyIndex).fireFrame, 0)-(World_State.enemies(enemyIndex).fireFrame + WORLD_ENEMY_FIRE_WIDTH - 1, WORLD_ENEMY_FIRE_HEIGHT - 1) 'blit the enemy fire
+                Graphics_QueueSprite Assets_Images.enemyFire, World_State.enemies(enemyIndex).fireX, World_State.enemies(enemyIndex).fireY, World_State.enemies(enemyIndex).fireX - previousFireX, World_State.enemies(enemyIndex).fireY - previousFireY, World_State.enemies(enemyIndex).fireFrame, 0, WORLD_ENEMY_FIRE_WIDTH, WORLD_ENEMY_FIRE_HEIGHT
             END IF
         END IF
     NEXT
@@ -644,6 +647,8 @@ SUB World_UpdateEnemies ()
                 World_State.obstacles(enemyIndex).hasActiveFire = _TRUE
             END IF
         ELSEIF World_State.obstacles(enemyIndex).hasActiveFire THEN
+            previousFireX = World_State.obstacles(enemyIndex).fireX
+            previousFireY = World_State.obstacles(enemyIndex).fireY
             World_State.obstacles(enemyIndex).fireX = World_State.obstacles(enemyIndex).fireX + World_State.obstacles(enemyIndex).targetX
             World_State.obstacles(enemyIndex).fireY = World_State.obstacles(enemyIndex).fireY + World_State.obstacles(enemyIndex).targetY
 
@@ -658,7 +663,7 @@ SUB World_UpdateEnemies ()
             IF World_State.obstacles(enemyIndex).fireX >= GRAPHICS_SCREEN_WIDTH _ORELSE World_State.obstacles(enemyIndex).fireX + WORLD_ENEMY_FIRE_WIDTH <= 0 _ORELSE World_State.obstacles(enemyIndex).fireY >= GRAPHICS_SCREEN_HEIGHT _ORELSE World_State.obstacles(enemyIndex).fireY + WORLD_ENEMY_FIRE_HEIGHT <= 0 THEN
                 World_State.obstacles(enemyIndex).hasActiveFire = _FALSE
             ELSE
-                _PUTIMAGE (World_State.obstacles(enemyIndex).fireX, World_State.obstacles(enemyIndex).fireY), Assets_Images.enemyFire, , (World_State.obstacles(enemyIndex).fireFrame, 0)-(World_State.obstacles(enemyIndex).fireFrame + WORLD_ENEMY_FIRE_WIDTH - 1, WORLD_ENEMY_FIRE_HEIGHT - 1)
+                Graphics_QueueSprite Assets_Images.enemyFire, World_State.obstacles(enemyIndex).fireX, World_State.obstacles(enemyIndex).fireY, World_State.obstacles(enemyIndex).fireX - previousFireX, World_State.obstacles(enemyIndex).fireY - previousFireY, World_State.obstacles(enemyIndex).fireFrame, 0, WORLD_ENEMY_FIRE_WIDTH, WORLD_ENEMY_FIRE_HEIGHT
             END IF
         END IF
     NEXT

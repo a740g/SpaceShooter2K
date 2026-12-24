@@ -1,5 +1,5 @@
 '-----------------------------------------------------------------------------------------------------------------------
-' Graphics - Convenience graphics routines
+' Graphics - Core graphics rendering system
 ' Copyright (c) 2026 Samuel Gomes
 ' Copyright (c) 2000 Adam "Gollum" Lonnberg
 '-----------------------------------------------------------------------------------------------------------------------
@@ -7,6 +7,125 @@
 $INCLUDEONCE
 
 '$INCLUDE:'Graphics.bi'
+'$INCLUDE:'Game.bi'
+
+CONST __GRAPHICS_INITIAL_CAPACITY& = 256&
+
+TYPE __Graphics_Item
+    imageHandle AS LONG
+    x AS SINGLE
+    y AS SINGLE
+    deltaX AS SINGLE
+    deltaY AS SINGLE
+    sourceX AS LONG
+    sourceY AS LONG
+    width AS LONG
+    height AS LONG
+    pointColor AS _UNSIGNED LONG
+END TYPE
+
+REDIM __Graphics_Items(0 TO __GRAPHICS_INITIAL_CAPACITY - 1) AS __Graphics_Item
+DIM __Graphics_ItemCount AS LONG
+
+''' @brief Clears the recorded scene before a simulation tick.
+SUB Graphics_BeginScene ()
+    SHARED __Graphics_ItemCount AS LONG
+
+    __Graphics_ItemCount = 0
+END SUB
+
+''' @brief Reserves a draw item, growing the reusable buffer only when necessary.
+''' @return Index of the new draw item.
+FUNCTION __Graphics_ReserveItem () AS LONG
+    SHARED __Graphics_Items() AS __Graphics_Item
+    SHARED __Graphics_ItemCount AS LONG
+
+    IF __Graphics_ItemCount > UBOUND(__Graphics_Items) THEN
+        REDIM _PRESERVE __Graphics_Items(0 TO 2 * __Graphics_ItemCount - 1) AS __Graphics_Item
+    END IF
+    __Graphics_ReserveItem = __Graphics_ItemCount
+    __Graphics_ItemCount = __Graphics_ItemCount + 1
+END FUNCTION
+
+''' @brief Records a moving point for the current scene.
+''' @param x Horizontal position in pixels.
+''' @param y Vertical position in pixels.
+''' @param deltaY Vertical movement during this tick in pixels.
+''' @param pointColor Packed 32-bit point color.
+SUB Graphics_QueuePoint (x AS SINGLE, y AS SINGLE, deltaY AS SINGLE, pointColor AS _UNSIGNED LONG)
+    SHARED __Graphics_Items() AS __Graphics_Item
+
+    DIM index AS LONG
+    index = __Graphics_ReserveItem
+    __Graphics_Items(index).imageHandle = 0
+    __Graphics_Items(index).x = x
+    __Graphics_Items(index).y = y
+    __Graphics_Items(index).deltaX = 0
+    __Graphics_Items(index).deltaY = deltaY
+    __Graphics_Items(index).pointColor = pointColor
+END SUB
+
+''' @brief Records a complete image for the current scene.
+''' @param imageHandle Source image handle.
+''' @param x Horizontal position in pixels.
+''' @param y Vertical position in pixels.
+''' @param deltaX Horizontal movement during this tick in pixels.
+''' @param deltaY Vertical movement during this tick in pixels.
+SUB Graphics_QueueImage (imageHandle AS LONG, x AS SINGLE, y AS SINGLE, deltaX AS SINGLE, deltaY AS SINGLE)
+    Graphics_QueueSprite imageHandle, x, y, deltaX, deltaY, 0, 0, 0, 0
+END SUB
+
+''' @brief Records a sprite from a sheet for the current scene.
+''' @param imageHandle Source image handle.
+''' @param x Horizontal position in pixels.
+''' @param y Vertical position in pixels.
+''' @param deltaX Horizontal movement during this tick in pixels.
+''' @param deltaY Vertical movement during this tick in pixels.
+''' @param sourceX Left edge of the source rectangle.
+''' @param sourceY Top edge of the source rectangle.
+''' @param width Source width in pixels, or zero for the full image.
+''' @param height Source height in pixels.
+SUB Graphics_QueueSprite (imageHandle AS LONG, x AS SINGLE, y AS SINGLE, deltaX AS SINGLE, deltaY AS SINGLE, sourceX AS LONG, sourceY AS LONG, width AS LONG, height AS LONG)
+    SHARED __Graphics_Items() AS __Graphics_Item
+
+    DIM index AS LONG
+    index = __Graphics_ReserveItem
+    __Graphics_Items(index).imageHandle = imageHandle
+    __Graphics_Items(index).x = x
+    __Graphics_Items(index).y = y
+    __Graphics_Items(index).deltaX = deltaX
+    __Graphics_Items(index).deltaY = deltaY
+    __Graphics_Items(index).sourceX = sourceX
+    __Graphics_Items(index).sourceY = sourceY
+    __Graphics_Items(index).width = width
+    __Graphics_Items(index).height = height
+END SUB
+
+''' @brief Draws the recorded scene at an interpolated position without advancing it.
+''' @param fraction Fraction of a tick elapsed since the last simulation step.
+SUB Graphics_DrawScene (fraction AS SINGLE)
+    SHARED __Graphics_Items() AS __Graphics_Item
+    SHARED __Graphics_ItemCount AS LONG
+
+    DIM index AS LONG
+    DIM x AS SINGLE, y AS SINGLE
+    DIM remaining AS SINGLE
+    remaining = 1! - fraction
+    FOR index = 0 TO __Graphics_ItemCount - 1
+        x = __Graphics_Items(index).x - __Graphics_Items(index).deltaX * remaining
+        y = __Graphics_Items(index).y - __Graphics_Items(index).deltaY * remaining
+        IF __Graphics_Items(index).imageHandle = 0 THEN
+            PSET (x, y), __Graphics_Items(index).pointColor
+        ELSEIF __Graphics_Items(index).width = 0 THEN
+            _PUTIMAGE (x, y), __Graphics_Items(index).imageHandle, , , _SMOOTH
+        ELSE
+            DIM sourceX AS LONG, sourceY AS LONG
+            sourceX = __Graphics_Items(index).sourceX
+            sourceY = __Graphics_Items(index).sourceY
+            _PUTIMAGE (x, y), __Graphics_Items(index).imageHandle, , (sourceX, sourceY)-(sourceX + __Graphics_Items(index).width - 1, sourceY + __Graphics_Items(index).height - 1), _SMOOTH
+        END IF
+    NEXT
+END SUB
 
 ''' @brief Presents a complete fade between the current destination image and black at the game fade rate.
 ''' @param fadeIn _TRUE to fade in or _FALSE to fade out.
@@ -15,6 +134,7 @@ SUB Graphics_FadeScreen (fadeIn AS _BYTE)
     DIM sourceImage AS LONG
     DIM maxX AS LONG
     DIM maxY AS LONG
+    DIM startTime AS DOUBLE
     DIM frame AS LONG
     DIM opacity AS LONG
     DIM wasBlending AS _BYTE
@@ -24,18 +144,21 @@ SUB Graphics_FadeScreen (fadeIn AS _BYTE)
     maxY = _HEIGHT(sourceImage) - 1
     wasBlending = _BLEND(destination)
 
-    FOR frame = 0 TO GRAPHICS_MAX_ALPHA
+    ' Keep the fade duration independent of the display rate.
+    startTime = _UPTIME
+    DO
         ' Restore the original pixels before applying each frame's independent opacity.
         _DONTBLEND destination
-        _PUTIMAGE , sourceImage, destination
+        _PUTIMAGE , sourceImage, destination, , _SMOOTH
         _BLEND destination
 
         opacity = _IIF(fadeIn, GRAPHICS_MAX_ALPHA - frame, frame)
         IF opacity > 0 THEN LINE (0, 0)-(maxX, maxY), _RGBA32(0, 0, 0, opacity), BF
 
-        _DISPLAY
-        _LIMIT GRAPHICS_FADE_FPS
-    NEXT frame
+        Game_PresentDisplay
+        IF frame = GRAPHICS_MAX_ALPHA THEN EXIT DO
+        frame = _MIN(GRAPHICS_MAX_ALPHA, INT((_UPTIME - startTime) * GRAPHICS_FADE_FPS))
+    LOOP
 
     IF NOT wasBlending THEN _DONTBLEND destination
     _FREEIMAGE sourceImage

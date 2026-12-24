@@ -7,6 +7,32 @@ $INCLUDEONCE
 
 '$INCLUDE:'Time.bi'
 
+''' @brief Starts a fixed-step clock with no accumulated time.
+''' @param clock Clock to reset.
+''' @param currentTime Monotonic time in seconds.
+SUB Time_ResetClock (clock AS Time_Clock, currentTime AS DOUBLE)
+    clock.startTime = currentTime
+    clock.completedTicks = 0
+    clock.fraction = 0
+END SUB
+
+''' @brief Counts due simulation ticks and retains the fractional tick for rendering.
+''' @param clock Clock to advance.
+''' @param currentTime Monotonic time in seconds.
+''' @param updatesPerSecond Simulation frequency in hertz.
+''' @return Number of simulation ticks due since the previous call.
+FUNCTION Time_AdvanceClock (clock AS Time_Clock, currentTime AS DOUBLE, updatesPerSecond AS LONG) AS LONG
+    DIM elapsedTicks AS DOUBLE
+    DIM wholeTicks AS _INTEGER64
+
+    ' Derive ticks from the epoch so rounding errors do not accumulate per render.
+    elapsedTicks = (currentTime - clock.startTime) * updatesPerSecond
+    wholeTicks = INT(elapsedTicks)
+    clock.fraction = elapsedTicks - wholeTicks
+    Time_AdvanceClock = wholeTicks - clock.completedTicks
+    clock.completedTicks = wholeTicks
+END FUNCTION
+
 ''' @brief Measures how often the function is called over successive one-second intervals.
 ''' @return The most recently measured number of calls per second.
 FUNCTION Time_MeasureHertz () AS _UNSIGNED LONG

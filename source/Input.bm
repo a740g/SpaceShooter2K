@@ -68,6 +68,12 @@ FUNCTION Input_Poll () AS _BYTE
     gameplay = Game_IsStarted _ANDALSO NOT Menu_IsEnteringName
     __Input_ReadControls controls, gameplay
 
+    DIM keyCode AS LONG
+    keyCode = _KEYHIT
+    IF NOT Menu_IsEnteringName _ANDALSO (keyCode = __INPUT_KEY_UNCAPPED_LOWER _ORELSE keyCode = __INPUT_KEY_UNCAPPED_UPPER) THEN
+        Game_ToggleFrameRateLimit
+    END IF
+
     IF gameplay THEN
         IF _KEYDOWN(_KEY_UP) THEN controls.moveY = controls.moveY - 1!
         IF _KEYDOWN(_KEY_DOWN) THEN controls.moveY = controls.moveY + 1!
@@ -88,9 +94,6 @@ FUNCTION Input_Poll () AS _BYTE
         isEscapePressed = controls.cancelPressed _ORELSE _KEYDOWN(_KEY_ESC)
         IF isEscapePressed _ORELSE controls.pausePressed _ORELSE _KEYDOWN(_KEY_BACKSPACE) THEN Input_Poll = __Input_Pause(isEscapePressed)
     ELSE
-        DIM keyCode AS LONG
-        keyCode = _KEYHIT
-
         IF Menu_IsEnteringName THEN
             IF keyCode <= 0 _ANDALSO controls.confirmPressed THEN keyCode = _KEY_ENTER
             Menu_HandleNameKey keyCode
@@ -114,8 +117,6 @@ FUNCTION Input_Poll () AS _BYTE
                 Config_Profile.midiEnabled = _TRUE
                 Audio_PlayMusic "./dat/sfx/mus/title.mid"
             END IF
-        ELSEIF keyCode = __INPUT_KEY_UNCAPPED_LOWER _ORELSE keyCode = __INPUT_KEY_UNCAPPED_UPPER THEN
-            Game_ToggleFrameRateLimit
         END IF
     END IF
 END FUNCTION
@@ -389,6 +390,7 @@ FUNCTION __Input_Pause (confirmExit AS _BYTE) AS _BYTE
 
     Input_Clear
     Audio_PauseMusic _FALSE
+    Game_RequestClockReset
 
     IF shouldExit THEN
         Player_ClearProtections

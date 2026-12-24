@@ -153,7 +153,7 @@ SUB __Level_ShowMapLocation (outlineCurrentLocation AS _BYTE)
             currentLevelY = yOffset
         END IF
         yLocations(index) = yOffset + __LEVEL_MAP_THUMBNAIL_SIZE \ 2
-        _PUTIMAGE (xOffset, yOffset)-(xOffset + __LEVEL_MAP_THUMBNAIL_SIZE, yOffset + __LEVEL_MAP_THUMBNAIL_SIZE), Assets_Images.backgrounds(index)
+        _PUTIMAGE (xOffset, yOffset)-(xOffset + __LEVEL_MAP_THUMBNAIL_SIZE, yOffset + __LEVEL_MAP_THUMBNAIL_SIZE), Assets_Images.backgrounds(index), , , _SMOOTH
         LINE (xOffset, yOffset)-(xOffset + __LEVEL_MAP_THUMBNAIL_SIZE, yOffset + __LEVEL_MAP_THUMBNAIL_SIZE), DimGray, B
         yOffset = yOffset - 45 'decrement the Y offset
     NEXT
@@ -242,15 +242,16 @@ SUB Level_Load (levelNumber AS LONG)
     Graphics_FadeScreen _TRUE 'fade the screen in
     Input_Clear
 
-    index = 0 'set the count variable to 0
+    DIM clock AS Time_Clock
+    DIM updates AS LONG
+    Time_ResetClock clock, _UPTIME
+    index = 0
+    updates = 1
     DO
-        index = index + 1 'begin incrementing the count
-        IF index > 10 _ANDALSO index <= 20 THEN 'if the count is currently greater than 10 and less than 20
-            __Level_ShowMapLocation _TRUE 'show the map location, with the current position outlined
-        ELSEIF index <= 10 THEN 'if it is less than 10
-            __Level_ShowMapLocation _FALSE 'show the map location with no outline
+        IF updates > 0 THEN
+            index = (index + updates) MOD 21
+            __Level_ShowMapLocation index > 10
         END IF
-        IF index > 20 THEN index = 0 'if the count is larger than 20, set it to 0
         IF Level_Progress.currentLevel > 1 THEN 'if the player has passed level 1 then
             Graphics_DrawCenteredText statsText, 80, ForestGreen 'display the statistics
             Graphics_DrawCenteredText enemiesDestroyedText, 100, ForestGreen 'display the number of enemies killed
@@ -264,10 +265,9 @@ SUB Level_Load (levelNumber AS LONG)
         Graphics_DrawCenteredText levelCaption, 220, LightSteelBlue 'display the level text
         Graphics_DrawCenteredText Input_GetConfirmPrompt, 450, LightSteelBlue 'display the string with this message
 
-        _DISPLAY 'flip the direct draw front buffer to display the info
-
-        _LIMIT GAME_UPDATES_PER_SECOND 'don't hog the processor
-    LOOP UNTIL Input_ConfirmPressed
+        Game_PresentDisplay
+        updates = Time_AdvanceClock(clock, _UPTIME, GAME_UPDATES_PER_SECOND)
+    LOOP UNTIL updates > 0 _ANDALSO Input_ConfirmPressed
 
     Input_Clear
 
@@ -327,6 +327,8 @@ SUB Level_AdvanceSection ()
     DIM explosionX AS LONG
     DIM explosionY AS LONG
     DIM explosionType AS _UNSIGNED _BYTE 'Index count variable
+    DIM clock AS Time_Clock
+    DIM updates AS LONG, tick AS LONG
 
     IF Level_Progress.currentSection < 0 THEN 'If the end of the level is reached
         Player_ClearProtections
@@ -338,29 +340,32 @@ SUB Level_AdvanceSection ()
             __Level_ClearScene
             Audio_PlayMusic _STR_EMPTY 'Stop playing any midi
 
-            startTime = Time_GetMilliseconds 'grab the current time
+            startTime = Time_GetMilliseconds
+            Time_ResetClock clock, _UPTIME
+            updates = 1
+            DO WHILE startTime + 8000 > Time_GetMilliseconds
+                FOR tick = 1 TO updates
+                    Graphics_BeginScene
+                    IF INT(75 * RND) < 25 THEN 'if we get a number that is between 1-25 then
+                        explosionY = INT((GRAPHICS_SCREEN_HEIGHT - 1) * RND) + 5
+                        explosionX = INT((GRAPHICS_SCREEN_WIDTH - 1) * RND) + 5
+                        IF INT((20 * RND) + 1) > 10 THEN 'if we get a random number that is greater than ten
+                            explosionType = 1 'set the explosion index to the second explosion
+                        ELSE 'otherwise
+                            explosionType = 0 'set it to the first
+                        END IF
 
-            DO WHILE startTime + 8000 > Time_GetMilliseconds 'loop this routine for 8 seconds
-                CLS 'fill the back buffer with black
-
-                IF INT(75 * RND) < 25 THEN 'if we get a number that is between 1-25 then
-                    explosionY = INT((GRAPHICS_SCREEN_HEIGHT - 1) * RND) + 5
-                    explosionX = INT((GRAPHICS_SCREEN_WIDTH - 1) * RND) + 5
-                    IF INT((20 * RND) + 1) > 10 THEN 'if we get a random number that is greater than ten
-                        explosionType = 1 'set the explosion index to the second explosion
-                    ELSE 'otherwise
-                        explosionType = 0 'set it to the first
+                        Effects_CreateExplosion explosionX, explosionY, explosionType, _TRUE 'create the explosion, and we don't give the player any credit for killing an enemy since there are none
+                        _SNDPLAYCOPY Audio_Sounds.explosion 'play the explosion sound
                     END IF
 
-                    Effects_CreateExplosion explosionX, explosionY, explosionType, _TRUE 'create the explosion, and we don't give the player any credit for killing an enemy since there are none
-                    _SNDPLAYCOPY Audio_Sounds.explosion 'play the explosion sound
-                END IF
+                    Effects_UpdateExplosions 'update the explosions
+                NEXT
 
-                Effects_UpdateExplosions 'update the explosions
-
-                _DISPLAY 'Flip the front buffer with the back
-
-                _LIMIT GAME_UPDATES_PER_SECOND
+                CLS
+                Graphics_DrawScene clock.fraction
+                Game_PresentDisplay
+                updates = Time_AdvanceClock(clock, _UPTIME, GAME_UPDATES_PER_SECOND)
             LOOP
 
             Graphics_FadeScreen _FALSE 'fade the screen to black

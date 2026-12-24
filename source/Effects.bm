@@ -25,6 +25,7 @@ CONST __EFFECTS_SHIELD_ROLL_MAX& = 400&
 CONST __EFFECTS_WEAPON_ROLL_LIMIT& = 600&
 CONST __EFFECTS_BOMB_ROLL_LIMIT& = 800&
 CONST __EFFECTS_POWER_UP_FRAME_DELAY~%% = 3~%%
+CONST __EFFECTS_POWER_UP_SPEED! = 1.25!
 
 TYPE __Effects_Hit
     x AS SINGLE
@@ -49,7 +50,7 @@ END TYPE
 
 DIM __Effects_State AS __Effects_StateData
 
-''' @brief Spawns earned power-ups in free slots, then moves and draws each active pickup once.
+''' @brief Spawns earned power-ups in free slots, then moves and queues each active pickup once.
 SUB Effects_UpdatePowerUps ()
     SHARED __Effects_State AS __Effects_StateData
     SHARED Assets_Images AS Assets_ImageHandles
@@ -99,10 +100,10 @@ SUB Effects_UpdatePowerUps ()
             IF Effects_PowerUps(powerUpIndex).y >= GRAPHICS_SCREEN_HEIGHT THEN 'If the power-up goes off screen,
                 Effects_PowerUps(powerUpIndex).isActive = _FALSE 'destroy it
             ELSEIF Effects_PowerUps(powerUpIndex).y + EFFECTS_POWER_UP_HEIGHT > 0 THEN ' Only render if onscreen
-                _PUTIMAGE (Effects_PowerUps(powerUpIndex).x, Effects_PowerUps(powerUpIndex).y), Assets_Images.powerUp, , (frameOffset, 0)-(frameOffset + EFFECTS_POWER_UP_WIDTH - 1, EFFECTS_POWER_UP_HEIGHT - 1) 'otherwise, blit it to the back buffer,
+                Graphics_QueueSprite Assets_Images.powerUp, Effects_PowerUps(powerUpIndex).x, Effects_PowerUps(powerUpIndex).y + __EFFECTS_POWER_UP_SPEED, 0, __EFFECTS_POWER_UP_SPEED, frameOffset, 0, EFFECTS_POWER_UP_WIDTH, EFFECTS_POWER_UP_HEIGHT
             END IF
 
-            Effects_PowerUps(powerUpIndex).y = Effects_PowerUps(powerUpIndex).y + 1.25 'and increment its' Y position
+            Effects_PowerUps(powerUpIndex).y = Effects_PowerUps(powerUpIndex).y + __EFFECTS_POWER_UP_SPEED 'and increment its' Y position
         END IF
     NEXT
 END SUB
@@ -135,7 +136,7 @@ SUB Effects_CreateExplosion (centerX AS LONG, centerY AS LONG, explosionType AS 
     NEXT
 END SUB
 
-''' @brief Advances and draws active explosions, deactivating completed animations.
+''' @brief Advances and queues active explosions, deactivating completed animations.
 SUB Effects_UpdateExplosions ()
     SHARED __Effects_State AS __Effects_StateData
     SHARED Assets_Images AS Assets_ImageHandles
@@ -150,7 +151,7 @@ SUB Effects_UpdateExplosions ()
             xOffset = (__Effects_State.explosions(explosionIndex).frame MOD ASSETS_SPRITE_COLUMNS) * __EFFECTS_EXPLOSION_WIDTH 'Calculate the left of the rectangle
             yOffset = (__Effects_State.explosions(explosionIndex).frame \ ASSETS_SPRITE_COLUMNS) * __EFFECTS_EXPLOSION_HEIGHT 'Calculate the top of the rectangle
 
-            _PUTIMAGE (__Effects_State.explosions(explosionIndex).x, __Effects_State.explosions(explosionIndex).y), Assets_Images.explosions(__Effects_State.explosions(explosionIndex).explosionType), , (xOffset, yOffset)-(xOffset + __EFFECTS_EXPLOSION_WIDTH - 1, yOffset + __EFFECTS_EXPLOSION_HEIGHT - 1) 'Blit the explosion frame to the screen
+            Graphics_QueueSprite Assets_Images.explosions(__Effects_State.explosions(explosionIndex).explosionType), __Effects_State.explosions(explosionIndex).x, __Effects_State.explosions(explosionIndex).y, 0, 0, xOffset, yOffset, __EFFECTS_EXPLOSION_WIDTH, __EFFECTS_EXPLOSION_HEIGHT
 
             __Effects_State.explosions(explosionIndex).frame = __Effects_State.explosions(explosionIndex).frame + 1 'Increment the frame the explosion is on
             IF __Effects_State.explosions(explosionIndex).frame > __EFFECTS_EXPLOSION_LAST_FRAME THEN 'If the animation frame goes beyond the number of frames the that the explosion has
@@ -195,7 +196,7 @@ SUB Effects_UpdateHits (spawnHit AS _BYTE, x AS LONG, y AS LONG)
                 ELSE 'Otherwise, the hit animation frame needs to be displayed
                     IF __Effects_State.hits(hitIndex).x > 0 _ANDALSO __Effects_State.hits(hitIndex).x < (GRAPHICS_SCREEN_WIDTH - __EFFECTS_HIT_WIDTH) _ANDALSO __Effects_State.hits(hitIndex).y > 0 _ANDALSO __Effects_State.hits(hitIndex).y < (GRAPHICS_SCREEN_HEIGHT - __EFFECTS_HIT_HEIGHT) THEN
                         'If the hit is on screen
-                        _PUTIMAGE (__Effects_State.hits(hitIndex).x, __Effects_State.hits(hitIndex).y), Assets_Images.hit 'blit the hit to the screen
+                        Graphics_QueueImage Assets_Images.hit, __Effects_State.hits(hitIndex).x, __Effects_State.hits(hitIndex).y, 0, 0
                     END IF
                     __Effects_State.hits(hitIndex).frame = __Effects_State.hits(hitIndex).frame + 1 'increment the animation
                 END IF

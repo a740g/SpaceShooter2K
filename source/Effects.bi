@@ -34,7 +34,7 @@ DECLARE SUB Effects_ClearTransient ()
 ''' @brief Resets the collectible progress and transient effects for a new run.
 DECLARE SUB Effects_ResetRun ()
 
-''' @brief Spawns earned power-ups in free slots, then moves and draws each active pickup once.
+''' @brief Spawns earned power-ups in free slots, then moves and queues each active pickup once.
 DECLARE SUB Effects_UpdatePowerUps ()
 
 ''' @brief Creates an explosion in a free slot and updates kill counters when credit is enabled.
@@ -44,7 +44,7 @@ DECLARE SUB Effects_UpdatePowerUps ()
 ''' @param skipDestructionCredit _TRUE to skip kill credit and power-up progress.
 DECLARE SUB Effects_CreateExplosion (centerX AS LONG, centerY AS LONG, explosionType AS _UNSIGNED _BYTE, skipDestructionCredit AS _BYTE)
 
-''' @brief Advances and draws active explosions, deactivating completed animations.
+''' @brief Advances and queues active explosions, deactivating completed animations.
 DECLARE SUB Effects_UpdateExplosions ()
 
 ''' @brief Spawns a hit flash with its sound or advances existing hit flashes.

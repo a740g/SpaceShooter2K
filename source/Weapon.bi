@@ -43,7 +43,7 @@ DECLARE SUB Weapon_Initialize ()
 ''' @brief Spawns projectiles for the player's current weapon level when the firing interval allows.
 DECLARE SUB Weapon_Fire ()
 
-''' @brief Moves and renders active projectiles, including the guided missile targeting logic.
+''' @brief Moves and queues active projectiles, including the guided missile targeting logic.
 DECLARE SUB Weapon_Update ()
 
 ''' @brief Consumes one stored bomb and starts its flash if no bomb is active.
@@ -55,7 +55,7 @@ DECLARE SUB Weapon_CollectBomb ()
 ''' @brief Draws the current white or red bomb flash over the completed gameplay frame.
 DECLARE SUB Weapon_DrawBombFlash ()
 
-''' @brief Advances the bomb animation after presentation and applies its damage at peak brightness.
+''' @brief Records the current bomb flash and advances the animation, applying damage at peak brightness.
 DECLARE SUB Weapon_AdvanceBomb ()
 
 ''' @brief Cancels the active bomb flash and pending automatic detonations.

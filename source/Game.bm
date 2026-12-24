@@ -22,7 +22,8 @@ $INCLUDEONCE
 '$INCLUDE:'World.bi'
 
 CONST __GAME_APP_NAME = "Space Shooter 2000"
-CONST __GAME_FRAMES_PER_SECTION& = 20&
+CONST __GAME_TICKS_PER_SECTION& = 20&
+CONST __GAME_DEFAULT_DISPLAY_RATE& = 60&
 CONST __GAME_HUD_MARGIN& = 12&
 CONST __GAME_HUD_TOP& = 4&
 CONST __GAME_HUD_HEIGHT& = 24&
@@ -43,24 +44,50 @@ CONST __GAME_PROTECTION_BOTTOM_MARGIN& = 3&
 TYPE __Game_StateData
     isFrameRateUncapped AS _BYTE
     fadeInPending AS _BYTE
+    clockResetPending AS _BYTE
+    frameReady AS _BYTE
+    clock AS Time_Clock
+    hudTime AS _INTEGER64
+    bombFrame AS LONG
+    bombFrameCount AS LONG
+    showExtraLife AS _BYTE
 END TYPE
 
 DIM __Game_State AS __Game_StateData
 
-''' @brief Initializes the game and runs the main input, gameplay and display loop.
+''' @brief Runs the fixed-step simulation and presents frames at the selected display rate.
 SUB Game_Run ()
-    SHARED Game_IsStarted AS _BYTE
-
     __Game_Initialize
     DO
-        IF Input_Poll _ANDALSO Game_IsStarted THEN __Game_Reset
-        __Game_UpdateFrame
+        __Game_AdvanceTime _UPTIME
+        __Game_PresentFrame
     LOOP
 END SUB
 
-''' @brief Updates and presents one gameplay, bomb or menu frame.
+''' @brief Runs each due simulation tick, stopping at blocking scene changes.
+''' @param currentTime Monotonic time in seconds.
+SUB __Game_AdvanceTime (currentTime AS DOUBLE)
+    SHARED __Game_State AS __Game_StateData
+    SHARED Game_IsStarted AS _BYTE
+
+    DIM updates AS LONG, tick AS LONG
+    IF __Game_State.frameReady THEN
+        updates = Time_AdvanceClock(__Game_State.clock, currentTime, GAME_UPDATES_PER_SECOND)
+    ELSE
+        ' The first frame and the first frame after respawning need a fresh scene.
+        updates = 1
+    END IF
+
+    FOR tick = 1 TO updates
+        IF Input_Poll _ANDALSO Game_IsStarted THEN __Game_Reset
+        __Game_UpdateFrame
+        IF __Game_State.clockResetPending THEN EXIT FOR
+    NEXT
+END SUB
+
+''' @brief Advances one simulation tick and records its scene for repeated rendering.
 SUB __Game_UpdateFrame ()
-    SHARED Config_Profile AS Config_ProfileData
+    SHARED __Game_State AS __Game_StateData
     SHARED Game_IsStarted AS _BYTE
     SHARED Level_Progress AS Level_ProgressState
     SHARED Player_State AS Player
@@ -71,7 +98,7 @@ SUB __Game_UpdateFrame ()
     ' Bomb frames advance the level before collision checking. Level transitions
     ' also need to fade the previously presented frame before clearing it.
     IF Game_IsStarted _ANDALSO NOT Menu_IsEnteringName THEN
-        IF Player_State.isBombActive _ORELSE (Level_Progress.frameCount >= __GAME_FRAMES_PER_SECTION - 1 _ANDALSO Level_Progress.currentSection <= 0) THEN
+        IF Player_State.isBombActive _ORELSE (Level_Progress.frameCount >= __GAME_TICKS_PER_SECTION - 1 _ANDALSO Level_Progress.currentSection <= 0) THEN
             __Game_AdvanceLevelFrame
             levelAdvanced = _TRUE
         END IF
@@ -80,7 +107,7 @@ SUB __Game_UpdateFrame ()
     bombFrame = Game_IsStarted _ANDALSO NOT Menu_IsEnteringName _ANDALSO Player_State.isBombActive
     IF bombFrame THEN Collision_Check
 
-    CLS
+    Graphics_BeginScene
     World_UpdateBackground
     World_UpdateStars
 
@@ -97,24 +124,44 @@ SUB __Game_UpdateFrame ()
 
         ' A life-loss sequence presents its own frames. Render a fresh scene
         ' on the next update instead of drawing the HUD over that sequence.
-        IF Player_UpdateShields THEN EXIT SUB
-
-        __Game_DrawHud
-        IF bombFrame THEN
-            Weapon_DrawBombFlash
-        ELSE
-            Player_UpdateExtraLife
+        IF Player_UpdateShields THEN
+            __Game_State.frameReady = _FALSE
+            Game_RequestClockReset
+            EXIT SUB
         END IF
-    ELSEIF NOT Game_IsStarted _ANDALSO NOT Menu_IsEnteringName THEN
+
+        __Game_UpdateHud
+        __Game_State.showExtraLife = NOT bombFrame
+        IF NOT bombFrame THEN Player_UpdateExtraLife
+        IF bombFrame THEN Weapon_AdvanceBomb
+    ELSE
+        IF Menu_IsEnteringName THEN Menu_CheckHighScore
+        IF NOT Menu_IsEnteringName THEN Menu_UpdateTitle
+    END IF
+    __Game_State.frameReady = _TRUE
+END SUB
+
+''' @brief Draws the last recorded scene without advancing gameplay.
+''' @param fraction Fraction of a tick elapsed since the last simulation step.
+SUB __Game_DrawFrame (fraction AS SINGLE)
+    SHARED __Game_State AS __Game_StateData
+    SHARED Config_Profile AS Config_ProfileData
+    SHARED Game_IsStarted AS _BYTE
+
+    CLS
+    Graphics_DrawScene fraction
+    IF Menu_IsEnteringName THEN
+        Menu_DrawHighScore
+    ELSEIF Game_IsStarted THEN
+        __Game_DrawHud
+        IF __Game_State.showExtraLife THEN Player_DrawExtraLife
+        Weapon_DrawBombFlash
+    ELSE
         Menu_ShowTitle
-    ELSEIF Menu_IsEnteringName THEN
-        Menu_CheckHighScore
-        IF NOT Menu_IsEnteringName THEN Menu_ShowTitle
     END IF
 
     IF Config_Profile.showFrameRate THEN Graphics_DrawText "FPS:" + STR$(Time_MeasureHertz), __GAME_HUD_MARGIN, __GAME_HUD_DIAGNOSTIC_Y, White
-    __Game_PresentFrame
-    IF bombFrame THEN Weapon_AdvanceBomb
+    IF __Game_State.isFrameRateUncapped THEN Graphics_DrawText "Uncapped FPS enabled", __GAME_HUD_MARGIN, __GAME_HUD_DIAGNOSTIC_Y + _UFONTHEIGHT, White
 END SUB
 
 ''' @brief Starts a new run, shows the introduction and loads the first level.
@@ -155,7 +202,7 @@ SUB Game_Exit ()
     SYSTEM
 END SUB
 
-''' @brief Toggles the normal game frame-rate limit.
+''' @brief Toggles the display rate limit independently of the simulation clock.
 SUB Game_ToggleFrameRateLimit ()
     SHARED __Game_State AS __Game_StateData
 
@@ -167,40 +214,61 @@ SUB Game_RequestFadeIn ()
     SHARED __Game_State AS __Game_StateData
 
     __Game_State.fadeInPending = _TRUE
+    Game_RequestClockReset
 END SUB
 
-''' @brief Counts gameplay frames and advances the level section at the configured interval.
+''' @brief Discards elapsed time spent in a blocking pause or scene transition.
+SUB Game_RequestClockReset ()
+    SHARED __Game_State AS __Game_StateData
+
+    __Game_State.clockResetPending = _TRUE
+END SUB
+
+''' @brief Counts simulation ticks and advances the level section at the configured interval.
 SUB __Game_AdvanceLevelFrame ()
     SHARED Level_Progress AS Level_ProgressState
 
     Level_Progress.frameCount = Level_Progress.frameCount + 1
-    IF Level_Progress.frameCount >= __GAME_FRAMES_PER_SECTION THEN
+    IF Level_Progress.frameCount >= __GAME_TICKS_PER_SECTION THEN
         Level_Progress.currentSection = Level_Progress.currentSection - 1
         Level_AdvanceSection
         Level_Progress.frameCount = 0
     END IF
 END SUB
 
-''' @brief Draws player protection effects and the aligned score, lives, bombs, shields, level and protection timers.
+''' @brief Advances the HUD animations and samples protection deadlines once per tick.
+SUB __Game_UpdateHud ()
+    SHARED __Game_State AS __Game_StateData
+    SHARED Player_State AS Player
+
+    __Game_State.hudTime = 0
+    IF Player_State.invulnerableUntil > 0 _ORELSE Player_State.shieldProtectedUntil > 0 _ORELSE Player_State.weaponProtectedUntil > 0 THEN
+        __Game_State.hudTime = Time_GetMilliseconds
+        Player_ExpireProtections __Game_State.hudTime
+        Player_UpdateInvulnerability __Game_State.hudTime
+    END IF
+
+    IF Player_State.bombCount > 0 THEN
+        __Game_State.bombFrameCount = __Game_State.bombFrameCount + 1
+        IF __Game_State.bombFrameCount = __GAME_HUD_BOMB_FRAME_INTERVAL THEN
+            __Game_State.bombFrameCount = 0
+            __Game_State.bombFrame = (__Game_State.bombFrame + 1) MOD __GAME_HUD_BOMB_FRAMES
+        END IF
+    END IF
+END SUB
+
+''' @brief Draws the score, lives, bombs, shields, level and protection timers.
 SUB __Game_DrawHud ()
+    SHARED __Game_State AS __Game_StateData
     SHARED Assets_Images AS Assets_ImageHandles
     SHARED Level_Progress AS Level_ProgressState
     SHARED Player_State AS Player
-
-    STATIC bombFrame AS LONG
-    STATIC bombFrameCount AS LONG
 
     DIM textY AS LONG
     DIM iconY AS LONG
     DIM levelText AS STRING
     DIM currentTime AS _INTEGER64
-    currentTime = 0
-    IF Player_State.invulnerableUntil > 0 _ORELSE Player_State.shieldProtectedUntil > 0 _ORELSE Player_State.weaponProtectedUntil > 0 THEN
-        ' Use the presentation time so the HUD reflects the current deadlines.
-        currentTime = Time_GetMilliseconds
-        Player_ExpireProtections currentTime
-        Player_DrawInvulnerability currentTime
-    END IF
+    currentTime = __Game_State.hudTime
 
     textY = __GAME_HUD_TOP + (__GAME_HUD_HEIGHT - _UFONTHEIGHT) \ 2
     iconY = __GAME_HUD_TOP + (__GAME_HUD_HEIGHT - __GAME_HUD_BOMB_HEIGHT) \ 2
@@ -229,20 +297,14 @@ SUB __Game_DrawHud ()
     END IF
 
     IF Player_State.bombCount > 0 THEN
-        bombFrameCount = bombFrameCount + 1
-        IF bombFrameCount = __GAME_HUD_BOMB_FRAME_INTERVAL THEN
-            bombFrameCount = 0
-            bombFrame = (bombFrame + 1) MOD __GAME_HUD_BOMB_FRAMES
-        END IF
-
         DIM sourceX AS LONG
         DIM sourceY AS LONG
         DIM bombIndex AS LONG
-        sourceX = (bombFrame MOD ASSETS_SPRITE_COLUMNS) * __GAME_HUD_BOMB_WIDTH
-        sourceY = (bombFrame \ ASSETS_SPRITE_COLUMNS) * __GAME_HUD_BOMB_HEIGHT
+        sourceX = (__Game_State.bombFrame MOD ASSETS_SPRITE_COLUMNS) * __GAME_HUD_BOMB_WIDTH
+        sourceY = (__Game_State.bombFrame \ ASSETS_SPRITE_COLUMNS) * __GAME_HUD_BOMB_HEIGHT
 
         FOR bombIndex = 0 TO _MIN(Player_State.bombCount, PLAYER_MAX_BOMBS) - 1
-            _PUTIMAGE (__GAME_HUD_BOMBS_X + bombIndex * (__GAME_HUD_BOMB_WIDTH + __GAME_HUD_BOMB_GAP), iconY), Assets_Images.bomb, , (sourceX, sourceY)-(sourceX + __GAME_HUD_BOMB_WIDTH - 1, sourceY + __GAME_HUD_BOMB_HEIGHT - 1)
+            _PUTIMAGE (__GAME_HUD_BOMBS_X + bombIndex * (__GAME_HUD_BOMB_WIDTH + __GAME_HUD_BOMB_GAP), iconY), Assets_Images.bomb, , (sourceX, sourceY)-(sourceX + __GAME_HUD_BOMB_WIDTH - 1, sourceY + __GAME_HUD_BOMB_HEIGHT - 1), _SMOOTH
         NEXT
     END IF
 
@@ -293,33 +355,43 @@ SUB __Game_DrawProtection (protectionKind AS _UNSIGNED LONG, remainingTime AS _I
     IF remainingTime <= PLAYER_PROTECTION_WARNING_MS THEN indicatorColor = OrangeRed
 
     LINE (iconX - 2, iconY - 1)-(iconX + indicatorWidth + 1, iconY + EFFECTS_POWER_UP_HEIGHT), _RGBA32(0, 0, 0, 160), BF
-    _PUTIMAGE (iconX, iconY), Assets_Images.powerUp, , (protectionKind, 0)-(protectionKind + EFFECTS_POWER_UP_WIDTH - 1, EFFECTS_POWER_UP_HEIGHT - 1)
+    _PUTIMAGE (iconX, iconY), Assets_Images.powerUp, , (protectionKind, 0)-(protectionKind + EFFECTS_POWER_UP_WIDTH - 1, EFFECTS_POWER_UP_HEIGHT - 1), _SMOOTH
     Graphics_DrawText countdownText, iconX + EFFECTS_POWER_UP_WIDTH + __GAME_HUD_LABEL_GAP, iconY + (EFFECTS_POWER_UP_HEIGHT - _UFONTHEIGHT) \ 2, indicatorColor
 END SUB
 
-''' @brief Presents a completed frame, consuming any pending scene fade-in.
+''' @brief Presents a scene and restarts the clock after any blocking transition.
 SUB __Game_PresentFrame ()
     SHARED __Game_State AS __Game_StateData
 
-    __Game_LimitFrameRate
-    IF __Game_State.fadeInPending THEN
-        __Game_State.fadeInPending = _FALSE
-        Input_Clear
-        Graphics_FadeScreen _TRUE
-        Input_Clear
-    ELSE
-        _DISPLAY
+    IF __Game_State.frameReady THEN
+        __Game_DrawFrame __Game_State.clock.fraction
+        IF __Game_State.fadeInPending THEN
+            __Game_State.fadeInPending = _FALSE
+            Input_Clear
+            Graphics_FadeScreen _TRUE
+            Input_Clear
+        ELSE
+            Game_PresentDisplay
+        END IF
+    END IF
+
+    IF __Game_State.clockResetPending THEN
+        Time_ResetClock __Game_State.clock, _UPTIME
+        __Game_State.clockResetPending = _FALSE
     END IF
 END SUB
 
-''' @brief Applies the game frame-rate limit or displays the uncapped-frame-rate indicator.
-SUB __Game_LimitFrameRate ()
+''' @brief Presents the current image at the monitor refresh rate or without a software limit.
+SUB Game_PresentDisplay ()
     SHARED __Game_State AS __Game_StateData
 
-    IF __Game_State.isFrameRateUncapped THEN
-        Graphics_DrawText "Uncapped FPS enabled", __GAME_HUD_MARGIN, __GAME_HUD_DIAGNOSTIC_Y + _UFONTHEIGHT, White
-    ELSE
-        _LIMIT GAME_UPDATES_PER_SECOND
+    _DISPLAY
+    ' Wait before sampling time and input for the next frame.
+    IF NOT __Game_State.isFrameRateUncapped THEN
+        DIM displayRate AS LONG
+        displayRate = _DESKTOPREFRESHRATE
+        IF displayRate <= 0 THEN displayRate = __GAME_DEFAULT_DISPLAY_RATE
+        _LIMIT displayRate
     END IF
 END SUB
 

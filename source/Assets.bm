@@ -22,7 +22,7 @@ SUB Assets_Load ()
     splashImage = Graphics_LoadImage("./dat/gfx/splash.gif", _FALSE, _STR_EMPTY, -1) 'create the splash screen surface
     _ASSERT splashImage < _INVALID_IMAGE
 
-    _PUTIMAGE , splashImage ' blit the splash screen to the back buffer
+    _PUTIMAGE , splashImage, , , _SMOOTH ' blit the splash screen to the back buffer
     Graphics_DrawText _OS$, 0, _HEIGHT - _UFONTHEIGHT, White ' overlay the OS string on the bottom left side
 
     _FREEIMAGE splashImage ' release the splash screen, since we don't need it anymore

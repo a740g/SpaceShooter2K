@@ -74,6 +74,7 @@ SUB Test_ResetScene ()
     Player_State.lives = PLAYER_STARTING_LIVES
     World_ClearEntities
     Effects_ResetRun
+    Graphics_BeginScene
     Weapon_Initialize
     Player_Initialize
     Game_IsStarted = _FALSE
@@ -610,6 +611,7 @@ SUB Test_Lifecycle ()
     TEST_CHECK NOT Player_State.isBombActive _ANDALSO __Weapon_BombState.pendingBombs = 0 _ANDALSO NOT Weapon_Projectiles.guidedMissiles(0).hasTarget, "respawn cancels bombs and clears shots"
     TEST_CHECK __Effects_State.destructionCredit = 1, "respawn retains partial destruction credit"
     __Game_UpdateFrame
+    __Game_DrawFrame 1!
     TEST_CHECK POINT(__GAME_HUD_SHIELD_X + 1, __GAME_HUD_TOP + 1) = _RGB32(0, 0, _UBYTE_MAX), "next frame has fully rendered shield HUD"
 
     FOR index = 0 TO UBOUND(Config_Profile.highScores)
@@ -622,6 +624,133 @@ SUB Test_Lifecycle ()
     TEST_CHECK NOT Game_IsStarted _ANDALSO NOT Player_State.isBombActive _ANDALSO __Weapon_BombState.pendingBombs = 0, "confirmed run reset cancels active and queued bombs"
     TEST_CHECK __Effects_State.destructionCredit = 0, "run reset clears destruction credit"
     __Game_State.fadeInPending = _FALSE
+    TEST_CASE_END
+END SUB
+
+''' @brief Verifies fixed-step timing across short, long and irregular display intervals.
+SUB Test_FixedStepClock ()
+    TEST_CASE_BEGIN "Timing: fixed ticks, fractional progress and clock reset"
+    IF TEST_ABORTED THEN TEST_CASE_END: EXIT SUB
+
+    DIM clock AS Time_Clock
+    DIM index AS LONG, updates AS LONG
+    Time_ResetClock clock, 100#
+    TEST_CHECK Time_AdvanceClock(clock, 100#, GAME_UPDATES_PER_SECOND) = 0, "no time elapsed"
+    TEST_CHECK Time_AdvanceClock(clock, 100.125#, GAME_UPDATES_PER_SECOND) = 6, "catch up on a slow render"
+    TEST_CHECK clock.fraction = 0.5#, "interpolation retains half a tick"
+    TEST_CHECK Time_AdvanceClock(clock, 101#, GAME_UPDATES_PER_SECOND) = 46, "all remaining updates are due"
+    Time_ResetClock clock, 300#
+    TEST_CHECK clock.fraction = 0 _ANDALSO clock.completedTicks = 0, "pause discards earlier elapsed time"
+    FOR index = 1 TO 10000
+        updates = updates + Time_AdvanceClock(clock, 300# + index / 1000#, GAME_UPDATES_PER_SECOND)
+    NEXT
+    TEST_CHECK updates = 10 * GAME_UPDATES_PER_SECOND, "no drift over ten seconds of fast rendering"
+    TEST_CASE_END
+END SUB
+
+''' @brief Verifies that rendering interpolates positions without mutating the recorded scene.
+SUB Test_SceneInterpolation ()
+    SHARED __Graphics_ItemCount AS LONG
+
+    TEST_CASE_BEGIN "Timing: interpolated positions and scene reuse"
+    IF TEST_ABORTED THEN TEST_CASE_END: EXIT SUB
+
+    DIM index AS LONG
+    Graphics_BeginScene
+    Graphics_QueuePoint 10, 20, 8, White
+    FOR index = 1 TO 700
+        Graphics_QueuePoint 40, 80, 0, Cyan
+    NEXT
+    CLS
+    Graphics_DrawScene 0!
+    TEST_CHECK POINT(10, 12) = White, "previous tick position"
+    CLS
+    Graphics_DrawScene 0.5!
+    TEST_CHECK POINT(10, 16) = White, "halfway between ticks"
+    CLS
+    Graphics_DrawScene 1!
+    TEST_CHECK POINT(10, 20) = White _ANDALSO POINT(40, 80) = Cyan, "current position and final draw item"
+    TEST_CHECK __Graphics_ItemCount = 701, "drawing preserves the scene across buffer growth"
+    Graphics_BeginScene
+    TEST_CHECK __Graphics_ItemCount = 0, "next tick replaces the previous scene"
+    TEST_CASE_END
+END SUB
+
+''' @brief Runs identical gameplay against different display schedules and both limit modes.
+SUB Test_GameTiming ()
+    SHARED __Game_State AS __Game_StateData
+    SHARED __Player_State AS __Player_StateData
+    SHARED __Weapon_BombState AS __Weapon_BombStateData
+    SHARED __Level_State AS __Level_StateData
+    SHARED Game_IsStarted AS _BYTE
+    SHARED Level_Progress AS Level_ProgressState
+    SHARED Effects_PowerUps() AS Effects_PowerUp
+    SHARED Player_State AS Player
+    SHARED Weapon_Projectiles AS Weapon_ProjectilePool
+
+    TEST_CASE_BEGIN "Timing: identical gameplay at different display rates"
+    IF TEST_ABORTED THEN TEST_CASE_END: EXIT SUB
+
+    DIM emptyGame AS __Game_StateData
+    DIM sectionIndex AS LONG, slotIndex AS LONG
+    DIM scenario AS LONG, displayRate AS LONG, frame AS LONG
+    DIM initialTime AS DOUBLE
+    FOR sectionIndex = LEVEL_START_SECTION - 2 TO LEVEL_START_SECTION - 1
+        FOR slotIndex = 0 TO __LEVEL_SLOTS_PER_SECTION - 1
+            __Level_State.enemySlots(sectionIndex, slotIndex) = __LEVEL_EMPTY_SLOT
+            __Level_State.obstacleSlots(sectionIndex, slotIndex) = __LEVEL_EMPTY_SLOT
+        NEXT
+    NEXT
+
+    FOR scenario = 1 TO 4
+        SELECT CASE scenario
+            CASE 1: displayRate = 30
+            CASE 2: displayRate = 60
+            CASE 3: displayRate = 144
+            CASE 4: displayRate = 1000
+        END SELECT
+        Test_ResetScene
+        __Game_State = emptyGame
+        Game_IsStarted = _TRUE
+        Level_Progress.currentLevel = 1
+        Level_Progress.currentSection = LEVEL_START_SECTION
+        Level_Progress.frameCount = 0
+        Player_State.bombCount = PLAYER_MAX_BOMBS
+        Weapon_CollectBomb
+        Player_State.invulnerableUntil = Time_GetMilliseconds + PLAYER_INVULNERABILITY_DURATION_MS
+        Effects_PowerUps(0).isActive = _TRUE
+        Effects_PowerUps(0).x = 20
+        Effects_PowerUps(0).y = 10
+        Effects_PowerUps(0).kind = EFFECTS_POWER_UP_SHIELD
+        Weapon_Projectiles.laser1Shots(0).isActive = _TRUE
+        Weapon_Projectiles.laser1Shots(0).x = 50
+        Weapon_Projectiles.laser1Shots(0).y = 450
+        __Game_State.frameReady = _TRUE
+        initialTime = 100#
+        Time_ResetClock __Game_State.clock, initialTime
+        IF scenario = 4 THEN Game_ToggleFrameRateLimit
+        FOR frame = 1 TO displayRate
+            __Game_AdvanceTime initialTime + frame / CDBL(displayRate)
+            __Game_DrawFrame __Game_State.clock.fraction
+        NEXT
+        TEST_CHECK Level_Progress.currentSection = LEVEL_START_SECTION - 2 _ANDALSO Level_Progress.frameCount = 12, "52 gameplay ticks at " + _TOSTR$(displayRate) + " FPS"
+        TEST_CHECK Effects_PowerUps(0).y = 10 + GAME_UPDATES_PER_SECOND * __EFFECTS_POWER_UP_SPEED, "pickup movement follows ticks"
+        TEST_CHECK_FALSE Weapon_Projectiles.laser1Shots(0).isActive, "laser travels the same distance"
+        TEST_CHECK __Weapon_BombState.opacity = 60 _ANDALSO NOT __Weapon_BombState.whiteFlash, "bomb advances at the simulation rate"
+        TEST_CHECK __Game_State.bombFrame = 6 _ANDALSO __Player_State.invulnerabilityFrame = 2, "HUD and protection animation follow ticks"
+        TEST_CHECK Player_State.invulnerableUntil > Time_GetMilliseconds, "rendering preserves protection"
+        TEST_CHECK __Game_State.isFrameRateUncapped = (scenario = 4), "display mode stays independent"
+    NEXT
+    Game_RequestClockReset
+    __Game_PresentFrame
+    TEST_CHECK __Game_State.clock.completedTicks = 0 _ANDALSO __Game_State.clock.fraction = 0, "resume discards time spent waiting"
+    __Game_AdvanceTime __Game_State.clock.startTime + 0.01#
+    TEST_CHECK Level_Progress.frameCount = 12, "no catch-up burst after a pause"
+    Game_ToggleFrameRateLimit
+    TEST_CHECK_FALSE __Game_State.isFrameRateUncapped, "restore the display limit"
+    __Game_AdvanceTime __Game_State.clock.startTime + 0.125#
+    TEST_CHECK Level_Progress.frameCount = 18 _ANDALSO __Game_State.clock.fraction = 0.5#, "switching display modes preserves the simulation clock"
+    Test_ResetScene
     TEST_CASE_END
 END SUB
 
@@ -665,6 +794,9 @@ Test_CollisionOrder
 Test_Bombs
 Test_Lifecycle
 Test_Hud
+Test_FixedStepClock
+Test_SceneInterpolation
+Test_GameTiming
 
 Player_ClearProtections
 Audio_UnloadEffects

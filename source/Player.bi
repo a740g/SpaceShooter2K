@@ -44,10 +44,13 @@ DIM Player_State AS Player
 ''' @brief Resets the extra-life score threshold and notification for a new run.
 DECLARE SUB Player_Initialize ()
 
-''' @brief Awards an extra life when the score passes its threshold and displays the notification.
+''' @brief Awards an extra life when the score passes its threshold and updates the notification timer.
 DECLARE SUB Player_UpdateExtraLife ()
 
-''' @brief Updates ship movement, constrains its position and draws the current weapon-tier form.
+''' @brief Draws the active extra-life notification.
+DECLARE SUB Player_DrawExtraLife ()
+
+''' @brief Updates ship movement, constrains its position and queues the current weapon-tier form.
 DECLARE SUB Player_UpdateShip ()
 
 ''' @brief Expires elapsed protection deadlines and plays a single power-down cue when effects expire.
@@ -66,9 +69,9 @@ DECLARE SUB Player_PauseProtections (currentTime AS _INTEGER64)
 ''' @note Call after Player_PauseProtections, with elapsed time measured from the same pause start.
 DECLARE SUB Player_ResumeProtections (pauseDuration AS _INTEGER64)
 
-''' @brief Draws the active invulnerability animation and updates its flashing and looping sound.
+''' @brief Updates invulnerability flashing and sound and queues the current animation frame.
 ''' @param currentTime Current monotonic time in milliseconds.
-DECLARE SUB Player_DrawInvulnerability (currentTime AS _INTEGER64)
+DECLARE SUB Player_UpdateInvulnerability (currentTime AS _INTEGER64)
 
 ''' @brief Applies a hostile hit, respecting independent shield and weapon protections and invulnerability.
 ''' @param shieldDamage Number of shield points the hit would remove.

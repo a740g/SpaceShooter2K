@@ -37,6 +37,8 @@ TYPE __Player_StateData
     extraLifeMessageUntil AS _INTEGER64
     invulnerabilityFrame AS LONG
     warningCount AS LONG
+    deltaX AS SINGLE
+    deltaY AS SINGLE
 END TYPE
 
 DIM __Player_State AS __Player_StateData
@@ -49,7 +51,7 @@ SUB Player_Initialize ()
     __Player_State.extraLifeMessageUntil = 0
 END SUB
 
-''' @brief Awards an extra life when the score passes its threshold and displays the notification.
+''' @brief Awards an extra life when the score passes its threshold and updates the notification timer.
 SUB Player_UpdateExtraLife ()
     SHARED __Player_State AS __Player_StateData
     SHARED Audio_Sounds AS Audio_SoundHandles
@@ -68,15 +70,19 @@ SUB Player_UpdateExtraLife ()
         currentTime = Time_GetMilliseconds
     END IF
 
-    IF __Player_State.extraLifeMessageUntil > currentTime THEN
-        Graphics_DrawCenteredText "EXTRA LIFE!", 250, Tomato 'Display the extra life message
-    ELSE
-        __Player_State.extraLifeMessageUntil = 0
-    END IF
+    IF __Player_State.extraLifeMessageUntil <= currentTime THEN __Player_State.extraLifeMessageUntil = 0
 END SUB
 
-''' @brief Updates ship movement, constrains its position and draws the current weapon-tier form.
+''' @brief Draws the active extra-life notification.
+SUB Player_DrawExtraLife ()
+    SHARED __Player_State AS __Player_StateData
+
+    IF __Player_State.extraLifeMessageUntil > 0 THEN Graphics_DrawCenteredText "EXTRA LIFE!", 250, Tomato
+END SUB
+
+''' @brief Updates ship movement, constrains its position and queues the current weapon-tier form.
 SUB Player_UpdateShip ()
+    SHARED __Player_State AS __Player_StateData
     SHARED Assets_Images AS Assets_ImageHandles
     SHARED Player_State AS Player
 
@@ -87,6 +93,7 @@ SUB Player_UpdateShip ()
     DIM frameWidth AS LONG
     DIM shipImage AS LONG
     DIM drawX AS SINGLE
+    DIM previousX AS SINGLE, previousY AS SINGLE
     STATIC animationFrame AS LONG
     STATIC isAnimatingBackwards AS _BYTE 'keep track of the direction the animation is moving
 
@@ -149,6 +156,8 @@ SUB Player_UpdateShip ()
         IF Player_State.velocityY > 0 THEN Player_State.velocityY = 0 'if the ship goes above 0, the ship no longer has velocity
     END IF
 
+    previousX = Player_State.x
+    previousY = Player_State.y
     Player_State.x = Player_State.x + Player_State.velocityX 'increment the ship's X position by the amount of velocity
     Player_State.y = Player_State.y + Player_State.velocityY 'increment the ship's Y position by the amount of velocity
 
@@ -161,7 +170,9 @@ SUB Player_UpdateShip ()
 
     ' Center each visual form on the player's gameplay hull.
     drawX = Player_State.x + (PLAYER_SHIP_WIDTH - frameWidth) / 2
-    _PUTIMAGE (drawX, Player_State.y), shipImage, , (sourceX, sourceY)-(sourceX + frameWidth, sourceY + PLAYER_SHIP_HEIGHT)
+    __Player_State.deltaX = Player_State.x - previousX
+    __Player_State.deltaY = Player_State.y - previousY
+    Graphics_QueueSprite shipImage, drawX, Player_State.y, __Player_State.deltaX, __Player_State.deltaY, sourceX, sourceY, frameWidth + 1, PLAYER_SHIP_HEIGHT + 1
 END SUB
 
 ''' @brief Expires elapsed protection deadlines and plays a single power-down cue when effects expire.
@@ -234,9 +245,9 @@ SUB Player_ResumeProtections (pauseDuration AS _INTEGER64)
     IF Player_State.weaponProtectedUntil > 0 THEN Player_State.weaponProtectedUntil = Player_State.weaponProtectedUntil + pauseDuration
 END SUB
 
-''' @brief Draws the active invulnerability animation and updates its flashing and looping sound.
+''' @brief Updates invulnerability flashing and sound and queues the current animation frame.
 ''' @param currentTime Current monotonic time in milliseconds.
-SUB Player_DrawInvulnerability (currentTime AS _INTEGER64)
+SUB Player_UpdateInvulnerability (currentTime AS _INTEGER64)
     SHARED __Player_State AS __Player_StateData
     SHARED Assets_Images AS Assets_ImageHandles
     SHARED Audio_Sounds AS Audio_SoundHandles
@@ -267,7 +278,7 @@ SUB Player_DrawInvulnerability (currentTime AS _INTEGER64)
     __Player_State.invulnerabilityFrame = __Player_State.invulnerabilityFrame + 1
     xOffset = (__Player_State.invulnerabilityFrame MOD ASSETS_SPRITE_COLUMNS) * PLAYER_SHIP_WIDTH
     yOffset = (__Player_State.invulnerabilityFrame \ ASSETS_SPRITE_COLUMNS) * PLAYER_SHIP_HEIGHT
-    _PUTIMAGE (Player_State.x, Player_State.y), Assets_Images.invulnerability, , (xOffset, yOffset)-(xOffset + PLAYER_SHIP_WIDTH - 1, yOffset + PLAYER_SHIP_HEIGHT - 1)
+    Graphics_QueueSprite Assets_Images.invulnerability, Player_State.x, Player_State.y, __Player_State.deltaX, __Player_State.deltaY, xOffset, yOffset, PLAYER_SHIP_WIDTH, PLAYER_SHIP_HEIGHT
 END SUB
 
 ''' @brief Applies a hostile hit, respecting independent shield and weapon protections and invulnerability.
@@ -326,38 +337,12 @@ FUNCTION Player_UpdateShields () AS _BYTE
 
         Level_Progress.currentSection = Level_Progress.currentSection + __PLAYER_RESPAWN_REWIND 'Set the player back a bit
         IF Level_Progress.currentSection > LEVEL_START_SECTION THEN Level_Progress.currentSection = LEVEL_START_SECTION 'Make sure we don't go over the limit
-        IF Player_State.lives > 0 THEN 'If the player still has lives left then
-            DO UNTIL Time_GetMilliseconds > startTime + __PLAYER_RESPAWN_DELAY_MS 'Loop this for two seconds
-                CLS 'fill the back buffer with black
-
-                World_UpdateBackground 'you seen this before
-                World_UpdateStars 'this too
-                Effects_UpdateExplosions 'same here
-                Weapon_Update 'as well as this
-                Graphics_DrawText "Lives left:" + STR$(Player_State.lives), 275, 200, White 'display a message letting the player know how many ships are left
-
-                _LIMIT GAME_UPDATES_PER_SECOND ' Make sure the game doesn't get out of control
-
-                _DISPLAY 'flip the front buffer with the back
-            LOOP 'keep looping until two seconds pass
-            Effects_ClearTransient
+        __Player_ShowLifeLoss startTime
+        Effects_ClearTransient
+        IF Player_State.lives > 0 THEN
             _SNDSETPOS Audio_Sounds.energize, 0 'set the energize sound effect to the beginning
             _SNDPLAY Audio_Sounds.energize 'play the energize sound effect
-        ELSE 'If the player has no lives left
-            DO UNTIL Time_GetMilliseconds > startTime + __PLAYER_GAME_OVER_DELAY_MS 'Loop for three seconds
-                CLS 'fill the back buffer with black
-
-                World_UpdateStars 'these lines are the same as above
-                World_UpdateBackground
-                Effects_UpdateExplosions
-                Weapon_Update
-                Graphics_DrawCenteredText "G A M E    O V E R", 200, White 'display that the game is now over
-
-                _LIMIT GAME_UPDATES_PER_SECOND ' Make sure the game doesn't get out of control
-
-                _DISPLAY 'flip the front and back surfaces
-            LOOP 'continues looping for three seconds
-            Effects_ClearTransient
+        ELSE
             Graphics_FadeScreen _FALSE 'Fade the screen to black
             Player_State.shields = PLAYER_MAX_SHIELDS 'shields are at 100%
             Player_State.x = PLAYER_SPAWN_X 'reset the players X
@@ -374,3 +359,41 @@ FUNCTION Player_UpdateShields () AS _BYTE
         END IF
     END IF
 END FUNCTION
+
+''' @brief Presents the respawn or game-over scene with fixed-step animation.
+''' @param startTime Monotonic time of the life loss in milliseconds.
+SUB __Player_ShowLifeLoss (startTime AS _INTEGER64)
+    SHARED Player_State AS Player
+
+    DIM clock AS Time_Clock
+    DIM duration AS _INTEGER64
+    DIM updates AS LONG, tick AS LONG
+    DIM hasLives AS _BYTE
+    hasLives = Player_State.lives > 0
+    duration = _IIF(hasLives, __PLAYER_RESPAWN_DELAY_MS, __PLAYER_GAME_OVER_DELAY_MS)
+    Time_ResetClock clock, _UPTIME
+    updates = 1
+    DO
+        FOR tick = 1 TO updates
+            Graphics_BeginScene
+            IF hasLives THEN
+                World_UpdateBackground
+                World_UpdateStars
+            ELSE
+                World_UpdateStars
+                World_UpdateBackground
+            END IF
+            Effects_UpdateExplosions
+        NEXT
+
+        CLS
+        Graphics_DrawScene clock.fraction
+        IF hasLives THEN
+            Graphics_DrawText "Lives left:" + STR$(Player_State.lives), 275, 200, White
+        ELSE
+            Graphics_DrawCenteredText "G A M E    O V E R", 200, White
+        END IF
+        Game_PresentDisplay
+        updates = Time_AdvanceClock(clock, _UPTIME, GAME_UPDATES_PER_SECOND)
+    LOOP UNTIL Time_GetMilliseconds >= startTime + duration
+END SUB

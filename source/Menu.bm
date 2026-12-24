@@ -74,26 +74,27 @@ FUNCTION __Menu_IsAlphanumericKey (keyCode AS LONG) AS _BYTE
     __Menu_IsAlphanumericKey = (keyCode >= __MENU_ASC_FIRST_DIGIT _ANDALSO keyCode <= __MENU_ASC_LAST_DIGIT) _ORELSE (keyCode >= __MENU_ASC_FIRST_UPPER _ANDALSO keyCode <= __MENU_ASC_LAST_UPPER) _ORELSE (keyCode >= __MENU_ASC_FIRST_LOWER _ANDALSO keyCode <= __MENU_ASC_LAST_LOWER)
 END FUNCTION
 
+''' @brief Advances the title palette animation by one tick.
+SUB Menu_UpdateTitle ()
+    SHARED Assets_Images AS Assets_ImageHandles
+
+    STATIC colorDirection AS _BYTE
+    DIM textColor AS _UNSIGNED LONG
+    IF colorDirection = 0 THEN colorDirection = 5
+    textColor = _PALETTECOLOR(8, Assets_Images.title)
+    _PALETTECOLOR 8, _RGB32(_RED(textColor), _GREEN(textColor), _BLUE(textColor) + colorDirection), Assets_Images.title
+    IF _BLUE(textColor) > 245 THEN colorDirection = -5
+    IF _BLUE(textColor) < 5 THEN colorDirection = 5
+END SUB
+
 ''' @brief Draws the animated title screen, controls and high-score table.
 SUB Menu_ShowTitle ()
     SHARED __Menu_State AS __Menu_StateData
     SHARED Assets_Images AS Assets_ImageHandles
     SHARED Config_Profile AS Config_ProfileData
 
-    STATIC colorDirection AS _BYTE
-    DIM AS _UNSIGNED LONG scoreIndex, textColor
-
-    IF colorDirection = 0 THEN colorDirection = 5 ' kickstart the palette animation
-
-    _PUTIMAGE (200, 42), Assets_Images.title 'blit the entire title screen bitmap to the backbuffer
-
-    ' See the comment on ddsTitle = LoadImage(..., 257)
-    ' Again here index 8 is from trial-and-error. However, it was easy to find because those pixels are at top (beginning)
-    textColor = _PALETTECOLOR(8, Assets_Images.title)
-    _PALETTECOLOR 8, _RGB32(_RED(textColor), _GREEN(textColor), _BLUE(textColor) + colorDirection), Assets_Images.title
-
-    IF _BLUE(textColor) > 245 THEN colorDirection = -5
-    IF _BLUE(textColor) < 5 THEN colorDirection = 5
+    DIM scoreIndex AS _UNSIGNED LONG
+    _PUTIMAGE (200, 42), Assets_Images.title, , , _SMOOTH
 
     Graphics_DrawCenteredText STRING$(9, __MENU_HIGH_SCORE_DIVIDER) + " HIGH SCORES " + STRING$(9, __MENU_HIGH_SCORE_DIVIDER), 250, PeachPuff 'Display the high scores message
 
@@ -157,8 +158,6 @@ SUB Menu_CheckHighScore ()
         IF LEN(__Menu_State.playerName) < CONFIG_HIGH_SCORE_NAME_LENGTH _ANDALSO LEN(__Menu_State.nameBuffer) > 0 THEN 'if we haven't reached the limit of characters for the name, and the buffer isn't empty then
             __Menu_State.playerName = __Menu_State.playerName + __Menu_State.nameBuffer 'if the buffer contains a letter or a space, add it to the buffer
         END IF
-        Graphics_DrawCenteredText "NEW HIGH SCORE:" + STR$(Config_Profile.highScores(CONFIG_HIGH_SCORE_COUNT - 1).score), 200, White 'Display the new high score message
-        Graphics_DrawCenteredText "Enter your name: " + __Menu_State.playerName + __MENU_NAME_CURSOR, 220, Yellow 'Give the player a cursor, and display the buffer
     ELSEIF __Menu_State.isEnteringName _ANDALSO __Menu_State.enterPressed THEN 'If we are getting input, and the player presses then enter key then
         Config_Profile.highScores(CONFIG_HIGH_SCORE_COUNT - 1).text = __Menu_State.playerName 'assign the new high score name the string contained in the buffer
         FOR index = 0 TO CONFIG_HIGH_SCORE_COUNT - 1 'loop through the high scores and re-arrange them
@@ -182,6 +181,15 @@ SUB Menu_CheckHighScore ()
 
     __Menu_State.nameBuffer = _STR_EMPTY 'clear the buffer
     __Menu_State.enterPressed = _FALSE 'clear the enter toggle
+END SUB
+
+''' @brief Draws the current high-score name entry prompt.
+SUB Menu_DrawHighScore ()
+    SHARED __Menu_State AS __Menu_StateData
+    SHARED Config_Profile AS Config_ProfileData
+
+    Graphics_DrawCenteredText "NEW HIGH SCORE:" + STR$(Config_Profile.highScores(CONFIG_HIGH_SCORE_COUNT - 1).score), 200, White 'Display the new high score message
+    Graphics_DrawCenteredText "Enter your name: " + __Menu_State.playerName + __MENU_NAME_CURSOR, 220, Yellow 'Give the player a cursor, and display the buffer
 END SUB
 
 ''' @brief Displays the opening story and waits for the player to press enter.
@@ -225,7 +233,7 @@ SUB Menu_ShowIntro ()
     splashImage = Graphics_LoadImage("./dat/gfx/nebulae4.gif", _FALSE, _STR_EMPTY, -1) 'create a surface
     _ASSERT splashImage < _INVALID_IMAGE
 
-    _PUTIMAGE , splashImage 'blit the surface to the screen
+    _PUTIMAGE , splashImage, , , _SMOOTH 'blit the surface to the screen
 
     _FREEIMAGE splashImage 'release all resources for the background bitmap
 
@@ -252,7 +260,7 @@ SUB Menu_ShowCredits ()
     creditsImage = Graphics_LoadImage("./dat/gfx/endcredits.gif", _FALSE, _STR_EMPTY, -1) 'create the end credits direct draw surface
     _ASSERT creditsImage < _INVALID_IMAGE
 
-    _PUTIMAGE (0, 100), creditsImage 'blt the end credits to the back buffer
+    _PUTIMAGE (0, 100), creditsImage, , , _SMOOTH 'blt the end credits to the back buffer
 
     _FREEIMAGE creditsImage 'release our direct draw surface
 
