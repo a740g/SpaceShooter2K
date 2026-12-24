@@ -40,6 +40,22 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v7
 
+      - name: Verify release version
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          version=${RELEASE_TAG#v}
+          version=${version//./,},0
+          source_text=$(tr -d '\r' < SpaceShooter2k.bas)
+          for key in FILEVERSION PRODUCTVERSION; do
+            if ! grep -Fxq "\$VERSIONINFO:$key#=$version" <<< "$source_text"; then
+              echo "::error::$RELEASE_TAG does not match $key in SpaceShooter2k.bas"
+              exit 1
+            fi
+          done
+
       - name: Download QB64-PE
         env:
           GH_TOKEN: ${{ github.token }}
@@ -104,7 +120,7 @@ jobs:
         run: |
           mkdir -p staging/SpaceShooter2K
           cp -r dat docs screenshots source tests staging/SpaceShooter2K/
-          cp SpaceShooter2k.bas SpaceShooter2k.ico SpaceShooter2k${{ matrix.exe_ext }} Makefile LICENSE.txt README.md TODO.md staging/SpaceShooter2K/
+          cp SpaceShooter2k.bas SpaceShooter2k.ico SpaceShooter2k${{ matrix.exe_ext }} Makefile LICENSE.txt README.md staging/SpaceShooter2K/
           if [[ "$RUNNER_OS" == Windows ]]; then
             cd staging
             7z a -tzip "../${{ matrix.archive_name }}" SpaceShooter2K
