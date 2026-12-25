@@ -11,6 +11,7 @@ jobs:
   build:
     name: Build (${{ matrix.name }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -107,7 +108,15 @@ jobs:
             fi
           fi
           "$make_cmd" all
-          "$make_cmd" test
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            # Workaround: QB64-PE v4.8.1 backs _UPTIME with glfwGetTime(), which returns 0 without an X11 display.
+            if ! command -v xvfb-run >/dev/null 2>&1 || ! command -v xauth >/dev/null 2>&1; then
+              sudo apt-get install -y xvfb xauth
+            fi
+            xvfb-run -a -s "-screen 0 1024x768x24" "$make_cmd" test
+          else
+            "$make_cmd" test
+          fi
 
       - name: Show QB64-PE compile log on failure
         if: failure() && steps.build.outcome == 'failure'
