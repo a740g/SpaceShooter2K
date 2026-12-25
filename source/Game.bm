@@ -24,6 +24,7 @@ $INCLUDEONCE
 CONST __GAME_APP_NAME = "Space Shooter 2000"
 CONST __GAME_TICKS_PER_SECTION& = 20&
 CONST __GAME_DEFAULT_DISPLAY_RATE& = 60&
+CONST __GAME_DISPLAY_POLL_RATE& = 200& ' QB64-PE 4.8.1 runtime maximum
 CONST __GAME_HUD_MARGIN& = 12&
 CONST __GAME_HUD_TOP& = 4&
 CONST __GAME_HUD_HEIGHT& = 24&
@@ -384,6 +385,14 @@ END SUB
 ''' @brief Presents the current image at the monitor refresh rate or without a software limit.
 SUB Game_PresentDisplay ()
     SHARED __Game_State AS __Game_StateData
+
+    STATIC displayConfigured AS _BYTE
+    IF NOT displayConfigured THEN
+        ' QB64-PE samples the latest submitted frame on a separate thread.
+        ' Give it headroom above the game limiter to avoid missed frames as the clocks drift.
+        _FPS __GAME_DISPLAY_POLL_RATE
+        displayConfigured = _TRUE
+    END IF
 
     _DISPLAY
     ' Wait before sampling time and input for the next frame.
